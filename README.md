@@ -7,7 +7,7 @@ Minimal bilingual personal developer website built with Astro, TypeScript and na
 Node.js 24 LTS and npm.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 

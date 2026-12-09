@@ -14,14 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Install dependencies
-        run: if test -f package-lock.json; then npm ci; else npm install; fi
-      - name: Export initial lockfile
-        if: ${{ hashFiles('package-lock.json') != '' }}
-        run: |
-          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            node -e 'const s = JSON.stringify(JSON.parse(require("fs").readFileSync("package-lock.json","utf8"))); for(let i=0;i<s.length;i+=1000) console.log("LOCKCHUNK:"+s.slice(i,i+1000));'
-          fi
+          cache: npm
+      - run: npm ci
       - run: npm run check
       - run: npm run build
       - uses: actions/setup-python@v5
