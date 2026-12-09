@@ -1,6 +1,6 @@
 # pheo.dev
 
-Minimal bilingual personal developer website built with Astro, TypeScript and native CSS. Static HTML output, no client-side JavaScript or third-party runtime resources.
+Minimal bilingual personal developer website built with Astro, TypeScript and native CSS. One static HTML page with a small inline preference script and no third-party runtime resources.
 
 ## Development
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:4321/ (EN) or http://localhost:4321/ru/ (RU).
+Open http://localhost:4321/. The page follows the browser's preferred supported language (English or Russian; English fallback) and OS color scheme. The header controls allow manual selection or Auto; preferences are stored locally, not sent to a server. With JavaScript disabled the English page remains usable and follows the OS theme.
 
 ## Build and validation
 
@@ -41,11 +41,11 @@ npm run build
 python tests/browser.py
 ```
 
-CI runs type checks, builds the site, validates links and the absence of client scripts, and tests both languages on desktop and mobile. Screenshots and the static build are uploaded as workflow artifacts.
+CI runs type checks, builds the site, validates links and the single inline script, and tests both languages and themes on desktop and mobile, persistence, automatic settings and fallbacks. Screenshots and the static build are uploaded as workflow artifacts.
 
 ## Architecture
 
-- `src/pages/`: localized routes.
+- `src/pages/`: single home route.
 - `src/layouts/`: shared page shell.
 - `src/components/`: header, introduction, project cards, skills, notes and footer.
 - `src/i18n/`: typed translation dictionaries.

@@ -4,12 +4,10 @@ import Introduction from './Introduction.astro';
 import Projects from './Projects.astro';
 import Engineering from './Engineering.astro';
 import Notes from './Notes.astro';
-import { translate, type Locale } from '../i18n';
-interface Props { locale: Locale }
-const { locale } = Astro.props;
-const t = translate(locale);
+import { translate } from '../i18n';
+const t = translate('en');
 ---
-<BaseLayout locale={locale}>
+<BaseLayout>
   <Introduction t={t} />
   <Projects t={t} />
   <Engineering t={t} />

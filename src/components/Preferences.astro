@@ -1,0 +1,16 @@
+---
+import { translate } from '../i18n';
+const t = translate('en');
+---
+<div class="preferences" hidden>
+  <select id="language-preference" aria-label={t.language} data-i18n-aria="language">
+    <option value="auto" data-i18n="auto">{t.auto}</option>
+    <option value="en" lang="en">EN</option>
+    <option value="ru" lang="ru">RU</option>
+  </select>
+  <select id="theme-preference" aria-label={t.theme} data-i18n-aria="theme">
+    <option value="auto" data-i18n="auto">{t.auto}</option>
+    <option value="light" data-i18n="light">{t.light}</option>
+    <option value="dark" data-i18n="dark">{t.dark}</option>
+  </select>
+</div>

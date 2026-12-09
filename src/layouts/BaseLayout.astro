@@ -1,32 +1,116 @@
 ---
-import type { Locale } from '../i18n';
-import { translate } from '../i18n';
+import { messages, translate } from '../i18n';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/tokens.css';
 import '../styles/global.css';
-
-interface Props { locale: Locale }
-const { locale } = Astro.props;
-const t = translate(locale);
-const assetPrefix = locale === 'ru' ? '../' : './';
+const t = translate('en');
 ---
 <!doctype html>
-<html lang={locale}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content={t.bio} />
     <meta name="theme-color" content="#f7f6f2" />
     <title>{t.name} — {t.role}</title>
-    <link rel="icon" href={assetPrefix + 'assets/favicon.svg'} type="image/svg+xml" />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <script define:vars={{ messages }}>
+      // Run before the first paint so a saved theme takes precedence over the OS.
+      const root = document.documentElement;
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+      const languageKey = 'pheo.language';
+      const themeKey = 'pheo.theme';
+      function read(key, allowed) {
+        try {
+          const value = localStorage.getItem(key);
+          return allowed.includes(value) ? value : 'auto';
+        } catch { return 'auto'; }
+      }
+      function save(key, value) {
+        try {
+          if (value === 'auto') localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch { /* Preferences still work for this page. */ }
+      }
+      let language = read(languageKey, ['en', 'ru']);
+      let theme = read(themeKey, ['light', 'dark']);
+      function systemLanguage() {
+        const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+        for (const tag of languages) {
+          const code = tag.toLowerCase().split('-')[0];
+          if (code === 'en' || code === 'ru') return code;
+        }
+        return 'en';
+      }
+      function applyTheme() {
+        if (theme === 'auto') delete root.dataset.theme;
+        else root.dataset.theme = theme;
+        const dark = theme === 'dark' || (theme === 'auto' && systemTheme.matches);
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181917' : '#f7f6f2');
+      }
+      function applyLanguage() {
+        const locale = language === 'auto' ? systemLanguage() : language;
+        const t = messages[locale];
+        root.lang = locale;
+        document.title = t.name + ' — ' + t.role;
+        document.querySelector('meta[name="description"]')?.setAttribute('content', t.bio);
+        for (const el of document.querySelectorAll('[data-i18n]')) {
+          const key = el.getAttribute('data-i18n');
+          if (Object.hasOwn(t, key)) el.textContent = t[key] + (el.getAttribute('data-suffix') || '');
+        }
+        for (const el of document.querySelectorAll('[data-i18n-aria]')) {
+          const key = el.getAttribute('data-i18n-aria');
+          if (Object.hasOwn(t, key)) el.setAttribute('aria-label', t[key]);
+        }
+      }
+      applyTheme();
+      document.addEventListener('DOMContentLoaded', () => {
+        const langSelect = document.getElementById('language-preference');
+        const themeSelect = document.getElementById('theme-preference');
+        function syncControls() {
+          langSelect.value = language;
+          themeSelect.value = theme;
+        }
+        applyLanguage();
+        syncControls();
+        document.querySelector('.preferences').hidden = false;
+        langSelect.addEventListener('change', () => {
+          language = langSelect.value;
+          save(languageKey, language);
+          applyLanguage();
+        });
+        themeSelect.addEventListener('change', () => {
+          theme = themeSelect.value;
+          save(themeKey, theme);
+          applyTheme();
+        });
+        window.addEventListener('languagechange', () => {
+          if (language === 'auto') applyLanguage();
+        });
+        systemTheme.addEventListener('change', () => {
+          if (theme === 'auto') applyTheme();
+        });
+        window.addEventListener('storage', (event) => {
+          if (event.key === null || event.key === languageKey) {
+            language = read(languageKey, ['en', 'ru']);
+            applyLanguage();
+          }
+          if (event.key === null || event.key === themeKey) {
+            theme = read(themeKey, ['light', 'dark']);
+            applyTheme();
+          }
+          syncControls();
+        });
+      }, { once: true });
+    </script>
   </head>
   <body>
-    <a class="skip" href="#main">{t.skip}</a>
+    <a class="skip" href="#main" data-i18n="skip">{t.skip}</a>
     <div class="shell">
-      <Header locale={locale} />
+      <Header />
       <main id="main"><slot /></main>
-      <Footer locale={locale} />
+      <Footer />
     </div>
   </body>
 </html>

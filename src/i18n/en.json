@@ -16,5 +16,10 @@
   "everstyle": "Open-source cosmetic mod for Minecraft.",
   "data": "Data & Messaging",
   "infra": "Infrastructure",
-  "observability": "Observability"
+  "observability": "Observability",
+  "language": "Language",
+  "theme": "Theme",
+  "auto": "Auto",
+  "light": "Light",
+  "dark": "Dark"
 }

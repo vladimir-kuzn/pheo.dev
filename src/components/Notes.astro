@@ -4,6 +4,6 @@ interface Props { t: Messages }
 const { t } = Astro.props;
 ---
 <section class="notes" id="notes">
-  <h2 class="eyebrow">{t.notes}</h2>
-  <p>{t.emptyNotes}</p>
+  <h2 class="eyebrow" data-i18n="notes">{t.notes}</h2>
+  <p data-i18n="emptyNotes">{t.emptyNotes}</p>
 </section>

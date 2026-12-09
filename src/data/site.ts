@@ -1,4 +1,4 @@
-import type { Messages } from '../i18n';
+import type { Messages, MessageKey } from '../i18n';
 
 export const site = {
   name: 'pheo.dev',
@@ -30,11 +30,11 @@ export const projects = [
   },
 ] as const satisfies readonly Project[];
 
-export function skills(t: Messages) {
+export function skills(t: Messages): { name: string; stack: string; key?: MessageKey }[] {
   return [
     { name: 'Backend', stack: 'PHP, Laravel, Symfony' },
-    { name: t.data, stack: 'PostgreSQL, Redis, Kafka' },
-    { name: t.infra, stack: 'Docker, Kubernetes, CI/CD' },
-    { name: t.observability, stack: 'Grafana, Loki, Prometheus' },
+    { key: 'data', name: t.data, stack: 'PostgreSQL, Redis, Kafka' },
+    { key: 'infra', name: t.infra, stack: 'Docker, Kubernetes, CI/CD' },
+    { key: 'observability', name: t.observability, stack: 'Grafana, Loki, Prometheus' },
   ];
 }

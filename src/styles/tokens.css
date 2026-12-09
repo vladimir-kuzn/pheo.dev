@@ -9,3 +9,25 @@
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-synthesis: none;
 }
+
+/* System preference is used unless a manual override is present. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #181917;
+    --ink: #e7e6e1;
+    --muted: #b1b0a9;
+    --line: #3c3d38;
+    --subline: #33342f;
+    --accent: #abc7a9;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #181917;
+  --ink: #e7e6e1;
+  --muted: #b1b0a9;
+  --line: #3c3d38;
+  --subline: #33342f;
+  --accent: #abc7a9;
+}

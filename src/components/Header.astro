@@ -1,17 +1,15 @@
 ---
-import { translate, type Locale } from '../i18n';
+import { translate } from '../i18n';
 import { site } from '../data/site';
-import LanguageSwitcher from './LanguageSwitcher.astro';
-interface Props { locale: Locale }
-const { locale } = Astro.props;
-const t = translate(locale);
+import Preferences from './Preferences.astro';
+const t = translate('en');
 ---
 <header>
   <a class="brand" href="./">{site.name}</a>
-  <nav aria-label={t.nav}>
-    <a href="#about">{t.about}</a>
-    <a href="#work">{t.work}</a>
-    <a href="#notes">{t.notes}</a>
-    <LanguageSwitcher locale={locale} />
+  <nav aria-label={t.nav} data-i18n-aria="nav">
+    <a href="#about" data-i18n="about">{t.about}</a>
+    <a href="#work" data-i18n="work">{t.work}</a>
+    <a href="#notes" data-i18n="notes">{t.notes}</a>
+    <Preferences />
   </nav>
 </header>
