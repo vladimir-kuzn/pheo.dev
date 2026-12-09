@@ -1,0 +1,46 @@
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit, unquote
+
+ROOT = Path(__file__).resolve().parents[1] / 'public'
+
+class Document(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = set()
+        self.links = []
+        self.headings = 0
+        self.lang = None
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'html':
+            self.lang = attrs.get('lang')
+        if tag == 'h1':
+            self.headings += 1
+        if 'id' in attrs:
+            assert attrs['id'] not in self.ids, f'Duplicate ID: {attrs["id"]}'
+            self.ids.add(attrs['id'])
+        for key in ('href', 'src'):
+            if key in attrs:
+                self.links.append(attrs[key])
+
+docs = {}
+for path in ROOT.rglob('*.html'):
+    doc = Document()
+    doc.feed(path.read_text(encoding='utf-8'))
+    assert doc.headings == 1 and doc.lang in ('en', 'ru'), path
+    docs[path.resolve()] = doc
+assert len(docs) == 2
+assert {doc.lang for doc in docs.values()} == {'en', 'ru'}
+for path, doc in docs.items():
+    for link in doc.links:
+        url = urlsplit(link)
+        if url.scheme or url.netloc:
+            continue
+        target = (path.parent / unquote(url.path)).resolve() if url.path else path
+        if target.is_dir():
+            target /= 'index.html'
+        assert target.is_relative_to(ROOT.resolve()) and target.is_file(), (path, link)
+        if url.fragment:
+            assert target in docs and url.fragment in docs[target].ids, (path, link)
+print('OK: two localized pages, headings, IDs and local links')
