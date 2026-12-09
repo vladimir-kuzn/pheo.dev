@@ -4,7 +4,7 @@ Minimal bilingual personal developer website built with Astro, TypeScript and na
 
 ## Development
 
-Node.js 24 LTS and npm.
+Node.js 24 LTS (24.15 or newer) and npm 12. CI uses npm 12.2.3 explicitly.
 
 ```sh
 npm ci
@@ -23,6 +23,12 @@ npm run preview
 ```
 
 The static output is in `dist/`. For a clean install with the committed lockfile, use `npm ci`.
+
+## Dependency installation security
+
+The project requires npm 12 and uses `strict-allow-scripts=true` in `.npmrc`. Dependency lifecycle scripts must be explicitly reviewed before installation; unknown scripts fail the install. The optional macOS-only `fsevents` dependency is explicitly denied in `package.json`. The package itself remains installable; only its lifecycle scripts are skipped.
+
+Use `npm install-scripts ls` to review pending scripts. Review the dependency source and necessity before approving or denying a script; do not bypass the project policy to resolve installation errors.
 
 ## Browser smoke tests
 
