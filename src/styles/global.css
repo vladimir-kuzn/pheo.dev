@@ -10,7 +10,8 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 nav { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; font-size: 13px; color: var(--muted); }
 nav a { text-decoration: none; }
 nav a:hover { text-decoration: underline; }
-.preferences { display: flex; gap: 6px; align-items: center; }
+.preferences { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.preference { display: flex; gap: 5px; align-items: center; font-size: 12px; white-space: nowrap; }
 .preferences[hidden] { display: none; }
 .preferences select {
   font: inherit; font-size: 12px; color: var(--ink); background: var(--bg);
