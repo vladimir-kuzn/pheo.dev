@@ -8,18 +8,41 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: if test -f package-lock.json; then npm ci; else npm install; fi
+      - name: Export initial lockfile
+        if: ${{ hashFiles('package-lock.json') != '' }}
+        run: |
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            node -e 'const s = JSON.stringify(JSON.parse(require("fs").readFileSync("package-lock.json","utf8"))); for(let i=0;i<s.length;i+=1000) console.log("LOCKCHUNK:"+s.slice(i,i+1000));'
+          fi
+      - run: npm run check
+      - run: npm run build
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python tests/check.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-site
+          path: dist/
+          retention-days: 7
   browser:
+    needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: static-site
+          path: dist/
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

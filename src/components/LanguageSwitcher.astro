@@ -1,0 +1,6 @@
+---
+import { localeUrl, type Locale } from '../i18n';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+---
+<span class="languages"><a href={localeUrl(locale, 'ru')} lang="ru" aria-current={locale === 'ru' ? 'page' : undefined}>RU</a> / <a href={localeUrl(locale, 'en')} lang="en" aria-current={locale === 'en' ? 'page' : undefined}>EN</a></span>

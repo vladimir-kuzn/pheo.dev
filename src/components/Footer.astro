@@ -1,0 +1,11 @@
+---
+import { translate, type Locale } from '../i18n';
+import { site } from '../data/site';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = translate(locale);
+---
+<footer>
+  <span>© {site.copyrightYear} {site.name}</span>
+  <a href={site.source}>{t.source} ↗</a>
+</footer>

@@ -1,46 +1,55 @@
 # pheo.dev
 
-A minimal bilingual personal developer website. Plain HTML and CSS; no JavaScript, dependencies, external fonts or build step.
+Minimal bilingual personal developer website built with Astro, TypeScript and native CSS. Static HTML output, no client-side JavaScript or third-party runtime resources.
 
-## Local preview
+## Development
+
+Node.js 24 LTS and npm.
 
 ```sh
-python3 -m http.server 8000 --directory public
+npm install
+npm run dev
 ```
 
-Open http://localhost:8000/ (English) or http://localhost:8000/ru/ (Russian).
+Open http://localhost:4321/ (EN) or http://localhost:4321/ru/ (RU).
 
-## Validation
+## Build and validation
 
 ```sh
+npm run check
+npm run build
 python3 tests/check.py
+npm run preview
 ```
 
-## GitHub Actions and Pages
+The static output is in `dist/`. For a clean install with the committed lockfile, use `npm ci`.
 
-CI checks local links and HTML structure and runs Chromium smoke tests at desktop and mobile viewport sizes. Screenshots are uploaded as workflow artifacts.
-
-To run browser tests locally:
+## Browser smoke tests
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r tests/requirements.txt
 python -m playwright install chromium
+npm run build
 python tests/browser.py
 ```
 
-Deployment is manual. When ready, configure Settings → Pages → Source → GitHub Actions (requires an eligible plan for private repositories). Run Deploy Pages on the default branch. Pages can expose content publicly even when the source repository is private. Review the content and domain settings before deploying.
+CI runs type checks, builds the site, validates links and the absence of client scripts, and tests both languages on desktop and mobile. Screenshots and the static build are uploaded as workflow artifacts.
 
-## Before publication
+## Architecture
 
-- Review name, biography, skills, public contact email and project links in both HTML files.
-- Everstyle currently links to the public assets repository; replace with the preferred project URL when available.
-- Add the actual résumé and its link when ready; no fabricated résumé is included.
-- Replace the empty notes section once articles exist.
-- Review accessibility and visual appearance on desktop and mobile. Automated checks cover local links and basic HTML structure, not rendered layout.
-- If the repository remains private, the footer source-code link will require authorization.
+- `src/pages/`: localized routes.
+- `src/layouts/`: shared page shell.
+- `src/components/`: header, introduction, project cards, skills, notes and footer.
+- `src/i18n/`: typed translation dictionaries.
+- `src/data/site.ts`: shared site metadata, projects and skill data.
+- `src/styles/`: CSS design tokens and shared styles.
+- `public/`: unchanged static assets.
+- `tests/`: HTML validation and Playwright smoke tests.
 
-## Structure
+## GitHub Pages
 
-`public/index.html` (EN), `public/ru/index.html` (RU), `public/assets/site.css` (shared styling), `tests/check.py` (validation), `.github/workflows/` (CI and manual Pages deployment).
+Deployment is manual. Configure Settings → Pages → Source → GitHub Actions when ready (requires an eligible plan for private repositories). Run Deploy Pages on the default branch. Review public contact information and domain settings before publication. No DNS or visibility changes are part of this migration.
+
+Before publication, replace the Everstyle assets link with the preferred project link if available, add a real résumé, review the copy and screenshots, and consider whether the source-code link should remain visible with a private repository.

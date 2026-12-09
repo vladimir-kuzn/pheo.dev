@@ -2,7 +2,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 
-ROOT = Path(__file__).resolve().parents[1] / 'public'
+ROOT = Path(__file__).resolve().parents[1] / 'dist'
 
 class Document(HTMLParser):
     def __init__(self):
@@ -11,8 +11,11 @@ class Document(HTMLParser):
         self.links = []
         self.headings = 0
         self.lang = None
+        self.scripts = 0
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'script':
+            self.scripts += 1
         if tag == 'html':
             self.lang = attrs.get('lang')
         if tag == 'h1':
@@ -29,6 +32,7 @@ for path in ROOT.rglob('*.html'):
     doc = Document()
     doc.feed(path.read_text(encoding='utf-8'))
     assert doc.headings == 1 and doc.lang in ('en', 'ru'), path
+    assert doc.scripts == 0, f'Unexpected client-side scripts: {path}'
     docs[path.resolve()] = doc
 assert len(docs) == 2
 assert {doc.lang for doc in docs.values()} == {'en', 'ru'}

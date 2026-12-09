@@ -1,0 +1,11 @@
+---
+import { projects } from '../data/site';
+import type { Messages } from '../i18n';
+import ProjectCard from './ProjectCard.astro';
+interface Props { t: Messages }
+const { t } = Astro.props;
+---
+<section id="work">
+  <h2 class="eyebrow">{t.projects}</h2>
+  {projects.map(project => <ProjectCard project={project} t={t} />)}
+</section>

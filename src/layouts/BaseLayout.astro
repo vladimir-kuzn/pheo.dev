@@ -1,0 +1,32 @@
+---
+import type { Locale } from '../i18n';
+import { translate } from '../i18n';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const t = translate(locale);
+const assetPrefix = locale === 'ru' ? '../' : './';
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={t.bio} />
+    <meta name="theme-color" content="#f7f6f2" />
+    <title>{t.name} — {t.role}</title>
+    <link rel="icon" href={assetPrefix + 'assets/favicon.svg'} type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.skip}</a>
+    <div class="shell">
+      <Header locale={locale} />
+      <main id="main"><slot /></main>
+      <Footer locale={locale} />
+    </div>
+  </body>
+</html>

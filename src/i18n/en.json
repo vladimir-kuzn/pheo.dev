@@ -1,0 +1,20 @@
+{
+  "name": "Vladimir Kuznetsov",
+  "role": "Backend Software Engineer",
+  "bio": "I build reliable backend systems, APIs, and open-source software. Primarily working with PHP, Laravel, and distributed infrastructure.",
+  "skip": "Skip to content",
+  "nav": "Main navigation",
+  "about": "About",
+  "work": "Work",
+  "notes": "Notes",
+  "email": "Email",
+  "projects": "Selected projects",
+  "engineering": "Engineering",
+  "emptyNotes": "No notes published yet.",
+  "source": "Source code",
+  "freshcraft": "Minecraft modpack distribution platform.",
+  "everstyle": "Open-source cosmetic mod for Minecraft.",
+  "data": "Data & Messaging",
+  "infra": "Infrastructure",
+  "observability": "Observability"
+}

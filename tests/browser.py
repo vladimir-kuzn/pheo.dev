@@ -13,7 +13,7 @@ ARTIFACTS.mkdir(exist_ok=True)
 
 
 def main():
-    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / 'public'))
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / 'dist'))
     with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
