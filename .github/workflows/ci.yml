@@ -14,7 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
       - name: Install npm 12
         run: npm install --global --ignore-scripts npm@12.2.3
       - run: npm --version
