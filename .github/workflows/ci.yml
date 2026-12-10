@@ -24,15 +24,15 @@ jobs:
       - name: Install npm 12
         run: npm install --global --ignore-scripts npm@12.2.3
       - run: npm --version
-      - run: npm ci
-      - run: npm run check
-      - run: npm run build
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12.16'
-      - name: Check Python test syntax
-        run: python -m py_compile tests/check.py tests/browser.py
-      - run: python tests/check.py
+      - run: npm ci
+      - run: npm run verify
+      - name: Verify tracked files remain unchanged
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: static-site

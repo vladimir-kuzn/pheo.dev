@@ -32,6 +32,36 @@ The project requires npm 12 and uses `strict-allow-scripts=true` in `.npmrc`. De
 
 Use `npm install-scripts ls` to review pending scripts. Review the dependency source and necessity before approving or denying a script; do not bypass the project policy to resolve installation errors.
 
+## Code quality
+
+Use the pinned Node.js, npm and Python versions above. Activate a Python 3.12.16
+virtual environment (with the `python` command available) before running
+`npm run verify`. The same command is used in the required CI validate job.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run format` | Format supported source/configuration files (writes files). |
+| `npm run format:check` | Verify Prettier formatting without writing files. |
+| `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint and actionlint. |
+| `npm run check` | Astro and TypeScript strictest typecheck. |
+| `npm run verify` | Format/lint/typecheck, build, Python syntax and static HTML/XML tests. |
+
+The browser smoke tests remain a separate mandatory CI job; follow the browser
+instructions below to run them locally. Prettier deliberately does not rewrite
+Markdown (including published content) or the npm-generated lockfile.
+Markdownlint still validates Markdown structure; long lines, bold callouts and
+compact table formatting are permitted, and duplicate headings are checked among
+siblings. Stylelint uses the standard config with existing prefix-form media
+queries to preserve browser compatibility.
+
+The workflow linter downloads the exact actionlint 1.7.12 release for the
+supported OS/CPU, verifies the pinned SHA-256 before extraction, and caches the
+archive in ignored `.cache/`. It requires network access on first use and the
+system `tar` command. The same core workflow lint runs without optional external
+ShellCheck/pyflakes integrations on all machines. Linux x64 is exercised by CI;
+other platform downloads are checksum-pinned but require local confirmation.
+No lint check or verify command intentionally rewrites tracked files.
+
 ## Browser smoke tests
 
 ```sh
@@ -44,7 +74,7 @@ npm run build
 python tests/browser.py
 ```
 
-CI runs type checks, builds the site, validates links and the single inline script, and tests both languages and themes on desktop and mobile, persistence, automatic settings and fallbacks. Screenshots and the static build are uploaded as workflow artifacts.
+CI runs format and lint checks, strict type checks, builds the site, validates links and the single inline script, and tests both languages and themes on desktop and mobile, persistence, automatic settings and fallbacks. Screenshots and the static build are uploaded as workflow artifacts.
 
 ## Architecture
 

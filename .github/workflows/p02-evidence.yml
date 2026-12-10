@@ -1,0 +1,145 @@
+name: P02 acceptance evidence
+on:
+  push:
+    branches: [chore/p02-code-quality]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - run: npm install --global --ignore-scripts npm@12.2.3
+      - run: npm ci
+      - run: npm run verify
+      - name: Prove gates reject deliberately invalid fixtures
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/p02-evidence"
+          mkdir -p "$output"
+          trap 'rm -f src/p02-negative.ts src/styles/p02-negative.css docs/p02-negative.md .github/workflows/p02-negative.yml' EXIT
+          expect_failure() {
+            local name="$1" needle="$2"
+            shift 2
+            if "$@" > "$output/$name.log" 2>&1; then
+              cat "$output/$name.log"
+              echo "Unexpected success: $name" >&2
+              exit 1
+            fi
+            cat "$output/$name.log"
+            grep -F "$needle" "$output/$name.log"
+            echo "PASS negative gate: $name"
+          }
+          printf 'export const fixture={value:1}\n' > src/p02-negative.ts
+          expect_failure format p02-negative.ts npm run format:check
+          printf 'export const fixture: any = 1;\n' > src/p02-negative.ts
+          expect_failure eslint no-explicit-any npm run lint:eslint
+          printf 'export const fixture: string = 1;\n' > src/p02-negative.ts
+          expect_failure typecheck '2322' npm run check
+          rm src/p02-negative.ts
+          printf 'a {\n  color: #ggg;\n}\n' > src/styles/p02-negative.css
+          expect_failure stylelint color-no-invalid-hex npm run lint:css
+          rm src/styles/p02-negative.css
+          printf '## Missing top-level heading\n' > docs/p02-negative.md
+          expect_failure markdown MD041 npm run lint:markdown
+          rm docs/p02-negative.md
+          printf 'name: Invalid\non: push\njobs:\n  invalid:\n    runs-on: ubuntu-24.04\n    steps:\n      - invalid-key: true\n' > .github/workflows/p02-negative.yml
+          expect_failure actionlint invalid-key npm run lint:workflow
+          rm .github/workflows/p02-negative.yml
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo 'PASS: tracked tree unchanged after verify and negative fixtures'
+      - name: Check published content Git blobs
+        run: |
+          test "$(git hash-object src/content/notes/laravel-queues/en.md)" = 089273f0c8fc14affa072af5a8c966d44ca6dd85
+          test "$(git hash-object src/content/notes/laravel-queues/ru.md)" = 09013953a139333224da02b0a104fba340f39458
+          echo 'PASS: both original article blobs unchanged'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: p00-supplement
+          path: ${{ runner.temp }}/p00-reference
+          run-id: 48460688079
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - run: |
+          python -m pip install --only-binary=:all: -r tests/requirements.txt
+          python -m pip check
+          python -m playwright install --with-deps chromium
+      - name: Compare all 24 P00 visual states
+        run: |
+          python docs/engineering/p00_capture.py dist "$RUNNER_TEMP/p02-evidence/current"
+          python - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          baseline = root / "p00-reference"
+          output = root / "p02-evidence"
+          current = output / "current"
+          reference_paths = sorted(baseline.glob("*.png"))
+          assert len(reference_paths) == 24, len(reference_paths)
+          assert {p.name for p in reference_paths} == {p.name for p in current.glob("*.png")}
+          results = []
+          def url(path):
+              return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page()
+              for reference in reference_paths:
+                  actual = current / reference.name
+                  if reference.read_bytes() == actual.read_bytes():
+                      result = {"equal": True, "changedPixels": 0, "byteIdentical": True}
+                  else:
+                      result = page.evaluate("""async ([a,b]) => {
+                        async function pixels(src) {
+                          const image = new Image();
+                          image.src = src;
+                          await image.decode();
+                          const canvas = document.createElement('canvas');
+                          canvas.width = image.width;
+                          canvas.height = image.height;
+                          const ctx = canvas.getContext('2d');
+                          ctx.drawImage(image, 0, 0);
+                          return { width: image.width, height: image.height,
+                            data: ctx.getImageData(0, 0, image.width, image.height).data };
+                        }
+                        const x = await pixels(a), y = await pixels(b);
+                        if (x.width !== y.width || x.height !== y.height) {
+                          return {equal:false, reference:[x.width,x.height], actual:[y.width,y.height]};
+                        }
+                        let changedPixels=0;
+                        for (let i=0; i<x.data.length; i+=4) {
+                          if (x.data[i] !== y.data[i] || x.data[i+1] !== y.data[i+1] ||
+                              x.data[i+2] !== y.data[i+2] || x.data[i+3] !== y.data[i+3]) changedPixels++;
+                        }
+                        return {equal:changedPixels===0, changedPixels, width:x.width, height:x.height};
+                      }""", [url(reference), url(actual)])
+                      result["byteIdentical"] = False
+                  results.append({"file": reference.name, **result})
+              browser.close()
+          (output / "visual-comparison.json").write_text(json.dumps(results, indent=2))
+          print(json.dumps(results, indent=2))
+          assert all(result["equal"] for result in results), "Visual regression: inspect actual diff; do not update baseline"
+          print("PASS: 24/24 pixel-identical baseline states")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: p02-evidence
+          path: ${{ runner.temp }}/p02-evidence/
+          if-no-files-found: error
+          retention-days: 90
