@@ -1,6 +1,7 @@
 ---
 import { translate, type Locale } from '../i18n';
-import { feedUrl, type LanguageLinks } from '../i18n/routes';
+import type { LanguageLinks } from '../i18n/routes';
+import DocumentHead from '../components/DocumentHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/tokens.css';
@@ -19,111 +20,12 @@ interface Props {
 const { locale, links, isHome = false } = Astro.props;
 const t = translate(locale);
 const meta = Astro.props.meta ?? { title: t.name + ' — ' + t.role, description: t.bio };
-const themeLabels = {
-  themeDark: t.themeDark,
-  themeLight: t.themeLight,
-  automaticPreference: t.automaticPreference,
-  switchToLight: t.switchToLight,
-  switchToDark: t.switchToDark,
-};
 ---
 
 <!doctype html>
 <html lang={locale}>
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="description" content={meta.description} />
-    <meta name="theme-color" content="#fafafa" />
-    <title>{meta.title}</title>
-    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />
-    <link rel="alternate" type="application/rss+xml" title={t.notes} href={feedUrl(locale)} />
-    <script define:vars={{ t: themeLabels }}>
-      // Run before the first paint so a saved theme takes precedence over the OS.
-      const root = document.documentElement;
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-      const themeKey = 'pheo.theme';
-      function read(key, allowed) {
-        try {
-          const value = localStorage.getItem(key);
-          return allowed.includes(value) ? value : 'auto';
-        } catch {
-          return 'auto';
-        }
-      }
-      function save(key, value) {
-        try {
-          if (value === 'auto') localStorage.removeItem(key);
-          else localStorage.setItem(key, value);
-        } catch {
-          /* Preferences still work for this page. */
-        }
-      }
-      let theme = read(themeKey, ['light', 'dark']);
-      function systemColorScheme() {
-        return systemTheme.matches ? 'dark' : 'light';
-      }
-      function currentTheme() {
-        return theme === 'auto' ? systemColorScheme() : theme;
-      }
-      function applyTheme() {
-        if (theme === 'auto') delete root.dataset.theme;
-        else root.dataset.theme = theme;
-        const dark = currentTheme() === 'dark';
-        document
-          .querySelector('meta[name="theme-color"]')
-          ?.setAttribute('content', dark ? '#141414' : '#fafafa');
-      }
-      applyTheme();
-      document.addEventListener(
-        'DOMContentLoaded',
-        () => {
-          const themeButton = document.getElementById('theme-preference');
-          // Explicit navigation wins over preferences. Only a deliberate language-link
-          // activation writes the preference for the next visit to the root URL.
-          document.querySelector('#language-preference')?.addEventListener('click', (event) => {
-            const link =
-              event.target instanceof Element ? event.target.closest('a[hreflang]') : null;
-            const language = link?.getAttribute('hreflang');
-            if (language === 'en' || language === 'ru') save('pheo.language', language);
-          });
-          function syncControls() {
-            if (!(themeButton instanceof HTMLButtonElement)) return;
-            const resolved = currentTheme();
-            themeButton.dataset.mode = resolved;
-            const label =
-              (resolved === 'dark' ? t.themeDark : t.themeLight) +
-              (theme === 'auto' ? ' (' + t.automaticPreference + ')' : '') +
-              '. ' +
-              (resolved === 'dark' ? t.switchToLight : t.switchToDark);
-            themeButton.setAttribute('aria-label', label);
-            themeButton.setAttribute('title', label);
-          }
-          syncControls();
-          if (themeButton instanceof HTMLButtonElement) themeButton.hidden = false;
-          themeButton?.addEventListener('click', () => {
-            const next = currentTheme() === 'dark' ? 'light' : 'dark';
-            theme = next === systemColorScheme() ? 'auto' : next;
-            save(themeKey, theme);
-            applyTheme();
-            syncControls();
-          });
-          systemTheme.addEventListener('change', () => {
-            if (theme === 'auto') applyTheme();
-            syncControls();
-          });
-          window.addEventListener('storage', (event) => {
-            if (event.key === null || event.key === themeKey) {
-              theme = read(themeKey, ['light', 'dark']);
-              applyTheme();
-            }
-            syncControls();
-          });
-        },
-        { once: true },
-      );
-    </script>
+    <DocumentHead locale={locale} meta={meta} canonicalPath={Astro.url.pathname} />
   </head>
   <body>
     <a class="skip" href="#main">

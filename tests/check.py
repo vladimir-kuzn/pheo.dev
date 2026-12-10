@@ -3,7 +3,19 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from xml.etree import ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[1] / 'dist'
+REPO = Path(__file__).resolve().parents[1]
+ROOT = REPO / 'dist'
+assert (ROOT / 'robots.txt').read_text() == (REPO / 'public/robots.txt').read_text()
+domain = (REPO / 'CNAME').read_text().strip()
+assert domain == 'pheo.dev', domain
+origin = 'https://' + domain
+assert f'Sitemap: {origin}/sitemap.xml' in (ROOT / 'robots.txt').read_text().splitlines()
+for readme in ('README.md', 'README.ru.md'):
+    assert (REPO / readme).read_text(encoding='utf-8').splitlines()[0] == '# ' + domain, readme
+for artifact in ROOT.rglob('*'):
+    if artifact.is_file():
+        assert artifact.suffix.lower() in {'.html', '.xml', '.svg', '.txt', '.css', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff', '.woff2'}, ('Unexpected production artifact', artifact)
+        assert not any(part in {'node_modules', 'src', '.astro', 'tests'} for part in artifact.relative_to(ROOT).parts), artifact
 
 class Document(HTMLParser):
     def __init__(self):
@@ -78,14 +90,19 @@ for path in ROOT.rglob('*.html'):
     assert doc.scripts == 1 and not doc.script_sources, 'Expected one inline script'
     if locale:
         assert doc.lang == locale and doc.description, path
-        assert doc.canonical == 'https://pheo.dev/' + relative.parent.as_posix() + '/', path
+        assert doc.canonical == origin + '/' + relative.parent.as_posix() + '/', path
         assert doc.robots != 'noindex,follow' and doc.refresh is None, path
+        assert '--theme-bg-light:#fafafa;--theme-bg-dark:#141414' in source, path
+        assert 'installTheme' in source and 'rememberLanguageLinks' in source, path
+        assert 'installRedirect' not in source, path
         assert not any(token in source for token in ('navigator.languages', 'applyLanguage', 'data-note-view', 'location.replace')), path
     else:
         assert relative.parts == ('index.html',) or relative.parts[0] == 'notes', path
         assert doc.robots == 'noindex,follow' and doc.canonical and doc.refresh, path
         assert 'location.replace' in source and not doc.variants, path
+        assert 'installRedirect' in source and 'installTheme' not in source, path
     assert set(doc.references) <= doc.ids, (path, doc.references)
+    assert 'require(' not in source and 'typescript.js' not in source, path
     if doc.variants:
         assert doc.variants == [locale], (path, doc.variants)
     docs[path.resolve()] = doc
@@ -102,7 +119,7 @@ for path, doc in docs.items():
         destination = doc.refresh.split('url=', 1)[1]
         target = (ROOT / destination.lstrip('/') / 'index.html').resolve()
         assert target in docs and not docs[target].refresh, (path, destination)
-        assert doc.canonical == 'https://pheo.dev' + destination, path
+        assert doc.canonical == origin + destination, path
     for link in doc.links:
         url = urlsplit(link)
         if url.scheme or url.netloc:

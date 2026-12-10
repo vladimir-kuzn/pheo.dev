@@ -2,22 +2,15 @@ import { getNotes, original } from './notes';
 import { translate, type Locale } from '../i18n';
 import { feedUrl, legacyNoteUrl, notesUrl, noteUrl } from '../i18n/routes';
 
-const entities: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&apos;',
-};
-const xml = (s: string) => s.replace(/[&<>"']/g, (c) => entities[c] ?? c);
+import { xml } from '../utils/xml';
+import { absoluteUrl } from '../utils/url';
 
 export async function buildFeed(site: URL | undefined, locale?: Locale) {
-  if (!site) throw new Error('Missing configured site origin');
-  const absolute = (path: string) => new URL(path, site).href;
+  const absolute = (path: string) => absoluteUrl(site, path);
   const items = (await getNotes()).flatMap((note) => {
     const entry = locale ? note.versions[locale] : original(note);
     if (!entry) return [];
-    const language = locale ?? (entry === note.versions.en ? 'en' : 'ru');
+    const language = locale ?? note.originalLocale;
     const url = absolute(noteUrl(language, note.slug));
     const guid = locale ? url : absolute(legacyNoteUrl(note.slug));
     return [

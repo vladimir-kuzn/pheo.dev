@@ -1,8 +1,8 @@
 import en from './en.json';
 import ru from './ru.json';
 
-export const locales = ['en', 'ru'] as const;
-export type Locale = (typeof locales)[number];
+import type { Locale } from '../config/site.ts';
+export { locales, type Locale } from '../config/site.ts';
 export type Messages = typeof en;
 export type MessageKey = keyof Messages;
 

@@ -1,0 +1,21 @@
+export const SITE_ORIGIN = 'https://pheo.dev';
+export const locales = ['en', 'ru'] as const;
+export type Locale = (typeof locales)[number];
+export const DEFAULT_LOCALE: Locale = 'en';
+
+export function isLocale(value: unknown): value is Locale {
+  return value === 'en' || value === 'ru';
+}
+
+export const preferences = {
+  languageKey: 'pheo.language',
+  themeKey: 'pheo.theme',
+} as const;
+
+export const themeConfig = {
+  mediaQuery: '(prefers-color-scheme: dark)',
+  colors: { light: '#fafafa', dark: '#141414' },
+} as const;
+
+export type Theme = keyof typeof themeConfig.colors;
+export type ThemePreference = Theme | 'auto';
