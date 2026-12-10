@@ -3,7 +3,10 @@ from pathlib import Path
 from urllib.parse import urlsplit, unquote
 from xml.etree import ElementTree as ET
 
-ROOT = Path(__file__).resolve().parents[1] / 'dist'
+REPO = Path(__file__).resolve().parents[1]
+ROOT = REPO / 'dist'
+assert (ROOT / 'robots.txt').read_text() == (REPO / 'public/robots.txt').read_text()
+assert 'Sitemap: https://pheo.dev/sitemap.xml' in (ROOT / 'robots.txt').read_text()
 
 class Document(HTMLParser):
     def __init__(self):
@@ -80,12 +83,17 @@ for path in ROOT.rglob('*.html'):
         assert doc.lang == locale and doc.description, path
         assert doc.canonical == 'https://pheo.dev/' + relative.parent.as_posix() + '/', path
         assert doc.robots != 'noindex,follow' and doc.refresh is None, path
+        assert '--theme-bg-light:#fafafa;--theme-bg-dark:#141414' in source, path
+        assert 'installTheme' in source and 'rememberLanguageLinks' in source, path
+        assert 'installRedirect' not in source, path
         assert not any(token in source for token in ('navigator.languages', 'applyLanguage', 'data-note-view', 'location.replace')), path
     else:
         assert relative.parts == ('index.html',) or relative.parts[0] == 'notes', path
         assert doc.robots == 'noindex,follow' and doc.canonical and doc.refresh, path
         assert 'location.replace' in source and not doc.variants, path
+        assert 'installRedirect' in source and 'installTheme' not in source, path
     assert set(doc.references) <= doc.ids, (path, doc.references)
+    assert 'require(' not in source and 'typescript.js' not in source, path
     if doc.variants:
         assert doc.variants == [locale], (path, doc.variants)
     docs[path.resolve()] = doc

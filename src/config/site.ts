@@ -16,3 +16,6 @@ export const themeConfig = {
   mediaQuery: '(prefers-color-scheme: dark)',
   colors: { light: '#fafafa', dark: '#141414' },
 } as const;
+
+export type Theme = keyof typeof themeConfig.colors;
+export type ThemePreference = Theme | 'auto';

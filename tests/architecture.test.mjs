@@ -4,7 +4,10 @@ import { groupNotes, original, version, formatDate, readingMinutes, parseNoteId 
 import { homeUrl, noteUrl, legacyNoteUrl } from '../src/i18n/routes.ts';
 import { absoluteUrl } from '../src/utils/url.ts';
 import { xml } from '../src/utils/xml.ts';
-import { SITE_ORIGIN } from '../src/config/site.ts';
+import { SITE_ORIGIN, locales, DEFAULT_LOCALE } from '../src/config/site.ts';
+import { parseTheme, resolveTheme, nextThemePreference } from '../src/browser/theme.ts';
+import { selectLanguage, redirectTarget } from '../src/browser/redirect.ts';
+import { inlineModule } from '../src/utils/inline-script.ts';
 
 const entry = (id, overrides = {}, body = '') => ({
   id, body, data: {
@@ -57,4 +60,33 @@ test('absolute URL and XML helpers reject malformed data and escape special char
   assert.throws(() => absoluteUrl(undefined, '/en/'));
   assert.equal(xml('&<>"\' 😀'), '&amp;&lt;&gt;&quot;&apos; 😀');
   assert.throws(() => xml(String.fromCharCode(0)), /Invalid XML/);
+});
+
+test('theme resolution and toggles preserve the auto/manual contract', () => {
+  for (const invalid of [null, 'auto', 'invalid', 123]) assert.equal(parseTheme(invalid), 'auto');
+  for (const system of ['light', 'dark']) {
+    const opposite = system === 'dark' ? 'light' : 'dark';
+    assert.equal(resolveTheme('auto', system), system);
+    assert.equal(resolveTheme(opposite, system), opposite);
+    assert.equal(nextThemePreference('auto', system), opposite);
+    assert.equal(nextThemePreference(opposite, system), 'auto');
+  }
+});
+
+test('root language and legacy fragment selection are deterministic', () => {
+  assert.equal(selectLanguage('en', ['ru-RU'], locales, DEFAULT_LOCALE), 'en');
+  assert.equal(selectLanguage('corrupt', ['fr-FR', 'RU-ru'], locales, DEFAULT_LOCALE), 'ru');
+  assert.equal(selectLanguage(null, ['fr-FR'], locales, DEFAULT_LOCALE), 'en');
+  const config = { target: '/en/notes/x/', russianTarget: '/ru/notes/x/', russianFragments: ['ru-якорь'], negotiate: false, key: 'pheo.language', locales, fallback: DEFAULT_LOCALE, homes: { en: '/en/', ru: '/ru/' } };
+  assert.equal(redirectTarget(config, 'ru', ['ru-RU'], '#unknown'), config.target);
+  assert.equal(redirectTarget(config, null, [], '#ru-' + encodeURIComponent('якорь')), config.russianTarget);
+  assert.equal(redirectTarget(config, null, [], '#%E0%A4%A'), config.target);
+  assert.equal(redirectTarget({ ...config, negotiate: true }, 'ru', ['en-US'], ''), '/ru/');
+});
+
+test('build-time browser compilation rejects runtime imports and escapes HTML', () => {
+  const script = inlineModule('export function start(config: unknown) { return config; }', 'start', { text: '</script><script>alert(1)</script>' });
+  assert.ok(!/<\/script/i.test(script));
+  assert.ok(script.includes('\\u003c'));
+  assert.throws(() => inlineModule("import fs from 'node:fs'; export function start() { return fs; }", 'start', {}), /runtime dependencies/);
 });

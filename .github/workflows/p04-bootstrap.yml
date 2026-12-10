@@ -20,8 +20,8 @@ jobs:
         with:
           python-version: '3.12.16'
       - run: npm install --global --ignore-scripts npm@12.2.3
-      - name: Promote existing YAML parser without changing versions
-        run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact yaml@2.9.1
+      - name: Resolve exact YAML and Node 24 type declarations
+        run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact yaml@2.9.1 @types/node@24
       - run: npm ci
       - run: npm run format
       - name: Export generated dependency and format changes

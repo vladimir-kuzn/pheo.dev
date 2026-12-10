@@ -1,0 +1,40 @@
+---
+import type { Locale } from '../config/site.ts';
+import { locales, preferences, themeConfig } from '../config/site.ts';
+import { translate } from '../i18n';
+import { feedUrl } from '../i18n/routes';
+import { absoluteUrl } from '../utils/url';
+import { inlineModule } from '../utils/inline-script';
+import themeSource from '../browser/theme.ts?raw';
+import languageSource from '../browser/language-links.ts?raw';
+import type { ThemeLabels } from '../browser/theme.ts';
+
+interface Props {
+  locale: Locale;
+  meta: { title: string; description: string };
+  canonicalPath: string;
+}
+const { locale, meta, canonicalPath } = Astro.props;
+const t = translate(locale);
+const labels: ThemeLabels = {
+  themeDark: t.themeDark,
+  themeLight: t.themeLight,
+  automaticPreference: t.automaticPreference,
+  switchToLight: t.switchToLight,
+  switchToDark: t.switchToDark,
+};
+const sharedColors = ':root{--theme-bg-light:' + themeConfig.colors.light + ';--theme-bg-dark:' + themeConfig.colors.dark + '}';
+const script = inlineModule(themeSource, 'installTheme', { key: preferences.themeKey, theme: themeConfig, labels }) +
+  inlineModule(languageSource, 'rememberLanguageLinks', { key: preferences.languageKey, locales });
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="description" content={meta.description} />
+<meta name="theme-color" content={themeConfig.colors.light} />
+<title>{meta.title}</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+<link rel="canonical" href={absoluteUrl(Astro.site, canonicalPath)} />
+<link rel="alternate" type="application/rss+xml" title={t.notes} href={feedUrl(locale)} />
+<style is:inline set:html={sharedColors}></style>
+<script is:inline set:html={script}></script>

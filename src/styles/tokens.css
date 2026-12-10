@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
 
-  --bg: #fafafa;
+  --bg: var(--theme-bg-light);
   --ink: #171717;
   --muted: #666;
   --line: #d4d4d4;
@@ -22,7 +22,7 @@
   :root:not([data-theme]) {
     color-scheme: dark;
 
-    --bg: #141414;
+    --bg: var(--theme-bg-dark);
     --ink: #ededed;
     --muted: #a3a3a3;
     --line: #383838;
@@ -34,7 +34,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #141414;
+  --bg: var(--theme-bg-dark);
   --ink: #ededed;
   --muted: #a3a3a3;
   --line: #383838;

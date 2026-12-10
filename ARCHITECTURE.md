@@ -1,0 +1,54 @@
+# Architecture
+
+pheo.dev is a static Astro site. GitHub Pages serves the tested build artifact;
+there is no application server, client framework, database or remote runtime.
+
+## Build-time boundaries
+
+- `src/config/site.ts` defines the origin, locales, preference keys and shared
+  theme values. Astro configuration consumes this origin; typed route helpers
+  generate canonical and compatibility paths.
+- `src/content.config.ts` is the Markdown IO/schema boundary. Astro parses
+  Markdown and frontmatter. A narrow raw-date check uses the already locked
+  YAML parser without timestamp coercion to reject invalid calendar dates.
+  The schema rejects unknown fields, non-boolean flags, empty strings,
+  duplicate normalized tags and invalid date ordering.
+- `src/data/note-model.ts` groups and orders entries without Astro runtime
+  imports. A published group has exactly one published original, with
+  translations sharing the date. Draft-only groups are excluded; missing
+  translations fall back to the actual original, never to a fabricated URL.
+  `notes.ts` is the thin Astro content adapter.
+- Static locale pages compose shared components and `BaseLayout.astro`.
+  `DocumentHead.astro` owns page metadata, canonical/feed links and the
+  build-generated browser script. RSS and sitemap use shared URL/XML helpers.
+  Published Markdown and stable heading IDs remain unchanged.
+
+## Browser boundaries
+
+Canonical pages run only the compiled theme and language-link modules.
+The theme controller applies its initial state inline before paint and
+listens for user interaction, OS changes and storage events. The system
+theme remains usable without JavaScript. A language-link click may store
+a preference; the URL alone determines the document's language.
+
+Root and unprefixed legacy documents use a separate typed redirect module.
+Targets are build-generated same-origin paths; known legacy fragments are
+allowlisted. The root resolves saved locale, supported browser languages,
+then EN. Explicit locale URLs never negotiate. No-JS HTML redirects remain
+available, with the documented legacy fragment limitations.
+
+The build compiles the self-contained TypeScript browser entries using the
+existing pinned TypeScript compiler; runtime imports are forbidden and
+configuration JSON is escaped for inline script context. The compiler,
+content model, YAML parser and Astro build code are not browser dependencies.
+Shared background colors are generated from theme configuration; CSS
+continues to implement automatic/manual theme styling. Full CSP review
+belongs to P09.
+
+## Validation and delivery
+
+`npm run verify` performs format/lint, strict Astro type checking, pure Node
+unit tests, static build and HTML/XML checks. Browser tests and audit are
+separate mandatory jobs. Production deployment is only from protected main
+after successful validate, browser and audit gates. Acceptance evidence and
+approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
