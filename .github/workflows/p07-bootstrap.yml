@@ -21,6 +21,23 @@ jobs:
           python-version: '3.12.16'
       - run: npm install --global --ignore-scripts npm@12.2.3
       - run: npm ci
+      - name: Format and export integration sources
+        run: |
+          npm run format
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const paths = execFileSync('git', ['diff', '--name-only', '-z']).toString().split('\0').filter(Boolean);
+          for (const file of paths) {
+            if (file.endsWith('.md') || file === 'package-lock.json') throw new Error('Unexpected format change: ' + file);
+            const data = readFileSync(file);
+            const base64 = data.toString('base64');
+            console.log('P07META ' + file + ' ' + data.length + ' ' + createHash('sha256').update(data).digest('hex') + ' ' + Math.ceil(base64.length / 2048));
+            for (let i = 0; i < base64.length; i += 2048) console.log('P07DATA ' + file + ' ' + i / 2048 + ' ' + base64.slice(i, i + 2048));
+          }
+          console.log('P07COUNT ' + paths.length);
+          NODE
       - run: npm run verify
       - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e

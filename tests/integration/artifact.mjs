@@ -1,0 +1,325 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { resolve, relative, extname, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { parse } from 'parse5';
+import { SaxesParser } from 'saxes';
+import { parseDocument } from 'yaml';
+
+const repo = process.cwd();
+const root = resolve(process.env.TEST_DIST ?? 'dist');
+const locales = ['en', 'ru'];
+const domain = readFileSync('CNAME', 'utf8').trim();
+const origin = 'https://' + domain;
+const preview = '/assets/social-preview.png';
+const read = (path) => readFileSync(path, 'utf8');
+const file = (path) => resolve(root, '.' + path);
+const html = (path) => file(path.endsWith('/') ? path + 'index.html' : path);
+const canonical = (path) => origin + path;
+const gzip = (value) => gzipSync(value, { level: 9 }).length;
+function walk(path) {
+  return readdirSync(path, { withFileTypes: true }).flatMap(entry => {
+    assert(!entry.isSymbolicLink(), 'Symlink in artifact: ' + entry.name);
+    const target = resolve(path, entry.name);
+    return entry.isDirectory() ? walk(target) : [target];
+  });
+}
+function nodes(node) {
+  return [node, ...(node.childNodes ?? []).flatMap(nodes)];
+}
+function text(node) {
+  return node.nodeName === '#text' ? node.value : (node.childNodes ?? []).map(text).join('');
+}
+const attrs = (node) => Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
+const classHas = (node, name) => (attrs(node).class ?? '').split(/\s+/).includes(name);
+function one(values, label) {
+  assert.equal(values.length, 1, label);
+  return values[0];
+}
+function xmlTree(source) {
+  const parser = new SaxesParser({ xmlns: true });
+  const document = { children: [], text: '' };
+  const stack = [document];
+  parser.on('error', error => { throw error; });
+  parser.on('doctype', () => { throw Error('Unexpected XML DOCTYPE'); });
+  parser.on('opentag', tag => {
+    const entry = { name: tag.local, uri: tag.uri, attrs: Object.fromEntries(Object.values(tag.attributes).map(a => [a.name, a.value])), children: [], text: '' };
+    stack.at(-1).children.push(entry);
+    stack.push(entry);
+  });
+  parser.on('text', value => { stack.at(-1).text += value; });
+  parser.on('cdata', value => { stack.at(-1).text += value; });
+  parser.on('closetag', () => { stack.pop(); });
+  parser.write(source).close();
+  return one(document.children, 'One XML root');
+}
+const children = (node, name, uri = '') => node.children.filter(n => n.name === name && n.uri === uri);
+const child = (node, name, uri = '') => one(children(node, name, uri), 'XML child: ' + name);
+const value = (node, name, uri = '') => child(node, name, uri).text;
+
+function readPage(path) {
+  const source = read(path);
+  const parseErrors = [];
+  const tree = parse(source, { onParseError: e => parseErrors.push(e.code) });
+  assert.deepEqual(parseErrors, [], 'HTML parse errors: ' + path);
+  const all = nodes(tree).filter(n => n.tagName);
+  const find = (tag, predicate = () => true) => all.filter(n => n.tagName === tag && predicate(attrs(n)));
+  const unique = (tag, predicate, label) => one(find(tag, predicate), path + ': ' + label);
+  const meta = (key, optional = false) => {
+    const matches = find('meta', a => a.name === key || a['http-equiv'] === key);
+    if (optional && !matches.length) return undefined;
+    return attrs(one(matches, path + ': meta ' + key)).content;
+  };
+  const ids = new Set();
+  const references = [];
+  const links = [];
+  const languages = [];
+  const alternates = {};
+  const metadata = {};
+  const scripts = [];
+  const jsonld = [];
+  for (const n of all) {
+    const a = attrs(n);
+    if ('id' in a) {
+      assert(!ids.has(a.id), 'Duplicate ID: ' + path + ' ' + a.id);
+      ids.add(a.id);
+    }
+    for (const key of Object.keys(a)) {
+      assert(!key.startsWith('data-i18n') && key !== 'data-note-view', 'Runtime translation markup: ' + path);
+      assert(!key.startsWith('on'), 'Inline event handler: ' + path);
+      if (['aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant'].includes(key)) references.push(...a[key].split(/\s+/).filter(Boolean));
+      if (['href', 'src'].includes(key)) links.push(a[key]);
+    }
+    if (n.tagName === 'a' && locales.includes(a.hreflang)) languages.push([a.href, a.hreflang]);
+    if (n.tagName === 'link' && a.rel === 'alternate' && a.hreflang) {
+      assert(!(a.hreflang in alternates), 'Duplicate hreflang: ' + path);
+      alternates[a.hreflang] = a.href;
+    }
+    if (n.tagName === 'meta') {
+      const key = a.property ?? a.name;
+      if (key && /^(og:|article:|twitter:)/.test(key)) (metadata[key] ??= []).push(a.content);
+    }
+    if (n.tagName === 'script') {
+      assert(!a.src, 'Unexpected external script: ' + path);
+      if (a.type === 'application/ld+json') jsonld.push(JSON.parse(text(n)));
+      else scripts.push(text(n));
+    }
+    if (['img', 'script', 'iframe', 'audio', 'video', 'source', 'embed', 'object'].includes(n.tagName)) {
+      for (const key of ['src', 'data', 'poster']) if (a[key]) assert.equal(new URL(a[key], origin).origin, origin, 'External runtime resource: ' + a[key]);
+    }
+    if (n.tagName === 'link' && /^(stylesheet|preload|modulepreload|prefetch|preconnect|dns-prefetch|icon)$/.test(a.rel ?? '')) assert.equal(new URL(a.href, origin).origin, origin, 'External runtime link: ' + a.href);
+  }
+  for (const id of references) assert(ids.has(id), 'Missing ARIA IDREF: ' + path + ' ' + id);
+  const h1 = unique('h1', () => true, 'one H1');
+  const title = text(unique('title', () => true, 'one title')).trim();
+  const description = meta('description');
+  assert(title && description && text(h1).trim(), 'Empty page text: ' + path);
+  const doc = {
+    source, ids, links, languages, alternates, metadata, scripts, jsonld, title, description,
+    h1: text(h1).trim(), lang: attrs(unique('html', () => true, 'one html')).lang,
+    canonical: attrs(unique('link', a => a.rel === 'canonical', 'one canonical')).href,
+    robots: meta('robots', true), refresh: meta('refresh', true),
+    variants: all.filter(n => classHas(n, 'note-variant')).map(n => attrs(n).lang),
+    dates: find('time', a => 'datetime' in a).map(n => attrs(n).datetime),
+  };
+  assert(!scripts.some(s => s.includes('require(') || s.includes('typescript.js')), 'Build runtime leak: ' + path);
+  assert(!source.includes('typescript.js'), 'Build compiler leak: ' + path);
+  return doc;
+}
+
+function checkPreview(doc, locale) {
+  const alt = locale === 'en' ? 'pheo.dev on a graphite background' : 'pheo.dev на графитовом фоне';
+  for (const [key, val] of Object.entries({
+    'og:image': canonical(preview), 'og:image:type': 'image/png', 'og:image:width': '1200', 'og:image:height': '630',
+    'og:image:alt': alt, 'twitter:card': 'summary_large_image', 'twitter:image': canonical(preview), 'twitter:image:alt': alt,
+  })) assert.deepEqual(doc.metadata[key], [val], doc.canonical + ': ' + key);
+  assert(!doc.links.some(link => new URL(link, origin).pathname === preview), 'Preview must not be loaded by page');
+}
+
+// I01: artifact boundaries and source-of-truth consistency.
+assert.equal(domain, 'pheo.dev');
+assert.equal(read(file('/robots.txt')), read('public/robots.txt'));
+assert(read(file('/robots.txt')).split(/\r?\n/).includes('Sitemap: ' + canonical('/sitemap.xml')));
+for (const name of ['README.md', 'README.ru.md']) assert.equal(read(name).split('\n')[0], '# ' + domain);
+const files = walk(root);
+const suffixes = new Set(['.html', '.xml', '.svg', '.txt', '.css', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff', '.woff2']);
+for (const path of files) {
+  assert(suffixes.has(extname(path).toLowerCase()), 'Unexpected production artifact: ' + path);
+  assert(!relative(root, path).split(sep).some(p => ['node_modules', 'src', '.astro', 'tests'].includes(p) || p.startsWith('.')), 'Unexpected artifact path: ' + path);
+}
+const png = readFileSync(file(preview));
+assert.deepEqual(png, readFileSync('public' + preview));
+assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+assert.equal(png.subarray(12, 16).toString(), 'IHDR');
+assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+assert(png.length < 100_000);
+
+// I02: independently derive exact route inventory from source frontmatter.
+const expected = new Set(['/','/404.html','/notes/','/en/','/ru/','/en/notes/','/ru/notes/']);
+const published = new Map();
+for (const path of walk(resolve(repo, 'src/content/notes')).filter(p => p.endsWith('.md'))) {
+  const [slug, filename] = relative(resolve(repo, 'src/content/notes'), path).split(sep);
+  const locale = filename.replace(/\.md$/, '');
+  assert(locales.includes(locale));
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(read(path));
+  assert(frontmatter, 'Missing frontmatter: ' + path);
+  const doc = parseDocument(frontmatter[1], { schema: 'core' });
+  assert.deepEqual(doc.errors, []);
+  const data = doc.toJS();
+  if (data.draft) continue;
+  expected.add('/' + locale + '/notes/' + slug + '/');
+  expected.add('/notes/' + slug + '/');
+  (published.get(slug) ?? published.set(slug, []).get(slug)).push({ locale, data });
+}
+const pages = new Map(files.filter(p => extname(p) === '.html').map(p => {
+  const route = '/' + relative(root, p).split(sep).join('/').replace(/index\.html$/, '');
+  return [route, readPage(p)];
+}));
+assert.deepEqual(new Set(pages.keys()), expected, 'Exact HTML inventory');
+
+// I03: canonical/legacy/404 structure and references.
+for (const [route, doc] of pages) {
+  const locale = locales.find(l => route.startsWith('/' + l + '/'));
+  if (locale) {
+    assert.equal(doc.lang, locale);
+    assert.equal(doc.canonical, canonical(route));
+    assert.notEqual(doc.robots, 'noindex,follow');
+    assert.equal(doc.refresh, undefined);
+    assert(doc.source.includes('--theme-bg-light:#fafafa;--theme-bg-dark:#141414'));
+    assert(doc.scripts.some(s => s.includes('installTheme') && s.includes('rememberLanguageLinks')));
+    assert(!doc.scripts.some(s => ['installRedirect','navigator.languages','applyLanguage','data-note-view','location.replace'].some(t => s.includes(t))));
+    assert.deepEqual(doc.variants, route.startsWith('/' + locale + '/notes/') && route !== '/' + locale + '/notes/' ? [locale] : []);
+  } else if (route === '/404.html') {
+    assert.equal(doc.lang, 'en');
+    assert.equal(doc.canonical, canonical(route));
+    assert.equal(doc.robots, 'noindex,follow');
+    assert(!doc.refresh && !doc.scripts.length && !doc.jsonld.length && !doc.variants.length && !Object.keys(doc.metadata).length && !Object.keys(doc.alternates).length);
+    for (const link of ['/en/', '/ru/', '/en/notes/', '/ru/notes/']) assert(doc.links.includes(link));
+  } else {
+    assert.equal(doc.robots, 'noindex,follow');
+    assert(!doc.jsonld.length && !doc.variants.length);
+    assert(doc.scripts.some(s => s.includes('installRedirect') && s.includes('location.replace')));
+    assert(!doc.scripts.some(s => s.includes('installTheme')));
+    const target = doc.refresh?.split('url=')[1];
+    assert(target && pages.has(target) && !pages.get(target).refresh, 'Invalid redirect: ' + route);
+    assert.equal(doc.canonical, canonical(target));
+    if (route === '/') checkPreview(doc, 'en');
+    else assert(!Object.keys(doc.metadata).length && !Object.keys(doc.alternates).length);
+  }
+  for (const link of doc.links) {
+    const url = new URL(link, canonical(route));
+    if (url.origin !== origin) continue;
+    const decoded = decodeURIComponent(url.pathname);
+    let target = file(decoded);
+    if (statSync(target).isDirectory()) target = resolve(target, 'index.html');
+    assert(!relative(root, target).startsWith('..') && statSync(target).isFile(), 'Missing link: ' + route + ' ' + link);
+    if (url.hash) assert(pages.get(decoded)?.ids.has(decodeURIComponent(url.hash.slice(1))), 'Broken fragment: ' + route + ' ' + link);
+  }
+  for (const [link, locale] of doc.languages) {
+    assert.equal(pages.get(new URL(link, origin).pathname)?.lang, locale, 'Wrong language link: ' + route);
+  }
+}
+for (const [locale, anchors] of Object.entries({
+  en: ['en-core-components','en-1-jobs','en-2-queues','en-3-workers','en-4-supervisor'],
+  ru: ['ru-основные-компоненты','ru-1-задачи-jobs','ru-2-очереди-queues','ru-3-воркеры-workers','ru-4-супервизор-supervisor'],
+})) {
+  const doc = pages.get('/' + locale + '/notes/laravel-queues/');
+  for (const id of anchors) assert(doc.ids.has(id), 'Lost historical anchor: ' + id);
+  assert(![...doc.ids].some(id => id.startsWith((locale === 'en' ? 'ru' : 'en') + '-')));
+}
+
+// I04: XML with namespace-aware parsing and exact published inventory.
+const sm = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+const sitemap = xmlTree(read(file('/sitemap.xml')));
+assert.equal(sitemap.name, 'urlset');
+assert.equal(sitemap.uri, sm);
+const urls = children(sitemap, 'url', sm).map(node => value(node, 'loc', sm));
+const indexable = new Map([...pages].filter(([,doc]) => !doc.refresh && doc.robots !== 'noindex,follow'));
+assert.deepEqual(new Set(urls), new Set([...indexable.keys()].map(canonical)));
+assert.equal(urls.length, indexable.size);
+for (const locale of [null, ...locales]) {
+  const prefix = locale ? '/' + locale : '';
+  const feed = xmlTree(read(file(prefix + '/rss.xml')));
+  assert.equal(feed.name, 'rss');
+  const channel = child(feed, 'channel');
+  if (locale) {
+    assert.equal(value(channel, 'language'), locale);
+    assert.equal(value(channel, 'link'), canonical(prefix + '/notes/'));
+    assert.equal(child(channel, 'link', 'http://www.w3.org/2005/Atom').attrs.href, canonical(prefix + '/rss.xml'));
+  }
+  const items = children(channel, 'item');
+  const expectedItems = [...published].flatMap(([slug, versions]) => {
+    const v = locale ? versions.find(v => v.locale === locale) : versions.find(v => !v.data.translated);
+    if (!v) return [];
+    return [{ link: canonical('/' + v.locale + '/notes/' + slug + '/'), guid: canonical((locale ? '/' + locale : '') + '/notes/' + slug + '/'), date: new Date(v.data.publishedAt + 'T00:00:00Z').toUTCString() }];
+  });
+  assert.deepEqual(items.map(item => ({ link: value(item,'link'), guid: value(item,'guid'), date: value(item,'pubDate') })).sort((a,b)=>a.guid.localeCompare(b.guid)), expectedItems.sort((a,b)=>a.guid.localeCompare(b.guid)), 'Feed identity: ' + prefix);
+}
+
+// I05: static discovery metadata and JSON-LD.
+const rootDoc = pages.get('/');
+assert.deepEqual(rootDoc.alternates, { en: canonical('/en/'), ru: canonical('/ru/'), 'x-default': canonical('/') });
+const enHome = pages.get('/en/');
+for (const key of ['og:title','og:description','og:url','og:site_name','og:type','og:locale','og:locale:alternate','twitter:title','twitter:description']) assert.deepEqual(rootDoc.metadata[key], enHome.metadata[key]);
+for (const [route, doc] of indexable) {
+  const locale = doc.lang;
+  checkPreview(doc, locale);
+  const suffix = route.slice(locale.length + 2);
+  const equivalents = Object.fromEntries(locales.filter(l => indexable.has('/' + l + '/' + suffix)).map(l => [l, canonical('/' + l + '/' + suffix)]));
+  const alternates = { ...equivalents, 'x-default': !suffix ? canonical('/') : equivalents.en ?? doc.canonical };
+  assert.deepEqual(doc.alternates, alternates, 'hreflang: ' + route);
+  for (const [language,url] of Object.entries(equivalents)) {
+    const target = pages.get(new URL(url).pathname);
+    assert.equal(target.lang, language);
+    assert.deepEqual(target.alternates, alternates);
+  }
+  const article = doc.variants.length > 0;
+  const og = { en: 'en_GB', ru: 'ru_RU' };
+  for (const [key,val] of Object.entries({
+    'og:title': doc.title, 'og:description': doc.description, 'og:url': doc.canonical, 'og:site_name': domain,
+    'og:type': article ? 'article' : 'website', 'og:locale': og[locale], 'twitter:title': doc.title, 'twitter:description': doc.description,
+  })) assert.deepEqual(doc.metadata[key], [val], route + ' ' + key);
+  assert.deepEqual(doc.metadata['og:locale:alternate'] ?? [], Object.keys(equivalents).filter(l=>l!==locale).map(l=>og[l]));
+  if (!suffix || article) {
+    const ld = one(doc.jsonld, 'JSON-LD count: ' + route);
+    assert.equal(ld['@context'], 'https://schema.org');
+    const graph = Object.fromEntries(ld['@graph'].map(node => [node['@type'], node]));
+    const page = graph[article ? 'BlogPosting' : 'ProfilePage'];
+    const dictionary = JSON.parse(read('src/i18n/' + locale + '.json'));
+    assert.equal(page.url, doc.canonical);
+    assert.equal(page.inLanguage, locale);
+    assert.equal(page.description, doc.description);
+    const person = page[article ? 'author' : 'mainEntity'];
+    assert.equal(person['@type'], 'Person');
+    assert.equal(person.name, dictionary.name);
+    assert.equal(person.url, canonical('/' + locale + '/'));
+    assert.deepEqual(person.sameAs, ['https://github.com/vladimir-kuzn']);
+    if (article) {
+      assert.deepEqual(Object.keys(graph), ['BlogPosting']);
+      assert.equal(page.headline, doc.h1);
+      assert.equal(page.mainEntityOfPage, doc.canonical);
+      assert.equal(page.datePublished, doc.dates[0]);
+      assert.deepEqual(doc.metadata['article:published_time'], [doc.dates[0]]);
+      assert.deepEqual(page.keywords, doc.metadata['article:tag'] ?? []);
+      assert.equal(page.dateModified, doc.dates[1]);
+      assert.deepEqual(doc.metadata['article:modified_time'], doc.dates[1] ? [doc.dates[1]] : undefined);
+    } else {
+      assert.deepEqual(new Set(Object.keys(graph)), new Set(['WebSite','ProfilePage']));
+      assert.equal(graph.WebSite.url, canonical('/'));
+      assert.deepEqual(graph.WebSite.inLanguage, locales);
+      assert.equal(page.name, doc.title);
+      assert.equal(person.jobTitle, dictionary.role);
+    }
+  } else assert.equal(doc.jsonld.length, 0);
+}
+
+// I06: home budgets. Runtime network inventory is independently tested by E2E.
+for (const locale of locales) {
+  const doc = pages.get('/' + locale + '/');
+  const htmlSize = gzip(doc.source);
+  const jsSize = gzip(doc.scripts.join('\n'));
+  assert(htmlSize <= 15 * 1024, 'HTML budget: ' + locale);
+  assert(jsSize <= 3 * 1024, 'JS budget: ' + locale);
+  console.log(JSON.stringify({ locale, htmlGzip: htmlSize, jsGzip: jsSize }));
+}
+console.log('PASS: I01–I06 parser-based artifact, exact routes, references, feeds, metadata and budgets');

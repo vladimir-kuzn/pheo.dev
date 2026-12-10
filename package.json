@@ -19,10 +19,11 @@
     "lint:markdown": "markdownlint \"*.md\" \"docs/**/*.md\" \"src/content/**/*.md\" \".github/**/*.md\"",
     "lint:workflow": "node tools/actionlint.mjs",
     "lint": "npm run lint:eslint && npm run lint:css && npm run lint:markdown && npm run lint:workflow",
-    "verify": "npm run format:check && npm run lint && npm run check && npm run test:unit && npm run build && python -m py_compile tests/check.py tests/browser.py tests/design.py tests/css_delivery.py tools/social-preview.py && python tests/check.py",
+    "verify": "npm run format:check && npm run lint && npm run check && npm run test:unit && npm run build && python -m py_compile tests/check.py tests/browser.py tests/design.py tests/css_delivery.py tools/social-preview.py && python tests/check.py && npm run test:integration",
     "test:unit": "node --test tests/architecture.test.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:chromium": "playwright test --project=chromium"
+    "test:e2e:chromium": "playwright test --project=chromium",
+    "test:integration": "node tests/integration/artifact.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

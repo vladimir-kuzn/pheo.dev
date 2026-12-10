@@ -16,7 +16,7 @@ passed and been reviewed.
 | browser.py no-JS routes and social image request/decode | E2E-08 | Implemented, unverified |
 | P06 standalone 404 recovery | E2E-09 | Implemented, unverified |
 | Python mobile is_mobile/touch context and screenshots | Dedicated visual/responsive projects | Pending; Python retained |
-| check.py HTML/XML/metadata/inventory and security checks | Parser-based Node integration | Pending |
+| check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Implemented, unverified; original retained |
 | design.py responsive, print, local overflow, touch, focus | Playwright Test design cases | Pending |
 | css_delivery.py P05 measurements | Build comparison diagnostic | Pending |
 | P03/P04/P06 isolated fixture builds | Durable fixture runner | Pending |
