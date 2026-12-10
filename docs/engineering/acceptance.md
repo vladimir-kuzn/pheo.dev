@@ -368,3 +368,90 @@ Status: IN PROGRESS; base `1a669279db65e659c72a00f04bd5ef32513b78d2`.
 - [Initial P09 PR CI 48509277108](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48509277108) passed 140 browser cases and the visual mutation. Lighthouse reported SEO 92 across all six routes because its in-document `Network.loadNetworkResource` request for `robots.txt` was blocked by the site's CSP. The pinned Lighthouse config now gives the same audit the loopback HTTP response from the test process, like an external crawler. The desktop profile, audit definitions and SEO 100 threshold remain in force. The policy continues to block document connections. A local comparison recorded SEO 100 with the actual file and a failing `robots-txt` audit with SEO 92 on an invalid fixture.
 
 - [PR #13](https://github.com/vladimir-kuzn/pheo.dev/pull/13) final head `ebe7ac994ac584be77380e5b5031d4a1762a0587` passed [PR CI 48556158895](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48556158895) and [push CI 48556148174](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48556148174). All 140 browser cases, the visual mutation and 18 Lighthouse reports passed. Protected squash `52ef42d1f2e35dcd6e68073d8eafd90d58797475` matched the PR tree and had a valid GitHub signature. Its [main run 48557651252](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48557651252) passed all quality gates and verified the built ZIP and SHA. The Pages API timed out in `configure-pages`. The retry uploaded the Pages archive, then `deploy-pages` could not see it. The uploaded archive appeared in the run inventory afterward. The previous publication stayed live. A narrow follow-up PR gives each attempt a unique archive name and waits for the matching uploaded ID before rechecking main and publishing. [Known Pages artifact visibility issue](https://github.com/actions/deploy-pages/issues/451)
+
+The corrective [PR #14](https://github.com/vladimir-kuzn/pheo.dev/pull/14) passed [PR CI 48559821197](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48559821197) and [push CI 48559732285](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48559732285). GitHub refused to merge while the push browser check was still running. Signed squash [9a0cb3b](https://github.com/vladimir-kuzn/pheo.dev/commit/9a0cb3b12e94fccc888e5cc64a3c1b65714b2729) preserved the tested tree. [Main CI 48562478240](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48562478240) passed validate, browser, audit, deploy and production. The required browser job passed 140 scenarios and the visual mutation. The Pages artifact waiter and final main check passed before deploy.
+
+The [validated ZIP 16413681235](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48562478240/artifacts/16413681235) matched SHA-256 `96381c9c9ac8c587294cee2f4cd7603079c2f1a263635a3396cd438698734821` and all 18 independently built file bytes. Independent production verification compared the version response and 17 route and resource bodies, including the real HTTP 404, then confirmed HTTP apex and HTTPS www both redirect to the HTTPS apex. Public EN home was HTTP/2 200 with `text/html; charset=utf-8`. No response headers were observed for HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy or X-Frame-Options on that GET. The HTML serves hash-based CSP and a no-referrer policy. GitHub Pages controls response-level policy. No DNS or account settings were edited.
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| P09-A01 | PASS | Required checks and protected main enforced. Both SHA guard branches and delayed, wrong, expired and duplicate archive responses are covered; actual archive polling and both SHA checks ran before Pages. |
+| P09-A02 | PASS | Main artifact ZIP digest and exact build SHA verified by the jobs. Independent local rebuild matched all files. |
+| P09-A03 | PASS | New production job and independent smoke matched the build revision, 18 HTTP responses and two redirects. |
+| P09-A04 | PASS | Live header observation above. Meta policies and compatible behavior verified. Host limitations are recorded in the runbook. |
+| P09-A05 | PASS | DNS/TLS recorded above. GitHub confirmed the custom domain and enforced HTTPS. The live redirects work on both apex and www. |
+| P09-A06 | PASS | Read-only owner Safari and GitHub API evidence confirmed current settings and the protected verified squash path. |
+| P09-A07 | PASS | Owner reported access from Russia without VPN, without separate network descriptions. The release and revert procedure is documented. |
+
+P09 accepted after the follow-up release and its independent check.
+
+## P10 — Final acceptance
+
+Status: technical review complete, documentation release and owner acceptance tracked in [PR #15](https://github.com/vladimir-kuzn/pheo.dev/pull/15). Product base `9a0cb3b12e94fccc888e5cc64a3c1b65714b2729`.
+
+### Stage trace
+
+| Stage | Pull request | Outcome |
+| --- | --- | --- |
+| P00 | [#1 Baseline](https://github.com/vladimir-kuzn/pheo.dev/pull/1) | Accepted with the historical artifact and regression inventory recorded above. |
+| P01 | [#2 Supply chain](https://github.com/vladimir-kuzn/pheo.dev/pull/2) | Accepted with license scope, pinned CI, audits and protected main. |
+| P02 | [#6 Code quality](https://github.com/vladimir-kuzn/pheo.dev/pull/6) | Accepted with strict type checks, format and lint gates. |
+| P03 | [#7 Localization](https://github.com/vladimir-kuzn/pheo.dev/pull/7) | Accepted under the approved symmetric URL amendment. |
+| P04 | [#8 Architecture](https://github.com/vladimir-kuzn/pheo.dev/pull/8) | Accepted with typed browser modules and content invariants. |
+| P05 | [#9 Design system](https://github.com/vladimir-kuzn/pheo.dev/pull/9) | Accepted. The later reproduced print palette regression was fixed and retested in P08. |
+| P06 | [#10 Discovery](https://github.com/vladimir-kuzn/pheo.dev/pull/10) | Accepted with canonical discovery, localized RSS, social preview and live 404. |
+| P07 | [#11 Tests](https://github.com/vladimir-kuzn/pheo.dev/pull/11) | Accepted and published, including TypeScript touch migration and permanent visual references. |
+| P08 | [#12 Accessibility and performance](https://github.com/vladimir-kuzn/pheo.dev/pull/12) | Automation and publication complete. Owner permitted subsequent work with physical Safari and VoiceOver still open. |
+| P09 | [#13 Production](https://github.com/vladimir-kuzn/pheo.dev/pull/13), [#14 Pages follow-up](https://github.com/vladimir-kuzn/pheo.dev/pull/14) | Exact SHA, verified artifact, published responses, live hosting and rollback evidence recorded in P09. |
+| P10 | [#15 Final acceptance](https://github.com/vladimir-kuzn/pheo.dev/pull/15) | Final technical release and owner decision tracked in that PR. |
+
+### Review against the original site
+
+The review covers P00 baseline `f06848797abf83300f63519955db1519501f93ff` through the P09 product release. This P10 PR changes documentation only. The merge SHA and final Actions run are recorded on the P10 pull request and can be compared with the published `/version.json`.
+
+- The two published articles, both translation dictionaries and repository `CNAME` have identical Git blobs to P00. The hosting authority and public project destinations remain the same. Approved public-facing changes are the separate language routes and their compatibility behavior, the social preview, the recovery page, the archive heading semantics, accessible language names and the dark code-comment contrast correction. The print palette correction preserves the agreed light print presentation.
+- The application remains static Astro with native CSS and localized HTML. Note grouping, raw frontmatter validation, URL construction and browser preferences have separate ownership. The validated artifact contains one translation per published article page, retains legacy article URLs and RSS GUIDs, and excludes test fixtures, package files and generated reports.
+- Exact dependency versions, strict npm lifecycle policy and full-commit Actions pins remain applied. The artifact carries only its public CI SHA as build metadata. The test and deployment jobs verify its download. Runtime measurements observe the document and local favicon, with no automatic third-party requests or UI hydration. A separate CSS asset or browser bundle would require new evidence against the existing budget.
+
+### Comparable build sizes
+
+Both revisions were built with their own lockfiles in the same local Node 24.23.0 / npm 12.2.3 environment. All gzip numbers use `gzip -n -9`. Initial load counts the unique HTML and favicon, so embedded CSS and scripts are counted once. The CI lab network report is corroborating evidence and uses its own fixed gzip implementation.
+
+| Page or metric | P00 | P09 EN | P09 RU |
+| --- | ---: | ---: | ---: |
+| Home HTML bytes | 22,442 | 21,272 | 22,154 |
+| Home HTML gzip bytes | 6,703 | 6,079 | 6,421 |
+| Home inline client JS gzip bytes | 2,978 | 1,310 | 1,379 |
+| Home inline CSS gzip bytes | 2,268 | 2,547 | 2,547 |
+| Home initial logical gzip bytes | 6,880 | 6,256 | 6,598 |
+| Archive HTML gzip bytes | 6,249 | 5,346 | 5,575 |
+| Article HTML gzip bytes | 11,086 | 8,472 | 9,498 |
+
+P00 generated three HTML documents in one bilingual scheme. The current build emits ten HTML documents covering canonical routes, compatibility and 404. The aggregate artifact is larger because it ships both language paths, compatibility, extra discovery files and a local social image. Each article is smaller when viewed in its own published locale.
+
+### Owner checklist
+
+- [x] Graphite design checked against 24 original P00 states. Twenty still match the original pixel-for-pixel and four use reviewed dark article comment-color diffs. Original PNGs remain in Git.
+- [x] Original article text, dictionaries, license boundary, public project links and domain recorded.
+- [x] GitHub ruleset and Pages confirmed through API, owner-authorized Safari readback and the actual deploy workflow.
+- [x] Owner reported access from Russia without VPN. Individual network types were not reported.
+- [ ] Complete physical Mac and iPhone Safari with VoiceOver using the P08 manual protocol, or approve a final exception for this open item.
+- [ ] Provide the final owner acceptance decision after comparing the published revision with the report.
+
+### Gate results and remaining acceptance
+
+- On the P09 product release, the pipeline passed 13 unit checks, both artifact validators, 18 isolated artifact mutations and the isolated content builds. The required browser job passed 140 applicable scenarios, including all three functional engines, 28 axe states, 12 keyboard and reflow scenarios and 24 visual states. Firefox's two standalone touch emulation cases are inapplicable. The visual mutation produced actual, expected and diff images.
+- P00's archived desktop lab reported 100 in all four categories at the same named simulated desktop profile on the original home and article, with median LCP 209.67 ms and 254.24 ms. On the P09 product release all 18 samples across the six routes reported 100 in all four categories. EN/RU homes had LCP medians of 211.18 and 212.01 ms and EN/RU articles 214.91 and 214.69 ms. CLS and TBT were zero. These are separate CI observations, with runtime or runner variation possible. Field CrUX/INP remains unverified following HTTP 429.
+- Under the same local `gzip -n -9` calculation the aggregate artifact grew from 7 files and 102,656 raw / 24,985 logical gzip bytes to 18 files and 196,129 raw / 60,869 logical gzip bytes. Server delivery uses GitHub Pages. The size calculation is separate from response transfer bytes.
+- npm audit on the final product line reported 4 low and 4 moderate entries, with 0 high and 0 critical. The pinned Python audit found 0 entries across four packages. Existing repository advisories and the normal dependency-update process are retained. Workflow report artifacts have their declared retention periods and visual reference PNGs are durable in Git.
+- The public HTTP response headers are managed by Pages. The deployed meta policies cover the supported document directives. There is no validated DNSSEC delegation for the apex. Hosting, DNS and account settings remained under the owner's control. The owner approved continued engineering work with T16 open. Final acceptance or acceptance with that exception requires the owner's decision.
+
+| ID | Status | Evidence |
+| --- | --- | --- |
+| P10-A01 | PASS | Trace above links every phase and the additional P09 repair. Per-phase criteria, attempts and gaps are recorded in this ledger. |
+| P10-A02 | NOT RUN | The exact P10 checks, deployed SHA and HTTP evidence are attached to the final PR after the documentation-only publication. |
+| P10-A03 | PASS | Product browser, a11y, visual and performance matrices passed. Real Safari and VoiceOver are tracked separately as open. |
+| P10-A04 | PASS | Git blob comparison and validated artifact show no unapproved textual, DNS or screen changes. Approved localization and contrast behavior are recorded. |
+| P10-A05 | PASS | Bilingual setup and update instructions, architecture, license boundaries, reporting and release/revert runbook are current. |
+| P10-A06 | PASS | Measured comparisons, limitations and the owner-authorized continuation are recorded. Final exception approval is tracked with the owner decision. |
+| P10-A07 | BLOCKED | The owner can accept the technically verified release after the manual protocol, or explicitly accept with the open test recorded as an exception. |
