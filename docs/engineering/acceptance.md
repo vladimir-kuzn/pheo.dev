@@ -33,7 +33,7 @@ Status: **NOT ACCEPTED / evidence collection in progress**. P01–P10 not starte
 | /notes/ | 9464 / 2969 | 7883 / 2268 |
 | /notes/laravel-queues/ | 9628 / 3131 | 7883 / 2268 |
 
-One inline script and one inline stylesheet per document; local favicon only as separate automatic resource in markup. Home logical initial resource sum from markup = 6880 bytes gzip (HTML+favicon); not a measured network transfer. Runtime request interception and Lighthouse not yet verified. No standalone JS/CSS assets in ZIP. Raw totals are extracted files, not ZIP size.
+One inline script and one inline stylesheet per document; local favicon only as separate automatic resource in markup. Home logical initial resource sum from markup = 6880 bytes gzip (HTML+favicon); not a measured network transfer. Runtime request inventory verified in supplemental run below; Lighthouse pending. No standalone JS/CSS assets in ZIP. Raw totals are extracted files, not ZIP size.
 
 ## Route, anchor and link inventory
 
@@ -67,8 +67,14 @@ Original screenshots: 8 home + 8 article, no archive. Desktop 1440×900 / mobile
 - Runtime DOM localization and both article translations in one document, no RU without JS; expected P03.
 - Locale-dependent metadata, ambiguous original selection, no canonical/hreflang/OG/JSON-LD/custom 404; P03/P04/P06.
 - Actions version tags and unsigned baseline, no rulesets; P01/P09. No assumed security feature status.
-- No automated visual diffs; P07. No Lighthouse results yet. No field metrics inferred.
-- Local environment could not resolve github.com/pheo.dev; browser attempt with downloaded artifact returned net::ERR_BLOCKED_BY_ADMINISTRATOR on loopback. Web retrieval of public homepage/article/XML/missing URL also unavailable; not proof of production outage. Need CI/authorized environment for supplemental measurements and owner network in RF. No DNS/Pages configuration changes.
+- No automated visual diffs; P07. Lighthouse first attempt failed during Chrome launch (debugging port); retry with isolated runner flags. No field metrics inferred.
+- Local environment could not resolve github.com/pheo.dev; browser attempt with downloaded artifact returned net::ERR_BLOCKED_BY_ADMINISTRATOR on loopback. Web retrieval of public homepage/article/XML/missing URL also unavailable; not proof of production outage. Supplemental CI now establishes public endpoint evidence; owner RF network remains unverified. No DNS/Pages configuration changes.
+
+## Supplemental evidence (unchanged original artifact)
+
+- [Run 48460688079](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48460688079): matrix step PASS, Lighthouse launch FAIL, public endpoint collection and upload PASS. [Artifact 16360509044](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48460688079/artifacts/16360509044), 4,322,381 bytes, SHA-256 `4fc9a63ab7ff0d1c6c8d24703726ecb6149de3f428a71915a62193a312c21db3` independently matched downloaded ZIP; expires 2027-03-10. Contains 24 PNGs (home/archive/article × desktop/mobile × EN/RU × light/dark), matrix.json, profile.json and production.txt. Chromium 145.0.7632.6, Playwright 1.58.0, Linux 7.0.0-1018-aws/glibc 2.39, DPR 1, fresh context and both localStorage overrides null in all states. CSS font stack recorded, resolved system font not measured. Each state passed viewport/locale/background/no-page-errors checks and recorded only its own document URL (favicon not observed by headless request listener); no external requests observed during capture. Not a full interactive network audit.
+- Independent production evidence at 2026-12-10 02:59:50 UTC: HTTP apex 301 → HTTPS apex 200; HTTPS home, archive, article, RSS, sitemap and robots all 200 with TLS verification 0; unknown path 404 with TLS verification 0. RSS/sitemap application/xml. No listed security headers observed on successful GETs; 404 has host-generated CSP. `https://www.pheo.dev/` failed certificate hostname verification (curl 60); do not bypass TLS; record for P09 and owner review. DNS output missing because dig flags suppressed it; retry. No DNS changes. Origin body/hash, RF access and administrative settings remain unverified.
+- [PR CI 48460723197](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48460723197) on initial PR head: validate/browser success; deploy skipped as expected. Push CI 48460688117 successful. Supplement failed separately, not green.
 
 ## P00 gates
 
@@ -76,9 +82,9 @@ Original screenshots: 8 home + 8 article, no archive. Desktop 1440×900 / mobile
 | --- | --- | --- |
 | P00-A01 | PASS | Exact source SHA, tree, versions, CI and available settings above |
 | P00-A02 | PASS | Original CI validate/browser all required steps success on exact SHA; existing deprecations logged |
-| P00-A03 | PASS | Inventory and 16 verified reference PNGs; archive 8 states not captured by original CI, local attempt blocked; supplementary capture pending (explicit limitation, not full 24-state matrix) |
-| P00-A04 | BLOCKED | Actual raw/gzip sizes recorded; Lighthouse and runtime measurements pending supplemental runner |
-| P00-A05 | BLOCKED | Main/rulesets/CI verified; independent production GET/redirect/TLS/headers/DNS pending; Pages/environment/security settings require owner evidence if unavailable |
-| P00-A06 | NOT RUN | Review PR diff before acceptance; only baseline documentation and isolated measurement tooling intended |
+| P00-A03 | PASS | Inventory and 16 verified reference PNGs; 24 supplemental states including archive captured and artifact digest verified; see below |
+| P00-A04 | BLOCKED | Raw/gzip sizes and runtime requests recorded; Lighthouse launch failure, retry pending |
+| P00-A05 | BLOCKED | Production GET/redirect/TLS/header observations recorded below; DNS retry pending, Pages/environment/security settings inaccessible; RF network conditional |
+| P00-A06 | PASS | Existing PR diff adds only docs and branch-only supplemental workflow; existing product/test/CI files unchanged. Recheck final diff after removal of temporary workflow. |
 
 No direct main writes, product changes, dependency or test weakening. Rollback: close draft or revert baseline-only changes through PR if merged; no production code needs rollback. P00 remains open until mandatory evidence reviewed and accepted; P01 must start from accepted main, not this unaccepted branch. Merge permission is not established by ability to write.

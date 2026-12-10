@@ -24,8 +24,8 @@ jobs:
           python-version: '3.12'
       - run: pip install -r tests/requirements.txt
       - run: python -m playwright install --with-deps chromium
-      - name: Capture baseline matrix
-        run: python docs/engineering/p00_capture.py baseline-dist baseline-evidence
+      # The 24-state baseline capture already passed in run 48460688079.
+      - run: mkdir -p baseline-evidence
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
@@ -40,11 +40,12 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           for i in {1..20}; do curl --fail --silent http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           export CHROME_PATH="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          "$CHROME_PATH" --version
           for page in home article; do
             route=/
             if [ "$page" = article ]; then route=/notes/laravel-queues/; fi
             for sample in 1 2 3; do
-              "$RUNNER_TEMP/p00-lighthouse/node_modules/.bin/lighthouse" "http://127.0.0.1:8765$route" --preset=desktop --chrome-flags="--headless --lang=en-US" --output=json --output-path="baseline-evidence/lighthouse/$page-$sample.json" --quiet
+              "$RUNNER_TEMP/p00-lighthouse/node_modules/.bin/lighthouse" "http://127.0.0.1:8765$route" --preset=desktop --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage --lang=en-US" --output=json --output-path="baseline-evidence/lighthouse/$page-$sample.json" --quiet
             done
           done
       - name: Public endpoint evidence
@@ -58,10 +59,11 @@ jobs:
               curl --silent --show-error --max-time 20 --location --max-redirs 5 --dump-header - --output /dev/null --write-out 'status=%{http_code} final=%{url_effective} tls=%{ssl_verify_result}\n' "$url" | grep -Ei '^(HTTP/|location:|content-type:|strict-transport-security:|content-security-policy:|x-content-type-options:|referrer-policy:|permissions-policy:|x-frame-options:|status=)' || true
             done
             for kind in A AAAA NS CAA DS; do
-              dig +comments +answer +noall pheo.dev "$kind"
+              dig +noall +comments +answer pheo.dev "$kind"
             done
-            dig +comments +answer +noall www.pheo.dev CNAME
+            dig +noall +comments +answer www.pheo.dev CNAME
           } > baseline-evidence/production.txt 2>&1
+          cat baseline-evidence/production.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
