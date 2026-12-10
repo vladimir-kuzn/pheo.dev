@@ -25,7 +25,13 @@ export default [
   })),
   ...astro.configs.recommended,
   {
-    files: ['src/**/*.ts'],
-    rules: { '@typescript-eslint/no-non-null-assertion': 'error' },
+    files: ['src/**/*.ts', 'src/**/*.astro'],
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unused-vars': 'error',
+    },
   },
 ];

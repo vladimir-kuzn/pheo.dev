@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:4321/. The page follows the browser's preferred supported language (English or Russian; English fallback) and OS color scheme. The header uses RU / EN text buttons and one sun/moon toggle. Selecting the browser language or system theme clears the corresponding override and resumes automatic detection. Selecting the opposite value stores a manual override locally; preferences are not sent to a server. Tooltips identify automatic preferences. With JavaScript disabled the English page remains usable and follows the OS theme.
+Open <http://localhost:4321/>. The page follows the browser's preferred supported language (English or Russian; English fallback) and OS color scheme. The header uses RU / EN text buttons and one sun/moon toggle. Selecting the browser language or system theme clears the corresponding override and resumes automatic detection. Selecting the opposite value stores a manual override locally; preferences are not sent to a server. Tooltips identify automatic preferences. With JavaScript disabled the English page remains usable and follows the OS theme.
 
 ## Build and validation
 

@@ -36,12 +36,6 @@
   font-weight: 650;
   margin: 0 0 3px;
 }
-.note-row p,
-.notes .note-row p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 0;
-}
 .note-row time {
   color: var(--muted);
   font-size: 12px;
@@ -129,6 +123,12 @@
 .prose ul,
 .prose ol {
   margin: 0 0 16px;
+}
+.note-row p,
+.notes .note-row p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0;
 }
 .prose li {
   margin: 5px 0;

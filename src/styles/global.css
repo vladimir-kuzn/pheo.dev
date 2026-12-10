@@ -16,6 +16,9 @@ a {
   text-underline-offset: 0.24em;
   text-decoration-thickness: 1px;
 }
+nav a {
+  text-decoration: none;
+}
 a:hover {
   color: var(--accent);
 }
@@ -49,9 +52,6 @@ nav {
   align-items: center;
   font-size: 13px;
   color: var(--muted);
-}
-nav a {
-  text-decoration: none;
 }
 nav a:hover {
   text-decoration: underline;

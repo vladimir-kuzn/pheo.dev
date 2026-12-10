@@ -97,22 +97,25 @@ const {
           ?.setAttribute('content', meta[locale].description);
         for (const el of document.querySelectorAll('[data-i18n]')) {
           const key = el.getAttribute('data-i18n');
-          if (Object.hasOwn(t, key))
+          if (key !== null && Object.hasOwn(t, key))
             el.textContent =
               (el.getAttribute('data-prefix') || '') +
               t[key] +
               (el.getAttribute('data-suffix') || '');
         }
         for (const el of document.querySelectorAll('[data-note-view]')) {
-          el.hidden = !el.dataset.noteView.split(' ').includes(locale);
+          const view = el.getAttribute('data-note-view');
+          if (el instanceof HTMLElement && view !== null) {
+            el.hidden = !view.split(' ').includes(locale);
+          }
         }
         for (const el of document.querySelectorAll('[data-i18n-aria]')) {
           const key = el.getAttribute('data-i18n-aria');
-          if (Object.hasOwn(t, key)) el.setAttribute('aria-label', t[key]);
+          if (key !== null && Object.hasOwn(t, key)) el.setAttribute('aria-label', t[key]);
         }
         for (const el of document.querySelectorAll('[data-i18n-title]')) {
           const key = el.getAttribute('data-i18n-title');
-          if (Object.hasOwn(t, key)) el.setAttribute('title', t[key]);
+          if (key !== null && Object.hasOwn(t, key)) el.setAttribute('title', t[key]);
         }
       }
       applyTheme();
@@ -136,6 +139,7 @@ const {
               button.setAttribute('aria-label', label);
               button.setAttribute('title', label);
             }
+            if (!(themeButton instanceof HTMLButtonElement)) return;
             const resolved = currentTheme();
             themeButton.dataset.mode = resolved;
             const label =
@@ -148,17 +152,19 @@ const {
           }
           applyLanguage();
           syncControls();
-          document.querySelector('.preferences').hidden = false;
+          const preferences = document.querySelector('.preferences');
+          if (preferences instanceof HTMLElement) preferences.hidden = false;
           for (const button of languageButtons) {
             button.addEventListener('click', () => {
               const selected = button.dataset.language;
+              if (selected !== 'en' && selected !== 'ru') return;
               language = selected === systemLanguage() ? 'auto' : selected;
               save(languageKey, language);
               applyLanguage();
               syncControls();
             });
           }
-          themeButton.addEventListener('click', () => {
+          themeButton?.addEventListener('click', () => {
             const next = currentTheme() === 'dark' ? 'light' : 'dark';
             theme = next === systemColorScheme() ? 'auto' : next;
             save(themeKey, theme);

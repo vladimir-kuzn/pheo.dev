@@ -1,6 +1,6 @@
 # Security policy
 
-The current `main` branch and the deployed site at https://pheo.dev are maintained.
+The current `main` branch and the deployed site at <https://pheo.dev> are maintained.
 Historical commits are not separately supported.
 
 ## Reporting a vulnerability

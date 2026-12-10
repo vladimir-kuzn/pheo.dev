@@ -38,10 +38,11 @@ One inline script and one inline stylesheet per document; local favicon only as 
 ## Route, anchor and link inventory
 
 All HTML defaults to lang=en; no /ru or custom 404. Existing routes /, /notes/, /notes/laravel-queues/, /rss.xml, /sitemap.xml, /robots.txt, /assets/favicon.svg.
+
 - Home IDs: language-preference, theme-preference, main, about, work, engineering, notes. Local href/src: #about, #engineering, #main, #notes, #work, ./, ./assets/favicon.svg, ./notes/, ./notes/laravel-queues/, ./rss.xml.
 - Archive IDs: language-preference, theme-preference, main. Local href/src: #main, ../, ../#about, ../#work, ../assets/favicon.svg, ../notes/, ../rss.xml, ./laravel-queues/.
 - Article IDs: language-preference, theme-preference, main; en-core-components, en-1-jobs, en-2-queues, en-3-workers, en-4-supervisor; ru-основные-компоненты, ru-1-задачи-jobs, ru-2-очереди-queues, ru-3-воркеры-workers, ru-4-супервизор-supervisor. Local href/src: all ten heading fragments, #main, ../, ../../, ../../#about, ../../#work, ../../assets/favicon.svg, ../../notes/, ../../rss.xml.
-- RSS 2.0 one Russian original, GUID/permalink https://pheo.dev/notes/laravel-queues/, pubDate Mon, 29 Jul 2024 00:00:00 GMT; self-link /rss.xml; no channel.language. Sitemap three HTML routes, no alternate entries. Preserve EN URLs, legacy fragments and RSS migration per P03/P06.
+- RSS 2.0 one Russian original, GUID/permalink <https://pheo.dev/notes/laravel-queues/>, pubDate Mon, 29 Jul 2024 00:00:00 GMT; self-link /rss.xml; no channel.language. Sitemap three HTML routes, no alternate entries. Preserve EN URLs, legacy fragments and RSS migration per P03/P06.
 - Content blobs: src/content/notes/laravel-queues/en.md (4811 bytes, Git blob 089273f0c8fc14affa072af5a8c966d44ca6dd85); ru.md (8577 bytes, Git blob 09013953a139333224da02b0a104fba340f39458). Both publishedAt 2024-07-29, updatedAt null, draft false, tags PHP/Laravel/Redis/Queues/Supervisor; EN translated=true, RU original (flag absent). Git blob hashes include Git blob header, not raw SHA-256.
 
 ## Regression inventory
@@ -156,3 +157,5 @@ Status: IN PROGRESS; branch `chore/p02-code-quality`, base `4363b793f5d347933c53
 | P02-A04 | NOT RUN | CI integration and negative fixtures pending. |
 | P02-A05 | NOT RUN | Existing static/browser and visual/content checks pending. |
 | P02-A06 | NOT RUN | Actual generated lockfile, strict installation and audit pending. |
+
+P02 bootstrap [run 48468100666](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48468100666) passed lock resolution, strict npm ci and high-severity audit. Generated lock SHA-256 `7247886e7cc3532b54992bc0bd2f366f7d569c77566f078eb253766454a3ce5a`, Git blob `750e13a9b072769638807fa5698b61e28270a881`. All 361 previous package paths and versions preserved; now 537 packages. Audit: 4 low, 4 moderate, no high/critical. [Formatting run 48468414036](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48468414036) produced 28 SHA-256-verified Prettier changes in commit `9c242f34953a7916bc9a401712b0c8ee05e45285`; articles and lock unchanged. Initial diagnostics failed because export copies were under the worktree (duplicate TS roots/imports), plus legitimate CSS/Markdown/ESLint findings. Move export outside worktree; fix findings, use strictest TS, preserve actual assertions. Actionlint passed first diagnostic. No gate marked PASS until clean final runs.

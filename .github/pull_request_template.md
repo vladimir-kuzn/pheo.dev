@@ -1,4 +1,4 @@
-## Scope
+# Scope
 
 - Purpose and related issue/specification:
 - Acceptance criteria addressed:

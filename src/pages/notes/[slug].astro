@@ -22,12 +22,10 @@ const meta = {
   },
 };
 const variants = await Promise.all(
-  locales
-    .filter((locale) => note.versions[locale])
-    .map(async (locale) => {
-      const entry = note.versions[locale]!;
-      return { locale, entry, ...(await render(entry)) };
-    }),
+  locales.flatMap((locale) => {
+    const entry = note.versions[locale];
+    return entry ? [render(entry).then((result) => ({ locale, entry, ...result }))] : [];
+  }),
 );
 const initial = version(note, 'en').locale;
 ---

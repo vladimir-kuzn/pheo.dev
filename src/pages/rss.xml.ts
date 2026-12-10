@@ -1,10 +1,13 @@
 import type { APIRoute } from 'astro';
 import { getNotes, original } from '../data/notes';
-const xml = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!,
-  );
+const entities: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&apos;',
+};
+const xml = (s: string) => s.replace(/[&<>"']/g, (c) => entities[c] ?? c);
 export const GET: APIRoute = async () => {
   const site = 'https://pheo.dev/';
   const items = (await getNotes()).map((note) => {
