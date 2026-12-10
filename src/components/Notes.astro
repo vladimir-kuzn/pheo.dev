@@ -2,14 +2,21 @@
 import type { Messages } from '../i18n';
 import { getNotes } from '../data/notes';
 import NoteList from './NoteList.astro';
-interface Props { t: Messages }
+interface Props {
+  t: Messages;
+}
 const { t } = Astro.props;
 const notes = await getNotes();
 ---
+
 <section class="notes" id="notes">
   <div class="section-heading">
-    <h2 class="eyebrow" data-i18n="notes">{t.notes}</h2>
-    <a href="./notes/" data-i18n="allNotes" data-suffix=" →">{t.allNotes} →</a>
+    <h2 class="eyebrow" data-i18n="notes">
+      {t.notes}
+    </h2>
+    <a href="./notes/" data-i18n="allNotes" data-suffix=" →">
+      {t.allNotes} →
+    </a>
   </div>
   <NoteList notes={notes.slice(0, 5)} prefix="./notes/" />
 </section>

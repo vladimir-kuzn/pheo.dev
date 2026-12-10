@@ -5,7 +5,14 @@ import tseslint from 'typescript-eslint';
 
 export default [
   {
-    ignores: ['dist/**', '.astro/**', 'node_modules/**', 'test-artifacts/**', 'audit-reports/**', '.cache/**'],
+    ignores: [
+      'dist/**',
+      '.astro/**',
+      'node_modules/**',
+      'test-artifacts/**',
+      'audit-reports/**',
+      '.cache/**',
+    ],
   },
   {
     ...js.configs.recommended,

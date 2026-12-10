@@ -9,18 +9,35 @@ function noteAnchors({ fileURL }) {
   const slugger = new GithubSlugger();
   return {
     name: 'note-anchors',
-    element: { filter: [], visit(node, ctx) {
-      const props = node.properties ?? {};
-      const id = props.id ?? (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
-      if (id) ctx.setProperty(node, 'id', locale + '-' + id);
-      if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
-        ctx.setProperty(node, 'href', '#' + locale + '-' + props.href.slice(1));
-      }
-      for (const key of ['ariaDescribedBy', 'ariaLabelledBy']) {
-        if (typeof props[key] === 'string') ctx.setProperty(node, key, props[key].split(/\s+/).map(id => locale + '-' + id).join(' '));
-        else if (Array.isArray(props[key])) ctx.setProperty(node, key, props[key].map(id => locale + '-' + id));
-      }
-    } },
+    element: {
+      filter: [],
+      visit(node, ctx) {
+        const props = node.properties ?? {};
+        const id =
+          props.id ?? (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
+        if (id) ctx.setProperty(node, 'id', locale + '-' + id);
+        if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
+          ctx.setProperty(node, 'href', '#' + locale + '-' + props.href.slice(1));
+        }
+        for (const key of ['ariaDescribedBy', 'ariaLabelledBy']) {
+          if (typeof props[key] === 'string')
+            ctx.setProperty(
+              node,
+              key,
+              props[key]
+                .split(/\s+/)
+                .map((id) => locale + '-' + id)
+                .join(' '),
+            );
+          else if (Array.isArray(props[key]))
+            ctx.setProperty(
+              node,
+              key,
+              props[key].map((id) => locale + '-' + id),
+            );
+        }
+      },
+    },
   };
 }
 

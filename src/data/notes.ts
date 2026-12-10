@@ -9,7 +9,7 @@ export interface Note {
 }
 
 export async function getNotes(): Promise<Note[]> {
-  const entries = await getCollection('notes', entry => !entry.data.draft);
+  const entries = await getCollection('notes', (entry) => !entry.data.draft);
   const groups = new Map<string, Note>();
   for (const entry of entries) {
     const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/(ru|en)$/.exec(entry.id);
@@ -24,7 +24,9 @@ export async function getNotes(): Promise<Note[]> {
     note.versions[locale] = entry;
     groups.set(slug, note);
   }
-  return [...groups.values()].sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug));
+  return [...groups.values()].sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug),
+  );
 }
 
 export function version(note: Note, locale: Locale): { entry: NoteEntry; locale: Locale } {
@@ -34,12 +36,16 @@ export function version(note: Note, locale: Locale): { entry: NoteEntry; locale:
 }
 
 export function original(note: Note) {
-  return Object.values(note.versions).find(entry => !entry.data.translated) ?? version(note, 'en').entry;
+  return (
+    Object.values(note.versions).find((entry) => !entry.data.translated) ??
+    version(note, 'en').entry
+  );
 }
 
 export function formatDate(value: Date, locale: Locale) {
   return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
-    dateStyle: 'medium', timeZone: 'UTC',
+    dateStyle: 'medium',
+    timeZone: 'UTC',
   }).format(value);
 }
 

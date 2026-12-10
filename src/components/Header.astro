@@ -2,16 +2,27 @@
 import { translate } from '../i18n';
 import { site } from '../data/site';
 import Preferences from './Preferences.astro';
-interface Props { home: string }
+interface Props {
+  home: string;
+}
 const { home } = Astro.props;
 const t = translate('en');
 ---
+
 <header>
-  <a class="brand" href={home}>{site.name}</a>
+  <a class="brand" href={home}>
+    {site.name}
+  </a>
   <nav aria-label={t.nav} data-i18n-aria="nav">
-    <a href={home === "./" ? "#about" : home + "#about"} data-i18n="about">{t.about}</a>
-    <a href={home === "./" ? "#work" : home + "#work"} data-i18n="work">{t.work}</a>
-    <a href={home === "./" ? "#notes" : home + "notes/"} data-i18n="notes">{t.notes}</a>
+    <a href={home === './' ? '#about' : home + '#about'} data-i18n="about">
+      {t.about}
+    </a>
+    <a href={home === './' ? '#work' : home + '#work'} data-i18n="work">
+      {t.work}
+    </a>
+    <a href={home === './' ? '#notes' : home + 'notes/'} data-i18n="notes">
+      {t.notes}
+    </a>
     <Preferences />
   </nav>
 </header>

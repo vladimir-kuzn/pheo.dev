@@ -1,12 +1,22 @@
 ---
 import { skills } from '../data/site';
 import type { Messages } from '../i18n';
-interface Props { t: Messages }
+interface Props {
+  t: Messages;
+}
 const { t } = Astro.props;
 ---
+
 <section id="engineering">
-  <h2 class="eyebrow" data-i18n="engineering">{t.engineering}</h2>
+  <h2 class="eyebrow" data-i18n="engineering">
+    {t.engineering}
+  </h2>
   <div class="skills">
-    {skills(t).map(skill => <div class="skill"><h3 data-i18n={skill.key}>{skill.name}</h3><p>{skill.stack}</p></div>)}
+    {skills(t).map((skill) => (
+      <div class="skill">
+        <h3 data-i18n={skill.key}>{skill.name}</h3>
+        <p>{skill.stack}</p>
+      </div>
+    ))}
   </div>
 </section>
