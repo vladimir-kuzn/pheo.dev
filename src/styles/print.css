@@ -1,0 +1,63 @@
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  .shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  .site-header,
+  .site-footer,
+  .notes,
+  .links {
+    display: none;
+  }
+
+  :root,
+  :root[data-theme],
+  :root:not([data-theme]) {
+    color-scheme: light;
+
+    --bg: #fff;
+    --ink: #000;
+    --muted: #444;
+    --line: #ccc;
+    --subline: #ddd;
+  }
+
+  .project p,
+  .skill p,
+  .role,
+  .eyebrow,
+  .arrow {
+    color: #444;
+  }
+
+  .intro {
+    padding-top: 0;
+  }
+
+  .intro,
+  .home-section {
+    break-inside: avoid;
+  }
+
+  /* Code must remain legible even when a dark screen theme is selected. */
+  :root[data-theme] .prose .astro-code,
+  :root[data-theme] .prose .astro-code span,
+  :root:not([data-theme]) .prose .astro-code,
+  :root:not([data-theme]) .prose .astro-code span {
+    color: var(--shiki-light);
+    background-color: var(--shiki-light-bg);
+    font-style: var(--shiki-light-font-style, normal);
+    font-weight: var(--shiki-light-font-weight, normal);
+    text-decoration: var(--shiki-light-text-decoration, none);
+  }
+
+  a {
+    text-decoration: none;
+  }
+}

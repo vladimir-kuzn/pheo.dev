@@ -52,3 +52,16 @@ unit tests, static build and HTML/XML checks. Browser tests and audit are
 separate mandatory jobs. Production deployment is only from protected main
 after successful validate, browser and audit gates. Acceptance evidence and
 approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
+
+## Style ownership
+
+The global stylesheet imports follow a deliberate order: tokens, global
+base and focus, site layout/preferences, home sections, notes/prose and
+print overrides. Semantic palette roles keep the approved graphite colors;
+the dark palette is defined once and selected through system or manual
+mode. Shared typography, shell dimensions and repeated border/spacing
+roles use tokens; one-off layout values remain local. Site header, nav,
+footer and home-section selectors are explicit, so Markdown and future
+components do not inherit unrelated layout rules. Print runs last and
+selects readable light palette/code styles even in dark mode. No CSS
+framework, new runtime dependency or cascade layers are introduced.

@@ -1,6 +1,25 @@
 :root {
   color-scheme: light;
 
+  /* Palette values are defined once; system and manual dark select the same roles. */
+  --dark-ink: #ededed;
+  --dark-muted: #a3a3a3;
+  --dark-line: #383838;
+  --dark-subline: #292929;
+  --dark-accent: #d4d4d4;
+
+  /* Shared roles, not an exhaustive scale of one-off values. */
+  --shell-width: 760px;
+  --shell-gutter: 32px;
+  --shell-gutter-narrow: 22px;
+  --text-body: 15px;
+  --text-small: 13px;
+  --text-caption: 12px;
+  --weight-emphasis: 650;
+  --border-width: 1px;
+  --radius-small: 4px;
+  --space-inline: 16px;
+
   --bg: var(--theme-bg-light);
   --ink: #171717;
   --muted: #666;
@@ -23,11 +42,11 @@
     color-scheme: dark;
 
     --bg: var(--theme-bg-dark);
-    --ink: #ededed;
-    --muted: #a3a3a3;
-    --line: #383838;
-    --subline: #292929;
-    --accent: #d4d4d4;
+    --ink: var(--dark-ink);
+    --muted: var(--dark-muted);
+    --line: var(--dark-line);
+    --subline: var(--dark-subline);
+    --accent: var(--dark-accent);
   }
 }
 
@@ -35,9 +54,9 @@
   color-scheme: dark;
 
   --bg: var(--theme-bg-dark);
-  --ink: #ededed;
-  --muted: #a3a3a3;
-  --line: #383838;
-  --subline: #292929;
-  --accent: #d4d4d4;
+  --ink: var(--dark-ink);
+  --muted: var(--dark-muted);
+  --line: var(--dark-line);
+  --subline: var(--dark-subline);
+  --accent: var(--dark-accent);
 }

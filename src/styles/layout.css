@@ -1,0 +1,154 @@
+.shell {
+  max-width: var(--shell-width);
+  margin: auto;
+  padding: 0 var(--shell-gutter);
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 29px 0 21px;
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.brand {
+  font-weight: var(--weight-emphasis);
+  text-decoration: none;
+  letter-spacing: -0.035em;
+}
+
+.site-nav a {
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.preferences {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.preferences .theme-toggle[hidden] {
+  display: none;
+}
+
+.languages {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+}
+
+.preferences button {
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.languages a,
+.language-unavailable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  text-underline-offset: 0.24em;
+  text-decoration-thickness: 1px;
+}
+
+.site-nav a:hover {
+  text-decoration: underline;
+}
+
+.languages a[aria-current='page'] {
+  color: var(--ink);
+  font-weight: var(--weight-emphasis);
+  text-decoration: underline;
+}
+
+.preferences button:hover {
+  color: var(--accent);
+}
+
+.preferences button:focus-visible,
+.languages a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.preferences .theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--ink);
+}
+
+.theme-toggle svg {
+  display: none;
+}
+
+.theme-toggle[data-mode='light'] [data-theme-icon='light'],
+.theme-toggle[data-mode='dark'] [data-theme-icon='dark'] {
+  display: block;
+}
+
+@media (pointer: coarse) {
+  .languages a,
+  .language-unavailable {
+    min-width: 24px;
+    min-height: 32px;
+  }
+
+  .preferences .theme-toggle {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.site-footer {
+  border-top: var(--border-width) solid var(--line);
+  padding: 19px 0 40px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: var(--text-caption);
+  color: var(--muted);
+}
+
+@media (max-width: 540px) {
+  .shell {
+    padding: 0 var(--shell-gutter-narrow);
+  }
+
+  .site-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 20px;
+  }
+
+  .site-nav {
+    gap: 13px;
+    flex-wrap: wrap;
+  }
+
+  .site-footer {
+    flex-wrap: wrap;
+  }
+}
