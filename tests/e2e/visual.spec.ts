@@ -30,8 +30,7 @@ for (const device of ['desktop', 'mobile'] as const) {
     for (const colorScheme of ['light', 'dark'] as const) {
       test.describe(device + ' ' + locale + ' ' + colorScheme, () => {
         test.use({
-          viewport:
-            device === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 },
+          viewport: device === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 },
           locale: locale === 'ru' ? 'ru-RU' : 'en-US',
           colorScheme,
           isMobile: device === 'mobile',
@@ -45,7 +44,9 @@ for (const device of ['desktop', 'mobile'] as const) {
             await expect(page.locator('html')).toHaveAttribute('lang', locale);
             await expect(page.locator('body')).toHaveCSS('background-color', colors[colorScheme]);
             await page.evaluate(() => document.fonts.ready);
-            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            ).toBe(true);
             const filename = [name, device, locale, colorScheme].join('-') + '.png';
             await expect(page).toHaveScreenshot(filename, {
               fullPage: true,
@@ -58,10 +59,44 @@ for (const device of ['desktop', 'mobile'] as const) {
             if (!actual.equals(expected)) {
               await info.attach('actual', { body: actual, contentType: 'image/png' });
               await info.attach('expected', { body: expected, contentType: 'image/png' });
+              const difference = await page.evaluate(
+                async ([actualUrl, expectedUrl]) => {
+                  async function decode(url: string) {
+                    const image = new Image();
+                    image.src = url;
+                    await image.decode();
+                    const canvas = document.createElement('canvas');
+                    canvas.width = image.width;
+                    canvas.height = image.height;
+                    const context = canvas.getContext('2d');
+                    if (!context) throw new Error('Canvas context unavailable');
+                    context.drawImage(image, 0, 0);
+                    return {
+                      width: image.width,
+                      height: image.height,
+                      pixels: context.getImageData(0, 0, image.width, image.height).data,
+                    };
+                  }
+                  const a = await decode(actualUrl);
+                  const b = await decode(expectedUrl);
+                  if (a.width !== b.width || a.height !== b.height) return -1;
+                  let changedPixels = 0;
+                  for (let i = 0; i < a.pixels.length; i += 4) {
+                    if (
+                      a.pixels[i] !== b.pixels[i] ||
+                      a.pixels[i + 1] !== b.pixels[i + 1] ||
+                      a.pixels[i + 2] !== b.pixels[i + 2] ||
+                      a.pixels[i + 3] !== b.pixels[i + 3]
+                    ) {
+                      changedPixels++;
+                    }
+                  }
+                  return changedPixels;
+                },
+                [actual, expected].map((data) => 'data:image/png;base64,' + data.toString('base64')),
+              );
+              expect(difference, 'Exact RGBA comparison (-1 means different dimensions)').toBe(0);
             }
-            expect(createHash('sha256').update(actual).digest('hex')).toBe(
-              createHash('sha256').update(expected).digest('hex'),
-            );
           });
         }
       });
