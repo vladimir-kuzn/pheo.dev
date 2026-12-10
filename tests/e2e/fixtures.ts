@@ -11,7 +11,13 @@ export const textColors = { light: 'rgb(23, 23, 23)', dark: 'rgb(237, 237, 237)'
 export const themeColors = { light: '#fafafa', dark: '#141414' };
 export const legacyAnchors = {
   en: ['en-core-components', 'en-1-jobs', 'en-2-queues', 'en-3-workers', 'en-4-supervisor'],
-  ru: ['ru-основные-компоненты', 'ru-1-задачи-jobs', 'ru-2-очереди-queues', 'ru-3-воркеры-workers', 'ru-4-супервизор-supervisor'],
+  ru: [
+    'ru-основные-компоненты',
+    'ru-1-задачи-jobs',
+    'ru-2-очереди-queues',
+    'ru-3-воркеры-workers',
+    'ru-4-супервизор-supervisor',
+  ],
 } as const;
 
 export function route(locale: Language, path = ''): string {
@@ -33,7 +39,10 @@ export async function guard(context: BrowserContext, failures: string[]): Promis
     failures.push('requestfailed: ' + request.url() + ' ' + request.failure()?.errorText);
   });
   context.on('response', (response) => {
-    if (response.status() >= 400 && !(response.status() === 404 && response.url() === origin + '/p07-missing/')) {
+    if (
+      response.status() >= 400 &&
+      !(response.status() === 404 && response.url() === origin + '/p07-missing/')
+    ) {
       failures.push('HTTP ' + response.status() + ': ' + response.url());
     }
   });
@@ -48,11 +57,14 @@ export async function guard(context: BrowserContext, failures: string[]): Promis
 }
 
 export const test = base.extend<{ guarded: void }>({
-  guarded: [async ({ context }, use) => {
-    const failures: string[] = [];
-    await guard(context, failures);
-    await use();
-    expect(failures, 'unexpected runtime errors/requests').toEqual([]);
-  }, { auto: true }],
+  guarded: [
+    async ({ context }, use) => {
+      const failures: string[] = [];
+      await guard(context, failures);
+      await use();
+      expect(failures, 'unexpected runtime errors/requests').toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 export { expect };
