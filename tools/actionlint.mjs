@@ -51,9 +51,11 @@ try {
       signal: AbortSignal.timeout(60000),
     },
   );
-  if (!response.ok) throw new Error('actionlint download failed: ' + response.status, { cause: error });
+  if (!response.ok)
+    throw new Error('actionlint download failed: ' + response.status, { cause: error });
   bytes = Buffer.from(await response.arrayBuffer());
-  if (digest(bytes) !== expected) throw new Error('actionlint release SHA-256 mismatch', { cause: error });
+  if (digest(bytes) !== expected)
+    throw new Error('actionlint release SHA-256 mismatch', { cause: error });
   await writeFile(archive, bytes);
 }
 if (digest(bytes) !== expected)
