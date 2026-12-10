@@ -77,7 +77,7 @@ const value = (node, name, uri = '') => child(node, name, uri).text;
 function readPage(path) {
   const source = read(path);
   const parseErrors = [];
-  const tree = parse(source, { onParseError: (e) => parseErrors.push(e.code) });
+  const tree = parse(source, { scriptingEnabled: false, onParseError: (e) => parseErrors.push(e.code) });
   assert.deepEqual(parseErrors, [], 'HTML parse errors: ' + path);
   const all = nodes(tree).filter((n) => n.tagName);
   const find = (tag, predicate = () => true) =>
