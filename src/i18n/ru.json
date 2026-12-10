@@ -22,8 +22,10 @@
   "auto": "Авто",
   "light": "Светлая",
   "dark": "Тёмная",
-  "systemLanguage": "Использовать язык браузера",
-  "themeAuto": "Тема: авто. Включить светлую.",
-  "themeLight": "Тема: светлая. Включить тёмную.",
-  "themeDark": "Тема: тёмная. Вернуться к авто."
+  "themeLight": "Тема: светлая",
+  "themeDark": "Тема: тёмная",
+  "switchToLight": "Включить светлую.",
+  "switchToDark": "Включить тёмную.",
+  "automaticPreference": "Авто",
+  "useSystemPreference": "Использовать язык браузера (Авто)."
 }

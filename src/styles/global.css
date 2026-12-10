@@ -23,7 +23,6 @@ nav a:hover { text-decoration: underline; }
 .preferences button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 .preferences .theme-toggle { display: grid; place-items: center; width: 28px; height: 28px; color: var(--ink); }
 .theme-toggle svg { display: none; }
-.theme-toggle[data-mode="auto"] [data-theme-icon="auto"],
 .theme-toggle[data-mode="light"] [data-theme-icon="light"],
 .theme-toggle[data-mode="dark"] [data-theme-icon="dark"] { display: block; }
 @media (pointer: coarse) {

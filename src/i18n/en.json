@@ -22,8 +22,10 @@
   "auto": "Auto",
   "light": "Light",
   "dark": "Dark",
-  "systemLanguage": "Use browser language",
-  "themeAuto": "Theme: Auto. Switch to light.",
-  "themeLight": "Theme: Light. Switch to dark.",
-  "themeDark": "Theme: Dark. Switch to Auto."
+  "themeLight": "Theme: Light",
+  "themeDark": "Theme: Dark",
+  "switchToLight": "Switch to light.",
+  "switchToDark": "Switch to dark.",
+  "automaticPreference": "Auto",
+  "useSystemPreference": "Use browser language (Auto)."
 }

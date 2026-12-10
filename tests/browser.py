@@ -30,19 +30,24 @@ def check(page, lang, theme):
     assert page.evaluate("location.pathname === '/'"), page.url
 
 
-def check_modes(page, language, theme):
+def check_modes(page, language, theme, language_override=None, theme_override=None):
     group = page.locator('#language-preference')
-    expect(group.locator('button')).to_have_count(3)
-    for mode in ('auto', 'ru', 'en'):
+    expect(group.locator('button')).to_have_count(2)
+    for mode in ('ru', 'en'):
         expect(group.locator(f'[data-language="{mode}"]')).to_have_attribute('aria-pressed', str(mode == language).lower())
     button = page.locator('#theme-preference')
     expect(button).to_have_attribute('data-mode', theme)
-    for mode in ('auto', 'light', 'dark'):
+    expect(button.locator('svg')).to_have_count(2)
+    for mode in ('light', 'dark'):
         icon = button.locator(f'[data-theme-icon="{mode}"]')
         if mode == theme:
             expect(icon).to_be_visible()
         else:
             expect(icon).to_be_hidden()
+    assert page.evaluate("localStorage.getItem('pheo.language')") == language_override
+    assert page.evaluate("localStorage.getItem('pheo.theme')") == theme_override
+    assert ('(Auto)' in button.get_attribute('title') or '(Авто)' in button.get_attribute('title')) == (theme_override is None)
+
 
 
 def main():
@@ -68,34 +73,55 @@ def main():
                             check(page, lang, 'light')
                             language = page.locator('#language-preference')
                             theme = page.locator('#theme-preference')
-                            check_modes(page, 'auto', 'auto')
+                            check_modes(page, lang, 'light')
                             page.screenshot(path=ARTIFACTS / f'{device}-{lang}-light.png', full_page=True)
                             page.emulate_media(color_scheme='dark')
                             check(page, lang, 'dark')
+                            check_modes(page, lang, 'dark')
                             page.screenshot(path=ARTIFACTS / f'{device}-{lang}-dark.png', full_page=True)
                             other = 'ru' if lang == 'en' else 'en'
                             language.locator(f'[data-language="{other}"]').click()
                             theme.click()
                             check(page, other, 'light')
+                            check_modes(page, other, 'light', other, 'light')
                             page.reload()
                             check(page, other, 'light')
-                            check_modes(page, other, 'light')
-                            theme.focus()
-                            theme.press('Enter')
+                            check_modes(page, other, 'light', other, 'light')
+                            # An override remains fixed when the OS changes.
                             page.emulate_media(color_scheme='light')
+                            check_modes(page, other, 'light', other, 'light')
+                            theme.press('Enter')
                             check(page, other, 'dark')
+                            check_modes(page, other, 'dark', other, 'dark')
                             page.reload()
                             check(page, other, 'dark')
-                            check_modes(page, other, 'dark')
-                            language.locator('[data-language="auto"]').press('Space')
+                            check_modes(page, other, 'dark', other, 'dark')
+                            # Selecting the browser language and OS theme clears overrides.
+                            language.locator(f'[data-language="{lang}"]').press('Space')
                             theme.click()
                             check(page, lang, 'light')
-                            check_modes(page, 'auto', 'auto')
+                            check_modes(page, lang, 'light')
                             page.reload()
-                            check(page, lang, 'light')
-                            check_modes(page, 'auto', 'auto')
+                            check_modes(page, lang, 'light')
                             page.emulate_media(color_scheme='dark')
                             check(page, lang, 'dark')
+                            check_modes(page, lang, 'dark')
+                            # With dark as system default, two clicks return to auto dark.
+                            theme.click()
+                            check_modes(page, lang, 'light', None, 'light')
+                            theme.click()
+                            check_modes(page, lang, 'dark')
+                            # Simulate a browser locale change and verify auto vs explicit override.
+                            page.evaluate("""(locale) => {
+                                Object.defineProperty(navigator, 'languages', { configurable: true, get: () => [locale] });
+                                window.dispatchEvent(new Event('languagechange'));
+                            }""", other)
+                            check(page, other, 'dark')
+                            check_modes(page, other, 'dark')
+                            language.locator(f'[data-language="{lang}"]').click()
+                            check_modes(page, lang, 'dark', lang)
+                            language.locator(f'[data-language="{other}"]').click()
+                            check_modes(page, other, 'dark')
                             page.locator('nav a[href="#work"]').click()
                             expect(page).to_have_url(re.compile(r'#work$'))
                             assert not errors, errors
