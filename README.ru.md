@@ -6,7 +6,7 @@
 
 ## Разработка
 
-Воспроизводимое окружение: Node.js 24.22.3 (`.nvmrc`), npm 12.2.3 и Python 3.12.16 для тестов. Используйте эти версии локально и в CI. При необходимости установите зафиксированную версию npm командой `npm install --global --ignore-scripts npm@12.2.3`.
+Воспроизводимое окружение: Node.js 26.15.0 (`.nvmrc`), npm 12.2.3 и Python 3.12.16 для тестов. Используйте эти версии локально и в CI. При необходимости установите зафиксированную версию npm командой `npm install --global --ignore-scripts npm@12.2.3`.
 
 ```sh
 npm ci
@@ -71,11 +71,14 @@ Linux x64 проверяется в CI; скачивания для осталь
 Команды lint и verify не должны изменять отслеживаемые файлы.
 
 Для полного локального прогона в эталонном окружении Ubuntu 24.04 подготовьте Bash, jq, tar и зафиксированные версии Node.js, npm и Python.
+На Ubuntu запускайте установщик браузеров Playwright 1.58 через Node.js 24.24.0, затем вернитесь на версию проекта перед запуском тестов.
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-npx --no-install playwright install --with-deps chromium firefox webkit
+nvm install 24.24.0
+nvm exec 24.24.0 node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+nvm use
 npm run verify
 ```
 
@@ -87,8 +90,8 @@ npm run build
 npm run test:e2e -- --project=chromium --project=firefox --project=webkit
 ```
 
-На Ubuntu добавьте `--with-deps` при установке браузеров, чтобы установить
-системные библиотеки. В CI браузерная задача проверяет артефакт сборки по хешу,
+На Ubuntu используйте приведённую выше команду, чтобы установить системные
+библиотеки. В CI браузерная задача проверяет артефакт сборки по хешу,
 запускает все три движка и сравнивает 24 снимка Chromium с оригинальными
 эталонами Linux. В эталонном окружении команда `npm run test:visual` запускает
 сравнение, а `npm run test:visual-mutation` подтверждает, что изменение копии
