@@ -40,7 +40,7 @@ export function buildSeo(
     const href = links[language];
     return href ? [{ language, href: absolute(href) }] : [];
   });
-  const defaultPath = meta.kind === 'home' ? '/' : links[DEFAULT_LOCALE] ?? path;
+  const defaultPath = meta.kind === 'home' ? '/' : (links[DEFAULT_LOCALE] ?? path);
   const websiteId = absolute('/') + '#website';
   const author = {
     '@type': 'Person',

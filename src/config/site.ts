@@ -20,4 +20,7 @@ export const themeConfig = {
 export type Theme = keyof typeof themeConfig.colors;
 export type ThemePreference = Theme | 'auto';
 
-export const openGraphLocales = { en: 'en_GB', ru: 'ru_RU' } as const satisfies Record<Locale, string>;
+export const openGraphLocales = { en: 'en_GB', ru: 'ru_RU' } as const satisfies Record<
+  Locale,
+  string
+>;

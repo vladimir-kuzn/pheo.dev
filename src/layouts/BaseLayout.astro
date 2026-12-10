@@ -19,7 +19,11 @@ interface Props {
 }
 const { locale, links, isHome = false } = Astro.props;
 const t = translate(locale);
-const meta: PageMeta = Astro.props.meta ?? { kind: 'home', title: t.name + ' — ' + t.role, description: t.bio };
+const meta: PageMeta = Astro.props.meta ?? {
+  kind: 'home',
+  title: t.name + ' — ' + t.role,
+  description: t.bio,
+};
 ---
 
 <!doctype html>

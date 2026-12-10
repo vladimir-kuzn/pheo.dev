@@ -239,8 +239,14 @@ test('SEO model respects published equivalents and real article dates', async ()
   assert.ok(!/<\/script/i.test(encoded));
   assert.deepEqual(JSON.parse(encoded), seo.structuredData);
   assert.throws(() => buildSeo(origin, 'ru', path, { en: '/en/notes/fixture/' }, meta, person));
-  const bilingual = buildSeo(origin, 'ru', path, { en: '/en/notes/fixture/', ru: path },
-    { ...meta, updatedAt: new Date('2024-03-01') }, person);
+  const bilingual = buildSeo(
+    origin,
+    'ru',
+    path,
+    { en: '/en/notes/fixture/', ru: path },
+    { ...meta, updatedAt: new Date('2024-03-01') },
+    person,
+  );
   assert.equal(bilingual.xDefault, SITE_ORIGIN + '/en/notes/fixture/');
   assert.deepEqual(bilingual.ogAlternates, ['en_GB']);
   assert.equal(bilingual.structuredData['@graph'][0].dateModified, '2024-03-01');

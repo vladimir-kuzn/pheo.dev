@@ -8,7 +8,12 @@ import '../styles/layout.css';
 import '../styles/home.css';
 import '../styles/print.css';
 
-const colors = ':root{--theme-bg-light:' + themeConfig.colors.light + ';--theme-bg-dark:' + themeConfig.colors.dark + '}';
+const colors =
+  ':root{--theme-bg-light:' +
+  themeConfig.colors.light +
+  ';--theme-bg-dark:' +
+  themeConfig.colors.dark +
+  '}';
 ---
 
 <!doctype html>
@@ -27,19 +32,33 @@ const colors = ':root{--theme-bg-light:' + themeConfig.colors.light + ';--theme-
   <body>
     <div class="shell">
       <header class="site-header">
-        <a class="brand" href="/">pheo.dev</a>
+        <a class="brand" href="/">
+          pheo.dev
+        </a>
       </header>
       <main id="main">
         <section class="intro">
           <h1>404 — Page not found</h1>
-          <p class="role" lang="ru">Страница не найдена</p>
+          <p class="role" lang="ru">
+            Страница не найдена
+          </p>
           <p class="bio">The requested page does not exist. Continue to the home page or notes.</p>
-          <p class="bio" lang="ru">Запрошенная страница не существует. Перейдите на главную или к заметкам.</p>
+          <p class="bio" lang="ru">
+            Запрошенная страница не существует. Перейдите на главную или к заметкам.
+          </p>
           <p class="links">
-            <a href={homeUrl('en')} lang="en">Home (EN)</a>
-            <a href={notesUrl('en')} lang="en">Notes (EN)</a>
-            <a href={homeUrl('ru')} lang="ru">Главная (RU)</a>
-            <a href={notesUrl('ru')} lang="ru">Заметки (RU)</a>
+            <a href={homeUrl('en')} lang="en">
+              Home (EN)
+            </a>
+            <a href={notesUrl('en')} lang="en">
+              Notes (EN)
+            </a>
+            <a href={homeUrl('ru')} lang="ru">
+              Главная (RU)
+            </a>
+            <a href={notesUrl('ru')} lang="ru">
+              Заметки (RU)
+            </a>
           </p>
         </section>
       </main>
