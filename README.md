@@ -1,5 +1,7 @@
 # pheo.dev
 
+**English** · [Русский](README.ru.md)
+
 Minimal bilingual personal developer website built with Astro, TypeScript and native CSS. Static HTML pages with a small inline preference script and no third-party runtime resources.
 
 ## Development
