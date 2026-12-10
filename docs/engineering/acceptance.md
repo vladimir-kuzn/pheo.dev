@@ -122,4 +122,6 @@ Status: IN PROGRESS; branch `chore/p01-repository-supply-chain`, base `3999d0da7
 | P01-A06 | BLOCKED | main unprotected, no rulesets; admin endpoints unavailable. Owner settings checklist prepared; verify existing and newly observed check names. |
 | P01-A07 | PASS | P00 squash verified by GitHub; do not require signed commits until protected squash path verified; no personal key requested. |
 
+Initial [push run 48463248790](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48463248790) failed before job creation. Identified YAML plain-scalar ambiguity in `--only-binary=:all: -r`; changed to block scalar without changing command/security policy. Retry on new SHA required.
+
 Do not merge P01 before mandatory gates are verified. P02 must branch from accepted main.
