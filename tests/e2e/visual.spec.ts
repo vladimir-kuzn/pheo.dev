@@ -49,12 +49,6 @@ for (const device of ['desktop', 'mobile'] as const) {
               await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             ).toBe(true);
             const filename = [name, device, locale, colorScheme].join('-') + '.png';
-            await expect(page).toHaveScreenshot(filename, {
-              fullPage: true,
-              animations: 'disabled',
-              maxDiffPixels: 0,
-              threshold: 0,
-            });
             const actual = await page.screenshot({ fullPage: true, animations: 'disabled' });
             const expected = readFileSync(resolve(reference, filename));
             if (!actual.equals(expected)) {
@@ -99,6 +93,14 @@ for (const device of ['desktop', 'mobile'] as const) {
                   expectedUrl: 'data:image/png;base64,' + expected.toString('base64'),
                 },
               );
+              if (difference !== 0) {
+                await expect(page).toHaveScreenshot(filename, {
+                  fullPage: true,
+                  animations: 'disabled',
+                  maxDiffPixels: 0,
+                  threshold: 0,
+                });
+              }
               expect(difference, 'Exact RGBA comparison (-1 means different dimensions)').toBe(0);
             }
           });
