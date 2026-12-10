@@ -126,59 +126,59 @@
     },
     {
       "name": "home-desktop-en-dark.png",
-      "bytes": 88841,
-      "sha256": "de9a98816c2afeba7b9ce2f413c1280743f21243fdfc36fd90e828d4eedbdd7c",
+      "bytes": 82442,
+      "sha256": "24717a45564ad3453fae35ea9c088ed5358bb045b83ab12399d30225553c4762",
       "width": 1440,
       "height": 1165
     },
     {
       "name": "home-desktop-en-light.png",
-      "bytes": 87263,
-      "sha256": "40997953ec0900573ce26ffab9c9c76501f88f1cacb7412661523d8ba9d31dcc",
+      "bytes": 81201,
+      "sha256": "514010e46565a876d02e535d79a50cddc3bb6b47cf1f5fb7d646e87573a291c1",
       "width": 1440,
       "height": 1165
     },
     {
       "name": "home-desktop-ru-dark.png",
-      "bytes": 92686,
-      "sha256": "1d200b6e3389e7871a25d94954a16d624613f646a909c160e2a9565386ecc8bd",
+      "bytes": 94137,
+      "sha256": "95276353df7667b1bc44c2d8bba0780c43f2046c001330f6e6fbf971ed34d042",
       "width": 1440,
       "height": 1165
     },
     {
       "name": "home-desktop-ru-light.png",
-      "bytes": 91055,
-      "sha256": "d9456705a163d3874e523701169d358d4ab6bf9cc78567a555e38419a8869766",
+      "bytes": 92411,
+      "sha256": "675628ddf4d9016d5683bb73d0b9c55b0181501e2e0ea3b525658e888e258ba2",
       "width": 1440,
       "height": 1165
     },
     {
       "name": "home-mobile-en-dark.png",
-      "bytes": 77586,
-      "sha256": "fda629e821214aebc8230bc8fbe97e59b9f0fc1a61218920f12c0826ba2f6147",
+      "bytes": 72238,
+      "sha256": "43452e7703fcea0c8d76c92834b5e6efd1c3f30224bab29d253e729b004285f8",
       "width": 390,
-      "height": 1281
+      "height": 1257
     },
     {
       "name": "home-mobile-en-light.png",
-      "bytes": 75973,
-      "sha256": "792a237ec91a57d5b84e98b0400b6860aac59fbd852acaba76ec2ee0c0b515e0",
+      "bytes": 70705,
+      "sha256": "b354d2017058a148cc8332fa79cbf617818d8cf791c96b061572a98f94c551e6",
       "width": 390,
-      "height": 1281
+      "height": 1257
     },
     {
       "name": "home-mobile-ru-dark.png",
-      "bytes": 83057,
-      "sha256": "3f9c17fabb76e360c9528cf93e4306cc8628384b563c8d4c5b0bca5970c31bbb",
+      "bytes": 85260,
+      "sha256": "4ca5ecb41fe7c2d57a3b44774578e0f714b88379e7d9b85f3683621f143b0920",
       "width": 390,
-      "height": 1361
+      "height": 1391
     },
     {
       "name": "home-mobile-ru-light.png",
-      "bytes": 80994,
-      "sha256": "86e442bbf1b04810c613cc2e4051d66db8026214575b2b52656b9105f2697931",
+      "bytes": 83508,
+      "sha256": "644b275fc6c46b4060da1a12467c418f3ce7812b8caf528f592dca488c45d308",
       "width": 390,
-      "height": 1361
+      "height": 1391
     }
   ],
   "approved": {
@@ -226,5 +226,11 @@
         "bounds": [72, 4193, 257, 4206]
       }
     ]
+  },
+  "homepageSource": {
+    "run": 48595886874,
+    "artifact": 16429037764,
+    "sha256": "8ea020909ad82c4dc9d05379085909085a6f134bda435700de10766076738476",
+    "reason": "Owner-approved introduction copy change; eight homepage captures reviewed"
   }
 }
