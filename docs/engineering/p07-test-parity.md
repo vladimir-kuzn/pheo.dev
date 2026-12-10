@@ -1,8 +1,8 @@
 # P07 test parity ledger
 
-Work in progress. Baseline is accepted P06. The Python suite remains the
-reference and mandatory check until the corresponding replacements have
-passed and been reviewed.
+Baseline is accepted P06. The prior Chromium smoke suite can be reproduced
+from `b6fe818cb568aa463e1dbce1bda8d04bfb423557`. Its assertions map to
+Playwright Test as follows.
 
 | Existing check | New test ID / destination | Status |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ passed and been reviewed.
 | browser.py first observable animation frame | E2E-07 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | browser.py no-JS routes and social image request/decode | E2E-08 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | P06 standalone 404 recovery | E2E-09 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
-| Python Chromium mobile and touch | V01 uses `isMobile` and `hasTouch`; E2E-01/02 use narrow viewports | Keep Python for interactive touch coverage |
+| Python Chromium mobile and touch | E2E-10 in Chromium and WebKit; V01 for original mobile screenshots | Actual `touchstart`, preference and navigation checks in EN/RU; Firefox uses narrow viewports |
 | check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Expanded I01–I06 PASS; original retained; final CI pending |
 | design.py responsive, print, local overflow, touch, focus | Existing standalone design diagnostic, retained for P08 | Available via `python tests/design.py` |
 | css_delivery.py P05 measurements | Existing isolated build comparison | Available via `python tests/css_delivery.py` |
@@ -29,4 +29,7 @@ fresh Playwright Test contexts, no retries, guard against unexpected
 requests, request failures, page errors and HTTP errors. The archive navigation
 test uses the supported reduced-motion preference so a smooth-scroll animation
 cannot intercept the next click after fragment navigation. A deliberately
-missing fixture URL is allowed only for its expected 404 case. CI downloads the validated artifact with digest mismatch set to error; both old and new browser suites run against it. The deploy job remains unchanged. Final proof pending.
+missing fixture URL is allowed only for its expected 404 case. CI downloads the
+validated artifact with digest mismatch set to error. The deploy job reuses
+that artifact. Python remains for the independent static and maintenance checks
+listed above, with the pinned requirements and Dependabot pip coverage.

@@ -46,7 +46,7 @@ npm run preview
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint и actionlint. |
 | `npm run check` | Проверка типов Astro и TypeScript в режиме strictest. |
 | `npm run verify:static` | Форматирование, линтеры, типы, модульные тесты, сборка, проверка HTML/XML, мутации артефакта и изолированные сборки тестовых статей. |
-| `npm run verify` | Статическая проверка, браузерные smoke-тесты Python и Playwright Test. Для сравнения пикселей нужно эталонное Linux-окружение. |
+| `npm run verify` | Статическая проверка, Playwright Test и проверка визуальной мутации. Для сравнения пикселей нужно эталонное Linux-окружение. |
 | `npm run test:integration` / `npm run test:fixtures` | Отдельная проверка `dist/` или изолированная сборка синтетических статей. |
 
 Для локального запуска браузерных проверок используйте инструкцию ниже.
@@ -70,14 +70,8 @@ Linux x64 проверяется в CI; скачивания для осталь
 ## Браузерные тесты
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --only-binary=:all: -r tests/requirements.txt
-python -m pip check
-python -m playwright install chromium
 npx --no-install playwright install chromium firefox webkit
 npm run build
-python tests/browser.py
 npm run test:e2e -- --project=chromium --project=firefox --project=webkit
 ```
 

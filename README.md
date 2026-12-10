@@ -46,7 +46,7 @@ checks across two jobs that share one build artifact.
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint and actionlint. |
 | `npm run check` | Astro and TypeScript strictest typecheck. |
 | `npm run verify:static` | Format, lint, types, unit tests, build, static HTML/XML, artifact mutations and isolated content fixture builds. |
-| `npm run verify` | Static verification, Python browser smoke tests and the Playwright Test suite. Pixel comparisons require the Linux reference environment. |
+| `npm run verify` | Static verification, the Playwright Test suite and the visual mutation check. Pixel comparisons require the Linux reference environment. |
 | `npm run test:integration` / `npm run test:fixtures` | Validate `dist/` separately or build isolated synthetic notes. |
 
 Follow the browser instructions below to run the browser checks locally.
@@ -68,14 +68,8 @@ No lint check or verify command intentionally rewrites tracked files.
 ## Browser tests
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --only-binary=:all: -r tests/requirements.txt
-python -m pip check
-python -m playwright install chromium
 npx --no-install playwright install chromium firefox webkit
 npm run build
-python tests/browser.py
 npm run test:e2e -- --project=chromium --project=firefox --project=webkit
 ```
 
