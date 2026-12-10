@@ -1,0 +1,58 @@
+import { test as base, expect, type BrowserContext } from '@playwright/test';
+
+export const origin = 'http://127.0.0.1:4173';
+export const languages = ['en', 'ru'] as const;
+export type Language = (typeof languages)[number];
+export type Theme = 'light' | 'dark';
+export const article = 'notes/laravel-queues/';
+export const routes = ['', 'notes/', article] as const;
+export const colors = { light: 'rgb(250, 250, 250)', dark: 'rgb(20, 20, 20)' };
+export const textColors = { light: 'rgb(23, 23, 23)', dark: 'rgb(237, 237, 237)' };
+export const themeColors = { light: '#fafafa', dark: '#141414' };
+export const legacyAnchors = {
+  en: ['en-core-components', 'en-1-jobs', 'en-2-queues', 'en-3-workers', 'en-4-supervisor'],
+  ru: ['ru-основные-компоненты', 'ru-1-задачи-jobs', 'ru-2-очереди-queues', 'ru-3-воркеры-workers', 'ru-4-супервизор-supervisor'],
+} as const;
+
+export function route(locale: Language, path = ''): string {
+  return origin + '/' + locale + '/' + path;
+}
+
+export function other(locale: Language): Language {
+  return locale === 'en' ? 'ru' : 'en';
+}
+
+// Observe every page in the isolated context, including the second tab.
+export async function guard(context: BrowserContext, failures: string[]): Promise<void> {
+  const attach = (page: import('@playwright/test').Page) => {
+    page.on('pageerror', (error) => failures.push('pageerror: ' + error.message));
+  };
+  for (const page of context.pages()) attach(page);
+  context.on('page', attach);
+  context.on('requestfailed', (request) => {
+    failures.push('requestfailed: ' + request.url() + ' ' + request.failure()?.errorText);
+  });
+  context.on('response', (response) => {
+    if (response.status() >= 400 && !(response.status() === 404 && response.url() === origin + '/p07-missing/')) {
+      failures.push('HTTP ' + response.status() + ': ' + response.url());
+    }
+  });
+  await context.route('**/*', async (request) => {
+    if (new URL(request.request().url()).origin !== origin) {
+      failures.push('unexpected external request: ' + request.request().url());
+      await request.abort();
+    } else {
+      await request.continue();
+    }
+  });
+}
+
+export const test = base.extend<{ guarded: void }>({
+  guarded: [async ({ context }, use) => {
+    const failures: string[] = [];
+    await guard(context, failures);
+    await use();
+    expect(failures, 'unexpected runtime errors/requests').toEqual([]);
+  }, { auto: true }],
+});
+export { expect };

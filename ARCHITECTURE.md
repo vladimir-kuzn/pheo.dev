@@ -95,3 +95,12 @@ font depends on runner). Metadata references the image but never loads it
 in page markup. The root selection document exposes the EN homepage
 preview for crawlers that do not execute its redirect. Canonical locale
 pages use localized descriptive image alt text. No external image service.
+
+## Test migration (P07)
+
+Playwright Test runs named TypeScript cases against the built artifact on a
+loopback static server with explicit 404 and trailing-slash semantics.
+Chromium, Firefox and WebKit projects isolate browser contexts; retries are
+disabled and traces/screenshots retained on failure. The previous Python
+checks remain mandatory while parity, fixture and visual migration are in
+progress. See [parity ledger](docs/engineering/p07-test-parity.md).
