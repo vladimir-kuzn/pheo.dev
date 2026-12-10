@@ -331,23 +331,34 @@ Status: IN PROGRESS; base `3231614f8b310319369069d742b3a195f5682f3f`.
 - Pinned Chromium axe runs against 28 page states (home/archive/article EN and RU plus 404, both themes and two viewports). Twelve keyboard and 320 CSS px reflow cases cover skip links, focus indication, forced colors, reduced motion and both JavaScript modes. Local accessibility matrix passed all 40 cases. The existing design diagnostic passed 144 responsive/text-resize states and 336 sequential keyboard-focus observations, including print and local code/table scrolling. These are browser lab checks.
 - Existing language links now expose the displayed abbreviation at the start of the accessible name. Article print keeps the light syntax palette in all screen-theme modes. The owner approved changing the dark Shiki comment color from `#6A737D` to `#8B949E` (3.04 to 4.77 against `#24292E`) and refreshing the four affected references after reviewing their actual pixel diffs. Other screen colors and source Markdown retain their baseline.
 - Lighthouse 13.7.0 uses the Playwright-pinned Chrome with desktop simulated throttling and three cold samples per EN/RU homepage, archive and article. Scores, LCP, CLS, TBT, initial unique resource budget and exact request paths are recorded in CI artifacts. The parser-based JS/HTML gates remain mandatory. Local macOS measurements gave 100 in all four categories on each route, 205–210 ms LCP medians, and zero CLS/TBT. The public PageSpeed API returned HTTP 429 without a key. Field INP and CrUX availability remain unverified.
-- Real Safari and VoiceOver remain to be checked on the deployment candidate under T16. Coverage includes both locales, navigation, keyboard and touch, article reading, orientation and zoom. Playwright WebKit and axe evidence relate to the automated checks.
+- The T16 manual Safari and VoiceOver check covers both locales, navigation, keyboard and touch, article reading, orientation and zoom. The real-device results are recorded below.
 
 ### P08 manual protocol
 
 Use the deployed revision named in PR #12. Visit `/en/`, `/ru/`, each locale's `notes/` archive and `notes/laravel-queues/` article. On macOS Safari, use Tab and Shift+Tab to reach the skip link, language links, theme button, archive and article links. Activate them with Enter or Space as applicable. Zoom to 200% and 400% and check that text and navigation reflow and code scrolls inside its block. With VoiceOver, listen for the landmark order, article headings, language names and theme state. On iPhone Safari with VoiceOver, repeat language, theme, archive and article navigation, including landscape orientation, pinch zoom and scrolling code. Confirm the saved theme after reloading. Record OS and Safari versions, route, test result and a short description for each defect. Desktop reflow simulations and mobile browser emulation are recorded separately.
 
+### T16 real-device results
+
+**PASS**, recorded on 2026-12-10 from the owner's checks on the published [56e34c3 revision](https://github.com/vladimir-kuzn/pheo.dev/commit/56e34c3a1b85be573cfc732cb72726abfb62acc6).
+
+| Device | Result | Evidence |
+| --- | --- | --- |
+| MacBook Air 15-inch (M4, 2025), macOS 27.2.1, Safari 27.2 | PASS | The owner heard VoiceOver announce focused controls and read landmarks and article headings in order. The owner confirmed horizontal scrolling stays inside the code block and the page stays in place. The Safari checks also verified keyboard navigation, the EN/RU article switch and theme persistence. |
+| Physical iPhone, Safari with VoiceOver | PASS | The owner completed the iPhone check and reported no defects. The device model and iOS and Safari versions were unreported. |
+
+Mac page zoom was checked at 200% and 300%, the maximum available in Safari 27.2 on the tested Mac. The Russian article was also checked at 320 CSS px in Safari Responsive Design Mode, equivalent to the layout width of a 1280 px viewport at 400% zoom.
+
 ### P08 Linux evidence
 
 - [First PR CI 48504487622](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48504487622) on `a81a9b810f48c6145c2adcdad86faff5a6d7ecd4` passed validate and audit. Browser recorded 136 passing cases, two inapplicable Firefox mobile-emulation cases and exactly four failures against the original dark article screenshots. All 18 Lighthouse audits passed, with 100 in the four scored categories on all six routes, Linux LCP medians of 209–216 ms and zero CLS/TBT. The only automatic requests were the document and the local favicon. Initial logical gzip load was 6001 B EN and 6381 B RU for home, and 8068/9146 B for articles. The lock adds 49 resolution paths. Existing resolution versions and integrity hashes are unchanged.
 - Reviewed [Linux visual and Lighthouse evidence 16383481089](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48504487622/artifacts/16383481089) after verifying ZIP SHA-256 `9dd018371e9fd284c92f5e7be670ca1140efda6f1fcc9ec8dbff49e2fb51b9d3`. Each image has the original dimensions and exactly one changed region covering its PHP comment. Pixel counts were 692 EN desktop, 863 RU desktop, 508 EN mobile and 616 RU mobile. Bounds and individual SHA-256 hashes are in the reference manifest. Four owner-approved images are isolated in `tests/visual/approved`. All 24 P00 PNGs remain checked by checksum. The other 20 screen states still use the original references. Fresh CI must confirm the exact comparisons and deliberate-mutation witness.
-- Owner authorized continuing P09 after successful P08 CI with the physical Safari/VoiceOver criterion still open. Record P08-A03 as BLOCKED with the protocol above until the owner records the real-device result. This authorization does not record a T16 pass.
+- Owner authorized continuing P09 after successful P08 CI while the physical Safari and VoiceOver check was pending. The owner later completed that check and reported the results above.
 
 | ID | Status | Evidence |
 | --- | --- | --- |
 | P08-A01 | PASS | Chromium axe reported zero violations across 28 states on the Linux artifact. |
 | P08-A02 | PASS | Twelve forced-colors keyboard/reflow cases with and without JS, Chromium and WebKit touch, plus local design, print and overflow diagnostics. Physical Safari and VoiceOver are tracked separately. |
-| P08-A03 | BLOCKED | Owner records real Mac and iPhone Safari with VoiceOver using the protocol above. Await the published candidate and the device observations. Owner authorized subsequent engineering work. |
+| P08-A03 | PASS | The owner confirmed Safari with VoiceOver on physical Mac and iPhone. See [T16 real-device results](#t16-real-device-results). |
 | P08-A04 | PASS | All 18 fixed-profile Lighthouse samples met the thresholds. Linux reports and summary are in the workflow artifact. |
 | P08-A05 | PASS | Home JS gzip 1307/1380 B EN/RU, HTML gzip 5823/6203 B, initial gzip 6001/6381 B. Article raw/gzip EN 36475/7890 B and RU 40998/8968 B. One published locale per article and no automatic third-party requests or UI hydration. |
 | P08-A06 | PASS | TBT/LCP/CLS are lab measurements. The public PageSpeed query returned 429 and field-data availability remains unverified. WCAG conformance is not inferred from automated results. |
@@ -401,7 +412,7 @@ Status: technical review complete, documentation release and owner acceptance tr
 | P05 | [#9 Design system](https://github.com/vladimir-kuzn/pheo.dev/pull/9) | Accepted. The later reproduced print palette regression was fixed and retested in P08. |
 | P06 | [#10 Discovery](https://github.com/vladimir-kuzn/pheo.dev/pull/10) | Accepted with canonical discovery, localized RSS, social preview and live 404. |
 | P07 | [#11 Tests](https://github.com/vladimir-kuzn/pheo.dev/pull/11) | Accepted and published, including TypeScript touch migration and permanent visual references. |
-| P08 | [#12 Accessibility and performance](https://github.com/vladimir-kuzn/pheo.dev/pull/12) | Automation and publication complete. Owner permitted subsequent work with physical Safari and VoiceOver still open. |
+| P08 | [#12 Accessibility and performance](https://github.com/vladimir-kuzn/pheo.dev/pull/12) | Automation and publication complete. The owner subsequently confirmed [T16 on physical Mac and iPhone](#t16-real-device-results). |
 | P09 | [#13 Production](https://github.com/vladimir-kuzn/pheo.dev/pull/13), [#14 Pages follow-up](https://github.com/vladimir-kuzn/pheo.dev/pull/14) | Exact SHA, verified artifact, published responses, live hosting and rollback evidence recorded in P09. |
 | P10 | [#15 Final acceptance](https://github.com/vladimir-kuzn/pheo.dev/pull/15) | Final technical release and owner decision tracked in that PR. |
 
@@ -435,8 +446,8 @@ P00 generated three HTML documents in one bilingual scheme. The current build em
 - [x] Original article text, dictionaries, license boundary, public project links and domain recorded.
 - [x] GitHub ruleset and Pages confirmed through API, owner-authorized Safari readback and the actual deploy workflow.
 - [x] Owner reported access from Russia without VPN. Individual network types were not reported.
-- [ ] Complete physical Mac and iPhone Safari with VoiceOver using the P08 manual protocol, or approve a final exception for this open item.
-- [ ] Provide the final owner acceptance decision after comparing the published revision with the report.
+- [x] Complete [T16 on physical Mac and iPhone with Safari and VoiceOver](#t16-real-device-results).
+- [x] Record the owner's final acceptance decision in [PR #15](https://github.com/vladimir-kuzn/pheo.dev/pull/15).
 
 ### Gate results and remaining acceptance
 
@@ -444,14 +455,14 @@ P00 generated three HTML documents in one bilingual scheme. The current build em
 - P00's archived desktop lab reported 100 in all four categories at the same named simulated desktop profile on the original home and article, with median LCP 209.67 ms and 254.24 ms. On the P09 product release all 18 samples across the six routes reported 100 in all four categories. EN/RU homes had LCP medians of 211.18 and 212.01 ms and EN/RU articles 214.91 and 214.69 ms. CLS and TBT were zero. These are separate CI observations, with runtime or runner variation possible. Field CrUX/INP remains unverified following HTTP 429.
 - Under the same local `gzip -n -9` calculation the aggregate artifact grew from 7 files and 102,656 raw / 24,985 logical gzip bytes to 18 files and 196,129 raw / 60,869 logical gzip bytes. Server delivery uses GitHub Pages. The size calculation is separate from response transfer bytes.
 - npm audit on the final product line reported 4 low and 4 moderate entries, with 0 high and 0 critical. The pinned Python audit found 0 entries across four packages. Existing repository advisories and the normal dependency-update process are retained. Workflow report artifacts have their declared retention periods and visual reference PNGs are durable in Git.
-- The public HTTP response headers are managed by Pages. The deployed meta policies cover the supported document directives. There is no validated DNSSEC delegation for the apex. Hosting, DNS and account settings remained under the owner's control. The owner approved continued engineering work with T16 open. Final acceptance or acceptance with that exception requires the owner's decision.
+- The public HTTP response headers are managed by Pages. The deployed meta policies cover the supported document directives. There is no validated DNSSEC delegation for the apex. Hosting, DNS and account settings remained under the owner's control. The owner accepted the release with T16 pending in PR #15. The later real-device checks closed that exception.
 
 | ID | Status | Evidence |
 | --- | --- | --- |
 | P10-A01 | PASS | Trace above links every phase and the additional P09 repair. Per-phase criteria, attempts and gaps are recorded in this ledger. |
 | P10-A02 | NOT RUN | The exact P10 checks, deployed SHA and HTTP evidence are attached to the final PR after the documentation-only publication. |
-| P10-A03 | PASS | Product browser, a11y, visual and performance matrices passed. Real Safari and VoiceOver are tracked separately as open. |
+| P10-A03 | PASS | Product browser, a11y, visual and performance matrices passed. The owner subsequently confirmed [T16 on both devices](#t16-real-device-results). |
 | P10-A04 | PASS | Git blob comparison and validated artifact show no unapproved textual, DNS or screen changes. Approved localization and contrast behavior are recorded. |
 | P10-A05 | PASS | Bilingual setup and update instructions, architecture, license boundaries, reporting and release/revert runbook are current. |
-| P10-A06 | PASS | Measured comparisons, limitations and the owner-authorized continuation are recorded. Final exception approval is tracked with the owner decision. |
-| P10-A07 | BLOCKED | The owner can accept the technically verified release after the manual protocol, or explicitly accept with the open test recorded as an exception. |
+| P10-A06 | PASS | Measured comparisons, limitations and the owner-authorized continuation are recorded. The T16 exception and its closure are documented. |
+| P10-A07 | PASS | The owner accepted the technically verified release in [PR #15](https://github.com/vladimir-kuzn/pheo.dev/pull/15). The subsequent real-device checks closed T16. |
