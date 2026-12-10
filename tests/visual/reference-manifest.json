@@ -196,12 +196,7 @@
         "width": 1440,
         "height": 4388,
         "changedPixels": 692,
-        "bounds": [
-          421,
-          2935,
-          592,
-          2947
-        ]
+        "bounds": [421, 2935, 592, 2947]
       },
       {
         "name": "article-desktop-ru-dark.png",
@@ -210,12 +205,7 @@
         "width": 1440,
         "height": 4847,
         "changedPixels": 863,
-        "bounds": [
-          421,
-          3285,
-          608,
-          3298
-        ]
+        "bounds": [421, 3285, 608, 3298]
       },
       {
         "name": "article-mobile-en-dark.png",
@@ -224,12 +214,7 @@
         "width": 390,
         "height": 5457,
         "changedPixels": 508,
-        "bounds": [
-          72,
-          3649,
-          241,
-          3661
-        ]
+        "bounds": [72, 3649, 241, 3661]
       },
       {
         "name": "article-mobile-ru-dark.png",
@@ -238,12 +223,7 @@
         "width": 390,
         "height": 6353,
         "changedPixels": 616,
-        "bounds": [
-          72,
-          4193,
-          257,
-          4206
-        ]
+        "bounds": [72, 4193, 257, 4206]
       }
     ]
   },
