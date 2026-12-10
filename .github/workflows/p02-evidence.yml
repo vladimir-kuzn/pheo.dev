@@ -49,7 +49,7 @@ jobs:
           expect_failure typecheck '2322' npm run check
           rm src/p02-negative.ts
           printf 'a {\n  color: #ggg;\n}\n' > src/styles/p02-negative.css
-          expect_failure stylelint color-no-invalid-hex npm run lint:css
+          expect_failure stylelint declaration-property-value-no-unknown npm run lint:css
           rm src/styles/p02-negative.css
           printf '## Missing top-level heading\n' > docs/p02-negative.md
           expect_failure markdown MD041 npm run lint:markdown
