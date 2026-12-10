@@ -4,10 +4,12 @@ GitHub Pages publishes the `dist/` archive from the current protected `main` wor
 
 The workflow serializes runs for `main`. It checks the current SHA before downloading and again immediately before calling Pages. Either check can skip a stale run, including a rerun of an older SHA. GitHub's concurrency queue can replace pending runs, and a newer push can arrive between the second check and the API call. The following `production` job verifies the actual published SHA and bytes. A green deployment API call alone is insufficient for acceptance.
 
+Each deployment attempt uses its own Pages archive name, such as `github-pages-2`. Before the final SHA check, the deploy job asks GitHub to confirm that exactly one active archive with that name and the uploaded ID is visible. The wait stops after six polls five seconds apart. The `deploy` job has read-only access to the Actions artifact inventory for that check. A re-run of the current revision can reuse the validated static-site ZIP while packaging a uniquely named Pages archive.
+
 ## Check a release
 
 1. Open the push or manual CI/CD run for `main` and verify the `validate`, `browser`, `audit`, `deploy` and `production` outcomes. A skipped deploy does not publish anything.
-2. In `production`, verify `version.json`, the homepages, archives, article pages, previews, favicon, robots, RSS feeds, sitemap and the custom 404. The job compares GET status, MIME and SHA-256 of the live responses to the tested artifact. It checks HTTP to HTTPS and `www` to apex redirects. It retries cache propagation six times with a 10-second delay.
+2. In `production`, verify `version.json`, the homepages, archives, article pages, previews, favicon, robots, RSS feeds, sitemap and the custom 404. The job compares GET status, MIME and SHA-256 of the live responses to the tested artifact. It checks HTTP to HTTPS and `www` to apex redirects. It makes up to six attempts, with ten seconds between them.
 3. Independently confirm the expected SHA with `curl -fsS -H 'Cache-Control: no-cache' 'https://pheo.dev/version.json'`. To reproduce the complete smoke check, download `static-site` from the same run into `dist/` and run the command below. Use the full `main` commit SHA shown in the deployment run.
 
 ```sh

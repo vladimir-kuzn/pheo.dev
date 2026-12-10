@@ -116,8 +116,11 @@ jobs:
       published: ${{ steps.deployment.outcome == 'success' }}
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -150,9 +153,29 @@ jobs:
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: steps.revision.outputs.deploy == 'true'
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        id: pages_archive
         if: steps.revision.outputs.deploy == 'true'
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: dist/
+      - name: Wait for the uploaded Pages archive
+        id: pages_ready
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.pages_archive.outputs.artifact_id }}
+        run: |
+          test -n "$ARTIFACT_ID"
+          for attempt in 1 2 3 4 5 6; do
+            sleep 5
+            if gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f name="$PAGES_ARTIFACT" |
+              jq -e --arg id "$ARTIFACT_ID" '.artifacts | length == 1 and (.[0].id | tostring) == $id and (.[0].expired | not)' >/dev/null; then
+              exit 0
+            fi
+            echo "::notice::Pages archive is still unavailable after poll $attempt"
+          done
+          echo "::error::Expected Pages archive $PAGES_ARTIFACT ($ARTIFACT_ID) is unavailable"
+          exit 1
       - name: Recheck current main before deployment
         id: latest
         if: steps.revision.outputs.deploy == 'true'
@@ -170,6 +193,8 @@ jobs:
         id: deployment
         if: steps.latest.outputs.deploy == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
   production:
     needs: deploy
     if: needs.deploy.outputs.published == 'true'

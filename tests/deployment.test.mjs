@@ -18,8 +18,18 @@ test('deployment credentials and jobs are restricted to verified main runs', () 
     deploy.if,
     "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
   );
-  assert.deepEqual(deploy.permissions, { contents: 'read', pages: 'write', 'id-token': 'write' });
+  assert.deepEqual(deploy.permissions, {
+    contents: 'read',
+    actions: 'read',
+    pages: 'write',
+    'id-token': 'write',
+  });
   assert.equal(deploy.environment.name, 'github-pages');
+  assert.equal(deploy.env.PAGES_ARTIFACT, 'github-pages-${{ github.run_attempt }}');
+  const archive = deploy.steps.find((step) => step.id === 'pages_archive');
+  const publication = deploy.steps.find((step) => step.id === 'deployment');
+  assert.equal(archive.with.name, '${{ env.PAGES_ARTIFACT }}');
+  assert.equal(publication.with.artifact_name, '${{ env.PAGES_ARTIFACT }}');
   assert.equal(
     deploy.steps.find((step) => step.id === 'deployment').if,
     "steps.latest.outputs.deploy == 'true'",
@@ -32,6 +42,42 @@ test('deployment credentials and jobs are restricted to verified main runs', () 
   assert.equal(production.needs, 'deploy');
   assert.equal(production.if, "needs.deploy.outputs.published == 'true'");
   assert.equal(production.permissions, undefined);
+});
+
+test('Pages publication waits for the exact archive uploaded by this attempt', () => {
+  const valid = { id: 123, expired: false };
+  const wait = deploy.steps.find((step) => step.id === 'pages_ready').run;
+  const stub = `sleep() { return 0; }
+gh() {
+  if [ "$MODE" = delayed ] && [ "$attempt" -eq 1 ]; then
+    echo '{"artifacts":[]}'
+  else
+    printf '%s\\n' "$PAYLOAD"
+  fi
+}
+`;
+  for (const [mode, artifacts, expected] of [
+    ['delayed', [valid], 0],
+    ['wrong', [{ ...valid, id: 456 }], 1],
+    ['duplicate', [valid, valid], 1],
+    ['expired', [{ ...valid, expired: true }], 1],
+    ['missing', [], 1],
+  ]) {
+    const result = spawnSync('bash', ['-eo', 'pipefail', '-c', stub + wait], {
+      env: {
+        PATH: process.env.PATH,
+        MODE: mode,
+        PAYLOAD: JSON.stringify({ artifacts }),
+        ARTIFACT_ID: '123',
+        PAGES_ARTIFACT: 'github-pages-2',
+        GITHUB_REPOSITORY: 'owner/repo',
+        GITHUB_RUN_ID: '1',
+      },
+      encoding: 'utf8',
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, expected, mode + '\n' + result.stdout + result.stderr);
+  }
 });
 
 test('the deployed source must match main at both revision checks', () => {
