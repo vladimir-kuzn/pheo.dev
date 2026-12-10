@@ -30,7 +30,8 @@ for (const device of ['desktop', 'mobile'] as const) {
     for (const colorScheme of ['light', 'dark'] as const) {
       test.describe(device + ' ' + locale + ' ' + colorScheme, () => {
         test.use({
-          viewport: device === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 },
+          viewport:
+            device === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 },
           locale: locale === 'ru' ? 'ru-RU' : 'en-US',
           colorScheme,
           isMobile: device === 'mobile',
@@ -60,7 +61,7 @@ for (const device of ['desktop', 'mobile'] as const) {
               await info.attach('actual', { body: actual, contentType: 'image/png' });
               await info.attach('expected', { body: expected, contentType: 'image/png' });
               const difference = await page.evaluate(
-                async ([actualUrl, expectedUrl]) => {
+                async ({ actualUrl, expectedUrl }) => {
                   async function decode(url: string) {
                     const image = new Image();
                     image.src = url;
@@ -93,7 +94,10 @@ for (const device of ['desktop', 'mobile'] as const) {
                   }
                   return changedPixels;
                 },
-                [actual, expected].map((data) => 'data:image/png;base64,' + data.toString('base64')),
+                {
+                  actualUrl: 'data:image/png;base64,' + actual.toString('base64'),
+                  expectedUrl: 'data:image/png;base64,' + expected.toString('base64'),
+                },
               );
               expect(difference, 'Exact RGBA comparison (-1 means different dimensions)').toBe(0);
             }
