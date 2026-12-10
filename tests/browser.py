@@ -19,7 +19,7 @@ LEGACY_EN = ['en-core-components', 'en-1-jobs', 'en-2-queues', 'en-3-workers', '
 
 
 def route(base, lang, path=''):
-    return base + ('ru/' if lang == 'ru' else '') + path
+    return base + lang + '/' + path
 
 
 def check_theme(page, lang, theme, override=None):
@@ -126,7 +126,7 @@ def main():
                                 window.dispatchEvent(new Event('languagechange'));
                             }""", other)
                             check_home(page, base, lang, 'dark')
-                            assert page.evaluate("localStorage.getItem('pheo.language')") == other
+                            assert page.evaluate("localStorage.getItem('pheo.language')") == lang
                             switch(page, other)
                             check_home(page, base, other, 'dark')
                             page.go_back()
@@ -140,7 +140,7 @@ def main():
                             page.locator('.section-heading a').click()
                             expect(page).to_have_url(route(base, lang, 'notes/'))
                             expect(page.locator('.note-row').first).to_be_visible()
-                            page.locator(f'a.note-row[href="{"/ru/" if lang == "ru" else "/"}notes/laravel-queues/"]').click()
+                            page.locator(f'a.note-row[href="/{lang}/notes/laravel-queues/"]').click()
                             expect(page).to_have_url(route(base, lang, 'notes/laravel-queues/'))
                             expect(page.locator('.note-title span')).to_have_text(re.compile(r'Laravel'))
                             expect(page.locator('.note-variant pre')).to_have_count(4)
@@ -160,26 +160,69 @@ def main():
                             page.locator('.note-toc a').first.click()
                             expect(page).to_have_url(re.compile(r'/notes/laravel-queues/#.+'))
                             page.locator('.back-link').click()
-                            expect(page).to_have_url(base + 'notes/')
+                            expect(page).to_have_url(route(base, 'en', 'notes/'))
                             page.locator('.brand').click()
-                            expect(page).to_have_url(base)
+                            expect(page).to_have_url(route(base, 'en'))
                             assert not errors, errors
                             page.close()
+                    # Root negotiates; explicitly localized documents never do.
+                    for languages, saved, expected in [
+                        (['ru-RU'], None, 'ru'),
+                        (['en-US'], None, 'en'),
+                        (['fr-FR', 'ru-RU'], None, 'ru'),
+                        (['de-DE'], None, 'en'),
+                        (['ru-RU'], 'en', 'en'),
+                        (['en-US'], 'ru', 'ru'),
+                        (['ru-RU'], 'corrupt', 'ru'),
+                    ]:
+                        root = browser.new_page(color_scheme='light')
+                        root.add_init_script(f"""Object.defineProperty(navigator, 'languages', {{get: () => {languages!r}}});""")
+                        if saved is not None:
+                            root.goto(route(base, 'en'))
+                            root.evaluate("(value) => localStorage.setItem('pheo.language', value)", saved)
+                        root.goto(base + '?from=test#about')
+                        expect(root).to_have_url(route(base, expected) + '?from=test#about')
+                        expect(root.locator('html')).to_have_attribute('lang', expected)
+                        other = 'en' if expected == 'ru' else 'ru'
+                        root.goto(route(base, other))
+                        expect(root).to_have_url(route(base, other))
+                        switch(root, other)
+                        expect(root).to_have_url(route(base, other))
+                        expect(root.locator('html')).to_have_attribute('lang', other)
+                        assert root.evaluate("localStorage.getItem('pheo.language')") == other
+                        root.goto(base)
+                        expect(root).to_have_url(route(base, other))
+                        root.close()
+                    blocked = browser.new_page(locale='ru-RU')
+                    blocked.add_init_script("Object.defineProperty(window, 'localStorage', {get() {throw new Error('blocked');}})")
+                    blocked.goto(base)
+                    expect(blocked).to_have_url(route(base, 'ru'))
+                    switch(blocked, 'en')
+                    expect(blocked).to_have_url(route(base, 'en'))
+                    blocked.close()
                     fallback = browser.new_page(locale='fr-FR', color_scheme='dark')
                     fallback.goto(base)
                     check_home(fallback, base, 'en', 'dark')
                     for anchor in LEGACY_EN:
                         fallback.goto(base + 'notes/laravel-queues/#' + quote(anchor))
-                        assert unquote(fallback.url).endswith('/notes/laravel-queues/#' + anchor)
+                        expect(fallback).to_have_url(route(base, 'en', 'notes/laravel-queues/#' + quote(anchor)))
                         expect(fallback.locator('[id="' + anchor + '"]')).to_be_visible()
                     for anchor in LEGACY_RU:
                         fallback.goto(base + 'notes/laravel-queues/#' + quote(anchor))
                         expect(fallback).to_have_url(route(base, 'ru', 'notes/laravel-queues/#' + quote(anchor)))
                         expect(fallback.locator('[id="' + anchor + '"]')).to_be_visible()
                     fallback.goto(base + 'notes/laravel-queues/#ru-not-a-known-fragment')
-                    expect(fallback).to_have_url(base + 'notes/laravel-queues/#ru-not-a-known-fragment')
+                    expect(fallback).to_have_url(route(base, 'en', 'notes/laravel-queues/#ru-not-a-known-fragment'))
+                    fallback.goto(base + 'notes/?from=old')
+                    expect(fallback).to_have_url(route(base, 'en', 'notes/?from=old'))
                     fallback.close()
                     no_js = browser.new_page(java_script_enabled=False, color_scheme='dark')
+                    no_js.goto(base)
+                    expect(no_js).to_have_url(route(base, 'en'))
+                    no_js.goto(base + 'notes/')
+                    expect(no_js).to_have_url(route(base, 'en', 'notes/'))
+                    no_js.goto(base + 'notes/laravel-queues/')
+                    expect(no_js).to_have_url(route(base, 'en', 'notes/laravel-queues/'))
                     for lang in ('en', 'ru'):
                         for path in ('', 'notes/', 'notes/laravel-queues/'):
                             assert no_js.goto(route(base, lang, path)).ok
