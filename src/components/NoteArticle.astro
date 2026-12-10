@@ -21,7 +21,8 @@ const russian = note.versions.ru;
 const legacyTarget = locale === 'en' && russian ? noteUrl('ru', note.slug) : '';
 // All historical Russian fragments in the P00 inventory are heading IDs.
 // Keep the actual prefixed IDs, not guessed transformations of the hash.
-const legacyIds = legacyTarget && russian ? (await render(russian)).headings.map((h) => h.slug) : [];
+const legacyIds =
+  legacyTarget && russian ? (await render(russian)).headings.map((h) => h.slug) : [];
 ---
 
 <BaseLayout
@@ -32,8 +33,12 @@ const legacyIds = legacyTarget && russian ? (await render(russian)).headings.map
   legacyIds={legacyIds}
 >
   <article class="note-article">
-    <a class="back-link" href={notesUrl(locale)}>← {t.backToNotes}</a>
-    <h1 class="note-title"><span lang={locale}>{entry.data.title}</span></h1>
+    <a class="back-link" href={notesUrl(locale)}>
+      ← {t.backToNotes}
+    </a>
+    <h1 class="note-title">
+      <span lang={locale}>{entry.data.title}</span>
+    </h1>
     <div class="note-meta">
       <time datetime={note.publishedAt.toISOString().slice(0, 10)}>
         {formatDate(note.publishedAt, locale)}
@@ -52,7 +57,11 @@ const legacyIds = legacyTarget && russian ? (await render(russian)).headings.map
         </span>
       )}
       <p>{entry.data.tags.join(' · ')}</p>
-      {entry.data.translated && <p class="translation-notice" lang={locale}>{t.translation}</p>}
+      {entry.data.translated && (
+        <p class="translation-notice" lang={locale}>
+          {t.translation}
+        </p>
+      )}
     </div>
     <div class="note-variant" lang={locale}>
       {headings.length >= 4 && (
@@ -69,7 +78,9 @@ const legacyIds = legacyTarget && russian ? (await render(russian)).headings.map
           </ul>
         </nav>
       )}
-      <div class="prose"><Content /></div>
+      <div class="prose">
+        <Content />
+      </div>
     </div>
   </article>
 </BaseLayout>

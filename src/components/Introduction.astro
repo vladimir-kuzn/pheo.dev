@@ -8,22 +8,12 @@ const { t } = Astro.props;
 ---
 
 <section class="intro" id="about">
-  <h1>
-    {t.name}.
-  </h1>
-  <p class="role">
-    {t.role}
-  </p>
-  <p class="bio">
-    {t.bio}
-  </p>
+  <h1>{t.name}.</h1>
+  <p class="role">{t.role}</p>
+  <p class="bio">{t.bio}</p>
   <div class="links">
     <a href={site.github}>GitHub ↗</a>
-    <a href={'mailto:' + site.email}>
-      {t.email} ↗
-    </a>
-    <a href="#engineering">
-      {t.engineering} ↓
-    </a>
+    <a href={'mailto:' + site.email}>{t.email} ↗</a>
+    <a href="#engineering">{t.engineering} ↓</a>
   </div>
 </section>

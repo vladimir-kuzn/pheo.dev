@@ -64,10 +64,6 @@ nav {
   color: var(--muted);
 }
 
-nav a:hover {
-  text-decoration: underline;
-}
-
 .preferences {
   display: flex;
   gap: 12px;
@@ -104,6 +100,10 @@ nav a:hover {
   min-height: 24px;
   text-underline-offset: 0.24em;
   text-decoration-thickness: 1px;
+}
+
+nav a:hover {
+  text-decoration: underline;
 }
 
 .languages a[aria-current='page'] {

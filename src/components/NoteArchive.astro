@@ -21,6 +21,8 @@ const notes = await getNotes();
     <h1>{t.notes}</h1>
     <p class="archive-description">{t.archiveDescription}</p>
     <NoteList notes={notes} locale={locale} />
-    <a class="feed-link" href="/rss.xml">RSS ↗</a>
+    <a class="feed-link" href="/rss.xml">
+      RSS ↗
+    </a>
   </div>
 </BaseLayout>

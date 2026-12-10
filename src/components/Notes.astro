@@ -13,12 +13,8 @@ const notes = await getNotes();
 
 <section class="notes" id="notes">
   <div class="section-heading">
-    <h2 class="eyebrow">
-      {t.notes}
-    </h2>
-    <a href={notesUrl(locale)}>
-      {t.allNotes} →
-    </a>
+    <h2 class="eyebrow">{t.notes}</h2>
+    <a href={notesUrl(locale)}>{t.allNotes} →</a>
   </div>
   <NoteList notes={notes.slice(0, 5)} locale={locale} />
 </section>

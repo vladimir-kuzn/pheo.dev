@@ -18,15 +18,9 @@ const home = homeUrl(locale);
     {site.name}
   </a>
   <nav aria-label={t.nav}>
-    <a href={isHome ? '#about' : home + '#about'}>
-      {t.about}
-    </a>
-    <a href={isHome ? '#work' : home + '#work'}>
-      {t.work}
-    </a>
-    <a href={isHome ? '#notes' : notesUrl(locale)}>
-      {t.notes}
-    </a>
+    <a href={isHome ? '#about' : home + '#about'}>{t.about}</a>
+    <a href={isHome ? '#work' : home + '#work'}>{t.work}</a>
+    <a href={isHome ? '#notes' : notesUrl(locale)}>{t.notes}</a>
     <Preferences locale={locale} links={links} />
   </nav>
 </header>
