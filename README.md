@@ -6,7 +6,7 @@ Minimal bilingual personal developer website built with Astro, TypeScript and na
 
 ## Development
 
-The reproducible toolchain is Node.js 24.22.3 (`.nvmrc`), npm 12.2.3 and Python 3.12.16 for tests. Use those versions locally and in CI. If needed, install the pinned npm with `npm install --global --ignore-scripts npm@12.2.3`.
+The reproducible toolchain is Node.js 26.15.0 (`.nvmrc`), npm 12.2.3 and Python 3.12.16 for tests. Use those versions locally and in CI. If needed, install the pinned npm with `npm install --global --ignore-scripts npm@12.2.3`.
 
 ```sh
 npm ci
