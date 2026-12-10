@@ -21,9 +21,28 @@ def check(page, lang, theme):
     expect(page.locator('.skill')).to_have_count(4)
     expect(page.locator('body')).to_have_css('background-color', COLORS[theme])
     expect(page.locator('#language-preference')).to_have_attribute('aria-label', 'Язык' if lang == 'ru' else 'Language')
-    expect(page.locator('#theme-preference')).to_have_attribute('aria-label', 'Тема' if lang == 'ru' else 'Theme')
+    theme_button = page.locator('#theme-preference')
+    expect(theme_button).to_have_attribute('aria-label', re.compile(r'^Тема:' if lang == 'ru' else r'^Theme:'))
+    expect(theme_button).to_have_attribute('title', re.compile(r'^Тема:' if lang == 'ru' else r'^Theme:'))
+    expect(page.locator('#language-preference button[aria-pressed="true"]')).to_have_count(1)
+    expect(page.locator('.preferences select')).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("location.pathname === '/'"), page.url
+
+
+def check_modes(page, language, theme):
+    group = page.locator('#language-preference')
+    expect(group.locator('button')).to_have_count(3)
+    for mode in ('auto', 'ru', 'en'):
+        expect(group.locator(f'[data-language="{mode}"]')).to_have_attribute('aria-pressed', str(mode == language).lower())
+    button = page.locator('#theme-preference')
+    expect(button).to_have_attribute('data-mode', theme)
+    for mode in ('auto', 'light', 'dark'):
+        icon = button.locator(f'[data-theme-icon="{mode}"]')
+        if mode == theme:
+            expect(icon).to_be_visible()
+        else:
+            expect(icon).to_be_hidden()
 
 
 def main():
@@ -49,31 +68,32 @@ def main():
                             check(page, lang, 'light')
                             language = page.locator('#language-preference')
                             theme = page.locator('#theme-preference')
-                            expect(language).to_have_value('auto')
-                            expect(theme).to_have_value('auto')
+                            check_modes(page, 'auto', 'auto')
                             page.screenshot(path=ARTIFACTS / f'{device}-{lang}-light.png', full_page=True)
                             page.emulate_media(color_scheme='dark')
                             check(page, lang, 'dark')
                             page.screenshot(path=ARTIFACTS / f'{device}-{lang}-dark.png', full_page=True)
                             other = 'ru' if lang == 'en' else 'en'
-                            language.select_option(other)
-                            theme.select_option('light')
+                            language.locator(f'[data-language="{other}"]').click()
+                            theme.click()
                             check(page, other, 'light')
                             page.reload()
                             check(page, other, 'light')
-                            expect(language).to_have_value(other)
-                            expect(theme).to_have_value('light')
-                            theme.select_option('dark')
+                            check_modes(page, other, 'light')
+                            theme.focus()
+                            theme.press('Enter')
                             page.emulate_media(color_scheme='light')
                             check(page, other, 'dark')
                             page.reload()
                             check(page, other, 'dark')
-                            expect(theme).to_have_value('dark')
-                            language.select_option('auto')
-                            theme.select_option('auto')
+                            check_modes(page, other, 'dark')
+                            language.locator('[data-language="auto"]').press('Space')
+                            theme.click()
                             check(page, lang, 'light')
+                            check_modes(page, 'auto', 'auto')
                             page.reload()
                             check(page, lang, 'light')
+                            check_modes(page, 'auto', 'auto')
                             page.emulate_media(color_scheme='dark')
                             check(page, lang, 'dark')
                             page.locator('nav a[href="#work"]').click()

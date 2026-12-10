@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:4321/. The page follows the browser's preferred supported language (English or Russian; English fallback) and OS color scheme. The header controls allow manual selection or Auto; preferences are stored locally, not sent to a server. With JavaScript disabled the English page remains usable and follows the OS theme.
+Open http://localhost:4321/. The page follows the browser's preferred supported language (English or Russian; English fallback) and OS color scheme. The header uses text buttons (Auto / RU / EN) for language and a single icon button cycling Auto → Light → Dark → Auto for theme; preferences are stored locally, not sent to a server. With JavaScript disabled the English page remains usable and follows the OS theme.
 
 ## Build and validation
 

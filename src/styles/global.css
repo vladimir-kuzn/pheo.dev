@@ -10,15 +10,26 @@ header { display: flex; justify-content: space-between; align-items: center; gap
 nav { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; font-size: 13px; color: var(--muted); }
 nav a { text-decoration: none; }
 nav a:hover { text-decoration: underline; }
-.preferences { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.preference { display: flex; gap: 5px; align-items: center; font-size: 12px; white-space: nowrap; }
+.preferences { display: flex; gap: 12px; align-items: center; }
 .preferences[hidden] { display: none; }
-.preferences select {
-  font: inherit; font-size: 12px; color: var(--ink); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px;
-  max-width: 100%; cursor: pointer;
+.languages { display: flex; gap: 4px; align-items: center; white-space: nowrap; font-size: 12px; }
+.preferences button {
+  appearance: none; font: inherit; color: inherit; background: none;
+  border: 0; padding: 0; cursor: pointer;
 }
-.preferences select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.languages button { min-height: 24px; text-underline-offset: .24em; text-decoration-thickness: 1px; }
+.languages button[aria-pressed="true"] { color: var(--ink); font-weight: 650; text-decoration: underline; }
+.preferences button:hover { color: var(--accent); }
+.preferences button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.preferences .theme-toggle { display: grid; place-items: center; width: 28px; height: 28px; color: var(--ink); }
+.theme-toggle svg { display: none; }
+.theme-toggle[data-mode="auto"] [data-theme-icon="auto"],
+.theme-toggle[data-mode="light"] [data-theme-icon="light"],
+.theme-toggle[data-mode="dark"] [data-theme-icon="dark"] { display: block; }
+@media (pointer: coarse) {
+  .languages button { min-width: 24px; min-height: 32px; }
+  .preferences .theme-toggle { width: 32px; height: 32px; }
+}
 .intro { padding: 62px 0 38px; }
 h1 { font-size: clamp(36px, 6.8vw, 58px); line-height: 1.12; letter-spacing: -.055em; font-weight: 650; margin: 0 0 9px; }
 .role { font-size: 18px; color: var(--muted); margin: 0 0 27px; }

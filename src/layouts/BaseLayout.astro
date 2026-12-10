@@ -49,8 +49,11 @@ const t = translate('en');
         const dark = theme === 'dark' || (theme === 'auto' && systemTheme.matches);
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181917' : '#f7f6f2');
       }
+      function currentLocale() {
+        return language === 'auto' ? systemLanguage() : language;
+      }
       function applyLanguage() {
-        const locale = language === 'auto' ? systemLanguage() : language;
+        const locale = currentLocale();
         const t = messages[locale];
         root.lang = locale;
         document.title = t.name + ' — ' + t.role;
@@ -63,30 +66,48 @@ const t = translate('en');
           const key = el.getAttribute('data-i18n-aria');
           if (Object.hasOwn(t, key)) el.setAttribute('aria-label', t[key]);
         }
+        for (const el of document.querySelectorAll('[data-i18n-title]')) {
+          const key = el.getAttribute('data-i18n-title');
+          if (Object.hasOwn(t, key)) el.setAttribute('title', t[key]);
+        }
       }
       applyTheme();
       document.addEventListener('DOMContentLoaded', () => {
-        const langSelect = document.getElementById('language-preference');
-        const themeSelect = document.getElementById('theme-preference');
+        const languageButtons = document.querySelectorAll('#language-preference button[data-language]');
+        const themeButton = document.getElementById('theme-preference');
+        const nextTheme = { auto: 'light', light: 'dark', dark: 'auto' };
+        const themeMessage = { auto: 'themeAuto', light: 'themeLight', dark: 'themeDark' };
         function syncControls() {
-          langSelect.value = language;
-          themeSelect.value = theme;
+          for (const button of languageButtons) {
+            button.setAttribute('aria-pressed', String(button.dataset.language === language));
+          }
+          themeButton.dataset.mode = theme;
+          const label = messages[currentLocale()][themeMessage[theme]];
+          themeButton.setAttribute('aria-label', label);
+          themeButton.setAttribute('title', label);
         }
         applyLanguage();
         syncControls();
         document.querySelector('.preferences').hidden = false;
-        langSelect.addEventListener('change', () => {
-          language = langSelect.value;
-          save(languageKey, language);
-          applyLanguage();
-        });
-        themeSelect.addEventListener('change', () => {
-          theme = themeSelect.value;
+        for (const button of languageButtons) {
+          button.addEventListener('click', () => {
+            language = button.dataset.language;
+            save(languageKey, language);
+            applyLanguage();
+            syncControls();
+          });
+        }
+        themeButton.addEventListener('click', () => {
+          theme = nextTheme[theme];
           save(themeKey, theme);
           applyTheme();
+          syncControls();
         });
         window.addEventListener('languagechange', () => {
-          if (language === 'auto') applyLanguage();
+          if (language === 'auto') {
+            applyLanguage();
+            syncControls();
+          }
         });
         systemTheme.addEventListener('change', () => {
           if (theme === 'auto') applyTheme();
