@@ -1,0 +1,15 @@
+---
+import NoteArticle from '../../../components/NoteArticle.astro';
+import { getNotes, type Note } from '../../../data/notes';
+export async function getStaticPaths() {
+  return (await getNotes())
+    .filter((note) => note.versions.en)
+    .map((note) => ({ params: { slug: note.slug }, props: { note } }));
+}
+interface Props {
+  note: Note;
+}
+const { note } = Astro.props;
+---
+
+<NoteArticle locale="en" note={note} />

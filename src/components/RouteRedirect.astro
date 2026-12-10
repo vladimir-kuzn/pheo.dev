@@ -1,0 +1,72 @@
+---
+import { homeUrl } from '../i18n/routes';
+interface Props {
+  target: string;
+  russianTarget?: string;
+  russianFragments?: string[];
+  negotiate?: boolean;
+}
+const { target, russianTarget = '', russianFragments = [], negotiate = false } = Astro.props;
+const englishHome = homeUrl('en');
+const russianHome = homeUrl('ru');
+const fallback = new URL(target, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,follow" />
+    <title>pheo.dev — Continue</title>
+    <link rel="canonical" href={fallback} />
+    <noscript><meta http-equiv="refresh" content={'0;url=' + target} /></noscript>
+    <script define:vars={{ target, russianTarget, russianFragments, negotiate, englishHome, russianHome }}>
+      let destination = target;
+      if (negotiate) {
+        let preference;
+        try {
+          preference = localStorage.getItem('pheo.language');
+        } catch {
+          // Blocked storage must not prevent browser-language negotiation.
+        }
+        if (preference === 'en' || preference === 'ru') {
+          destination = preference === 'ru' ? russianHome : englishHome;
+        } else {
+          const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+          for (const tag of languages) {
+            const code = tag.toLowerCase().split('-')[0];
+            if (code === 'en' || code === 'ru') {
+              destination = code === 'ru' ? russianHome : englishHome;
+              break;
+            }
+          }
+        }
+      } else if (russianTarget && location.hash) {
+        try {
+          if (russianFragments.includes(decodeURIComponent(location.hash.slice(1)))) {
+            destination = russianTarget;
+          }
+        } catch {
+          // Invalid fragment encoding does not prevent the default redirect.
+        }
+      }
+      // Destination is exclusively a build-generated same-origin path.
+      location.replace(destination + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <h1>Continue to pheo.dev</h1>
+    <p><a href={target}>Continue</a></p>
+    {negotiate && (
+      <p>
+        <a href={englishHome} lang="en" hreflang="en">English</a>
+        {' / '}
+        <a href={russianHome} lang="ru" hreflang="ru">Русский</a>
+      </p>
+    )}
+    {russianTarget && (
+      <p><a href={russianTarget} lang="ru" hreflang="ru">Русский</a></p>
+    )}
+  </body>
+</html>

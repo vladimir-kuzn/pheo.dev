@@ -1,5 +1,6 @@
 ---
-import NoteArchive from '../../components/NoteArchive.astro';
+import RouteRedirect from '../../components/RouteRedirect.astro';
+import { notesUrl } from '../../i18n/routes';
 ---
 
-<NoteArchive locale="en" />
+<RouteRedirect target={notesUrl('en')} />

@@ -1,6 +1,6 @@
 ---
 import { translate, type Locale } from '../i18n';
-import type { LanguageLinks } from '../i18n/routes';
+import { feedUrl, type LanguageLinks } from '../i18n/routes';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/tokens.css';
@@ -15,10 +15,8 @@ interface Props {
   links: LanguageLinks;
   isHome?: boolean;
   meta?: Meta;
-  legacyTarget?: string;
-  legacyIds?: string[];
 }
-const { locale, links, isHome = false, legacyTarget = '', legacyIds = [] } = Astro.props;
+const { locale, links, isHome = false } = Astro.props;
 const t = translate(locale);
 const meta = Astro.props.meta ?? { title: t.name + ' — ' + t.role, description: t.bio };
 const themeLabels = {
@@ -39,8 +37,9 @@ const themeLabels = {
     <meta name="theme-color" content="#fafafa" />
     <title>{meta.title}</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title="pheo.dev — Notes" href="/rss.xml" />
-    <script define:vars={{ t: themeLabels, legacyTarget, legacyIds }}>
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />
+    <link rel="alternate" type="application/rss+xml" title={t.notes} href={feedUrl(locale)} />
+    <script define:vars={{ t: themeLabels }}>
       // Run before the first paint so a saved theme takes precedence over the OS.
       const root = document.documentElement;
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -76,25 +75,18 @@ const themeLabels = {
           .querySelector('meta[name="theme-color"]')
           ?.setAttribute('content', dark ? '#141414' : '#fafafa');
       }
-      function migrateLegacyFragment() {
-        if (!legacyTarget || !location.hash) return;
-        let id;
-        try {
-          id = decodeURIComponent(location.hash.slice(1));
-        } catch {
-          return;
-        }
-        if (legacyIds.includes(id)) {
-          location.replace(legacyTarget + '#' + encodeURIComponent(id));
-        }
-      }
-      migrateLegacyFragment();
-      window.addEventListener('hashchange', migrateLegacyFragment);
       applyTheme();
       document.addEventListener(
         'DOMContentLoaded',
         () => {
           const themeButton = document.getElementById('theme-preference');
+          // Explicit navigation wins over preferences. Only a deliberate language-link
+          // activation writes the preference for the next visit to the root URL.
+          document.querySelector('#language-preference')?.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a[hreflang]') : null;
+            const language = link?.getAttribute('hreflang');
+            if (language === 'en' || language === 'ru') save('pheo.language', language);
+          });
           function syncControls() {
             if (!(themeButton instanceof HTMLButtonElement)) return;
             const resolved = currentTheme();

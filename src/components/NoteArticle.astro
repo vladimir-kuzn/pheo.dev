@@ -17,20 +17,12 @@ const links: LanguageLinks = {};
 for (const language of locales) {
   if (note.versions[language]) links[language] = noteUrl(language, note.slug);
 }
-const russian = note.versions.ru;
-const legacyTarget = locale === 'en' && russian ? noteUrl('ru', note.slug) : '';
-// All historical Russian fragments in the P00 inventory are heading IDs.
-// Keep the actual prefixed IDs, not guessed transformations of the hash.
-const legacyIds =
-  legacyTarget && russian ? (await render(russian)).headings.map((h) => h.slug) : [];
 ---
 
 <BaseLayout
   locale={locale}
   links={links}
   meta={{ title: entry.data.title + ' — pheo.dev', description: entry.data.description }}
-  legacyTarget={legacyTarget}
-  legacyIds={legacyIds}
 >
   <article class="note-article">
     <a class="back-link" href={notesUrl(locale)}>

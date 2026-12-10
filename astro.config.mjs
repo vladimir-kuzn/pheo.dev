@@ -45,7 +45,7 @@ export default defineConfig({
   site: 'https://pheo.dev',
   output: 'static',
   trailingSlash: 'always',
-  i18n: { defaultLocale: 'en', locales: ['en', 'ru'], routing: { prefixDefaultLocale: false } },
+  // Explicit static locale routes allow custom root negotiation and legacy documents.
   markdown: {
     processor: satteri({ hastPlugins: [noteAnchors] }),
     shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false },

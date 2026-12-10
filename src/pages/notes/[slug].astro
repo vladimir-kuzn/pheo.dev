@@ -1,15 +1,19 @@
 ---
-import NoteArticle from '../../components/NoteArticle.astro';
+import { render } from 'astro:content';
+import RouteRedirect from '../../components/RouteRedirect.astro';
 import { getNotes, type Note } from '../../data/notes';
+import { noteUrl } from '../../i18n/routes';
 export async function getStaticPaths() {
-  return (await getNotes())
-    .filter((note) => note.versions.en)
-    .map((note) => ({ params: { slug: note.slug }, props: { note } }));
+  return (await getNotes()).map((note) => ({ params: { slug: note.slug }, props: { note } }));
 }
 interface Props {
   note: Note;
 }
 const { note } = Astro.props;
+const target = noteUrl(note.versions.en ? 'en' : 'ru', note.slug);
+const russian = note.versions.ru;
+const russianTarget = note.versions.en && russian ? noteUrl('ru', note.slug) : '';
+const russianFragments = russianTarget && russian ? (await render(russian)).headings.map((h) => h.slug) : [];
 ---
 
-<NoteArticle locale="en" note={note} />
+<RouteRedirect target={target} russianTarget={russianTarget} russianFragments={russianFragments} />

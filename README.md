@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:4321/> for English or <http://localhost:4321/ru/> for Russian. The RU / EN links navigate to static localized pages and work without JavaScript. Explicit URLs always determine language; the former `pheo.language` localStorage value is ignored, not deleted. The theme toggle retains automatic OS and manual preferences; without JavaScript the OS theme applies. Preferences are not sent to a server.
+Open <http://localhost:4321/en/> for English or <http://localhost:4321/ru/> for Russian. The RU / EN links navigate to static localized pages and work without JavaScript. Explicit URLs always determine language. Only the root URL negotiates from the valid saved `pheo.language` preference, then the first supported browser language, then English. Manual language-link activation saves the preference; without storage, navigation still works. The theme toggle retains automatic OS and manual preferences; without JavaScript the OS theme applies. Preferences are not sent to a server.
 
 ## Build and validation
 
@@ -118,10 +118,15 @@ Original software code is licensed under the [MIT License](LICENSE), subject to 
 
 ## Language URLs and legacy links
 
-English uses unprefixed paths; Russian uses `/ru/`. Astro generates static pages,
-with no language redirect and no duplicate translations in the document. The
-existing locale-prefixed Markdown heading IDs remain stable. A known historical
-Russian heading hash on an English article URL navigates to the corresponding
-Russian URL using a same-origin allowlist. Without JavaScript, use the RU link;
-HTTP cannot redirect a URL fragment because the browser does not send it to the
-server. Theme behavior is unchanged.
+All content pages use explicit `/en/` or `/ru/` prefixes. The root is a static
+language-selection redirect; without JavaScript its fallback is English.
+Old unprefixed notes URLs use static compatibility redirects with canonical
+targets and visible links. Existing locale-prefixed Markdown IDs remain
+stable. A known historical Russian heading hash on an old article URL
+navigates to the Russian URL via an allowlist. Other hashes and query strings
+are carried to the default published locale by JavaScript. Without JS the
+static fallback cannot guarantee fragment or query preservation; use the
+language links. These are HTML redirects, not server-side HTTP 301 responses.
+Localized RSS feeds are `/en/rss.xml` and `/ru/rss.xml`; `/rss.xml` remains
+the original-language legacy feed with unchanged legacy GUIDs. Sitemap
+contains only canonical content URLs. See [approved amendment](docs/engineering/p03-routing-amendment.md).
