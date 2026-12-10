@@ -40,6 +40,16 @@ const noise = Array.from({ length: 400 }, (_, index) =>
 ).join('');
 const cases = [
   [
+    'wrong build revision',
+    /Build revision in version.json/,
+    (root) => writeFileSync(join(root, 'version.json'), '{"sha":"different"}'),
+  ],
+  [
+    'mismatched CSP hash',
+    /CSP style-src mismatch/,
+    (root) => change(root, home, /<\/style>/, 'h1{color:#e50045}</style>'),
+  ],
+  [
     'unexpected artifact',
     /Unexpected production artifact/,
     (root) => {

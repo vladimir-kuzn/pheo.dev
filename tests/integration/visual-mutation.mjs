@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -10,8 +11,15 @@ try {
   cpSync('dist', artifact, { recursive: true });
   const home = resolve(artifact, 'en/index.html');
   const source = readFileSync(home, 'utf8');
-  assert(source.includes('</head>'));
-  writeFileSync(home, source.replace('</head>', '<style>h1{color:#e50045}</style></head>'));
+  const style = /<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/.exec(source)?.[1];
+  assert(style);
+  const updated = style + 'h1{color:#e50045}';
+  const hash = (value) => createHash('sha256').update(value).digest('base64');
+  assert(source.includes('sha256-' + hash(style)));
+  writeFileSync(
+    home,
+    source.replace(style, updated).replace('sha256-' + hash(style), 'sha256-' + hash(updated)),
+  );
 
   const result = spawnSync(
     process.execPath,

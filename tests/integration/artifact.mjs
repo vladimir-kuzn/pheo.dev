@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, relative, extname, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -87,7 +88,7 @@ function readPage(path) {
     all.filter((n) => n.tagName === tag && predicate(attrs(n)));
   const unique = (tag, predicate, label) => one(find(tag, predicate), path + ': ' + label);
   const meta = (key, optional = false) => {
-    const matches = find('meta', (a) => a.name === key || a['http-equiv'] === key);
+    const matches = find('meta', (a) => a.name === key || a['http-equiv']?.toLowerCase() === key);
     if (optional && !matches.length) return undefined;
     return attrs(one(matches, path + ': meta ' + key)).content;
   };
@@ -184,6 +185,15 @@ function readPage(path) {
     refresh: meta('refresh', true),
     variants: all.filter((n) => classHas(n, 'note-variant')).map((n) => attrs(n).lang),
     dates: find('time', (a) => 'datetime' in a).map((n) => attrs(n).datetime),
+    policy: meta('content-security-policy'),
+    policyIndex: all.findIndex((node) => attrs(node)['http-equiv'] === 'Content-Security-Policy'),
+    firstResource: all.findIndex((node) => ['link', 'script', 'style'].includes(node.tagName)),
+    referrer: meta('referrer'),
+    inlineScripts: find('script').map(text),
+    inlineStyles: find('style').map(text),
+    styleAttributes: all.flatMap((node) =>
+      node.attrs.filter((attr) => attr.name === 'style').map((attr) => attr.value),
+    ),
   };
   assert(
     !scripts.some((s) => s.includes('require(') || s.includes('typescript.js')),
@@ -238,7 +248,10 @@ const suffixes = new Set([
   '.woff2',
 ]);
 for (const path of files) {
-  assert(suffixes.has(extname(path).toLowerCase()), 'Unexpected production artifact: ' + path);
+  assert(
+    path === file('/version.json') || suffixes.has(extname(path).toLowerCase()),
+    'Unexpected production artifact: ' + path,
+  );
   if (['.html', '.xml', '.txt', '.css', '.svg'].includes(extname(path).toLowerCase())) {
     const source = read(path);
     assert(
@@ -255,6 +268,13 @@ for (const path of files) {
     'Unexpected artifact path: ' + path,
   );
 }
+assert.deepEqual(
+  JSON.parse(read(file('/version.json'))),
+  {
+    sha: process.env.GITHUB_SHA ?? 'local',
+  },
+  'Build revision in version.json',
+);
 const png = readFileSync(file(preview));
 assert.deepEqual(png, readFileSync('public' + preview));
 assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
@@ -543,6 +563,47 @@ for (const locale of locales) {
   assert(jsSize <= 3 * 1024, 'JS budget: ' + locale);
   console.log(JSON.stringify({ locale, htmlGzip: htmlSize, jsGzip: jsSize }));
 }
-console.log(
-  'PASS: I01–I06 parser-based artifact, exact routes, references, feeds, metadata and budgets',
-);
+// I07: the policy is in force before resources are parsed and authorizes exact inline bytes.
+const hashes = (values) =>
+  new Set(
+    values.map((value) => "'sha256-" + createHash('sha256').update(value).digest('base64') + "'"),
+  );
+for (const [route, page] of pages) {
+  assert(page.firstResource < 0 || page.policyIndex < page.firstResource, 'Late CSP: ' + route);
+  assert.equal(page.referrer, 'no-referrer', 'Referrer policy: ' + route);
+  const directives = new Map(
+    page.policy.split('; ').map((item) => {
+      const [name, ...sources] = item.split(' ');
+      return [name, new Set(sources)];
+    }),
+  );
+  for (const directive of [
+    'default-src',
+    'base-uri',
+    'object-src',
+    'form-action',
+    'script-src-attr',
+  ]) {
+    assert.deepEqual(
+      directives.get(directive),
+      new Set(["'none'"]),
+      'CSP ' + directive + ': ' + route,
+    );
+  }
+  assert.deepEqual(directives.get('img-src'), new Set(["'self'"]));
+  for (const [directive, values] of [
+    ['script-src', page.inlineScripts],
+    ['style-src', page.inlineStyles],
+    ['style-src-attr', page.styleAttributes],
+  ]) {
+    const expected = hashes(values);
+    if (!expected.size) expected.add("'none'");
+    else if (directive === 'style-src-attr') expected.add("'unsafe-hashes'");
+    assert.deepEqual(
+      directives.get(directive),
+      expected,
+      'CSP ' + directive + ' mismatch: ' + route,
+    );
+  }
+}
+console.log('PASS: I01–I07 artifact, routes, references, feeds, budgets, version and CSP');

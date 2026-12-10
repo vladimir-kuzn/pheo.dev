@@ -20,7 +20,7 @@
     "lint:workflow": "node tools/actionlint.mjs",
     "lint": "npm run lint:eslint && npm run lint:css && npm run lint:markdown && npm run lint:workflow",
     "verify": "npm run verify:static && npm run test:e2e && npm run test:visual-mutation && npm run test:performance",
-    "test:unit": "node --test tests/architecture.test.mjs",
+    "test:unit": "node --test tests/architecture.test.mjs tests/deployment.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:a11y": "playwright test --project=accessibility",

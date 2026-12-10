@@ -16,7 +16,7 @@ for readme in ('README.md', 'README.ru.md'):
     assert (REPO / readme).read_text(encoding='utf-8').splitlines()[0] == '# ' + domain, readme
 for artifact in ROOT.rglob('*'):
     if artifact.is_file():
-        assert artifact.suffix.lower() in {'.html', '.xml', '.svg', '.txt', '.css', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff', '.woff2'}, ('Unexpected production artifact', artifact)
+        assert artifact == ROOT / 'version.json' or artifact.suffix.lower() in {'.html', '.xml', '.svg', '.txt', '.css', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff', '.woff2'}, ('Unexpected production artifact', artifact)
         assert not any(part in {'node_modules', 'src', '.astro', 'tests'} for part in artifact.relative_to(ROOT).parts), artifact
 
 preview_path = '/assets/social-preview.png'
