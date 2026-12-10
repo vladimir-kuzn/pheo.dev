@@ -1,6 +1,6 @@
 # Engineering acceptance — P00
 
-Status: **TECHNICALLY READY / final PR CI and owner acceptance pending**. P01–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
+Status: **ACCEPTED / merged (external production HTTP and owner-network checks documented)**. P01 in progress; P02–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
 
 ## Source and CI
 
@@ -106,4 +106,20 @@ The branch-only workflow is removed from final PR to avoid leaving a temporary w
 | P00-A05 | PASS | Available repo settings and production GET/TLS/redirect/headers/DNS observed; www and DS findings recorded; inaccessible admin/RF evidence explicitly deferred to applicable gates |
 | P00-A06 | PASS | Baseline documentation and capture helper only; temporary diagnostic workflow removed in final tree; confirm final PR diff and CI before merge. |
 
-No direct main writes, product changes, dependency or test weakening. Rollback: close draft or revert baseline-only changes through PR if merged; no production code needs rollback. P00 evidence complete for accessible baseline criteria; final PR CI, owner merge authorization, merge and post-merge verification remain. P01 must start from accepted main, not this branch. Merge permission is not established by ability to write.
+No direct main writes, product changes, dependency or test weakening. Rollback: close draft or revert baseline-only changes through PR if merged; no production code needs rollback. P00 complete for accessible baseline criteria: final push and PR CI passed; owner authorized merge of all accepted stages; [PR #1](https://github.com/vladimir-kuzn/pheo.dev/pull/1) squash-merged as [3999d0da702964dddec0de7eda9dbb58ada07e0f](https://github.com/vladimir-kuzn/pheo.dev/commit/3999d0da702964dddec0de7eda9dbb58ada07e0f), GitHub verification=true. [Main run 48462508297](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48462508297): validate/browser/deploy PASS. Independent post-merge HTTP retrieval inaccessible; prior endpoint observations and RF/admin constraints remain recorded for P09. P01 starts from the accepted main SHA. Merge permission is not established by ability to write.
+
+## P01 — Repository & Supply Chain
+
+Status: IN PROGRESS; branch `chore/p01-repository-supply-chain`, base `3999d0da702964dddec0de7eda9dbb58ada07e0f`. Owner authorized automatic merges only after mandatory gates and review. No personal content, product sources or DNS modifications. Proposed copyright holder follows the public site name; content scope and reporting channel need owner confirmation. Exact actions release tags and source SHAs verified in official actions repositories; all JavaScript actions use Node 24 and the Pages composite action pins its nested artifact action. Upgrade removes reliance on legacy Node 20 actions; compatibility must be proven by CI, deployment-only steps by main after permitted merge. Node/npm/Python pinned to recorded successful baseline; Python transitive dependency versions pinned to baseline CI logs; package-lock and npm install-script policy unchanged. npm audit high/critical gate and strict pip-audit gate run separately from build/browser, deployment requires all three. Audit tool installed in isolated venv, its own dependency resolution not part of product/test lockfile. No broad ignore rules. Dependabot covers npm, Actions and pip.
+
+| ID | Status | Evidence / remaining work |
+| --- | --- | --- |
+| P01-A01 | BLOCKED | MIT and separate content scope drafted; confirm exact rights holder, content terms and any third-party notices before merge. |
+| P01-A02 | PASS | Security policy and PR template added; private reporting availability and fallback channel to confirm. |
+| P01-A03 | NOT RUN | Verified official release SHAs and Node 24 manifests; CI review pending. |
+| P01-A04 | NOT RUN | Pinned runtimes and Python dependency versions; clean installation and tests pending. |
+| P01-A05 | NOT RUN | Dependabot config and audit job added; actual reports pending. |
+| P01-A06 | BLOCKED | main unprotected, no rulesets; admin endpoints unavailable. Owner settings checklist prepared; verify existing and newly observed check names. |
+| P01-A07 | PASS | P00 squash verified by GitHub; do not require signed commits until protected squash path verified; no personal key requested. |
+
+Do not merge P01 before mandatory gates are verified. P02 must branch from accepted main.

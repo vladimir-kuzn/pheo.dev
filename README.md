@@ -6,7 +6,7 @@ Minimal bilingual personal developer website built with Astro, TypeScript and na
 
 ## Development
 
-Node.js 24 LTS (24.15 or newer) and npm 12. CI uses npm 12.2.3 explicitly.
+The reproducible toolchain is Node.js 24.22.3 (`.nvmrc`), npm 12.2.3 and Python 3.12.16 for tests. Use those versions locally and in CI. If needed, install the pinned npm with `npm install --global --ignore-scripts npm@12.2.3`.
 
 ```sh
 npm ci
@@ -37,7 +37,8 @@ Use `npm install-scripts ls` to review pending scripts. Review the dependency so
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r tests/requirements.txt
+python -m pip install --only-binary=:all: -r tests/requirements.txt
+python -m pip check
 python -m playwright install chromium
 npm run build
 python tests/browser.py
@@ -71,12 +72,16 @@ draft: false
 ---
 ```
 
-Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. The original remains visible when a translation is unavailable. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The RSS feed uses the original language, and RSS and sitemap use the canonical domain pheo.dev. Preview with `npm run dev`, then commit and push to `main`. After all CI checks pass, the tested build is automatically deployed to GitHub Pages.
+Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. The original remains visible when a translation is unavailable. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The RSS feed uses the original language, and RSS and sitemap use the canonical domain pheo.dev. Preview with `npm run dev`, then open a pull request targeting `main`. After all CI checks pass, the tested build is automatically deployed to GitHub Pages.
 
 ## GitHub Pages
 
-Configure Settings → Pages → Source → GitHub Actions (requires an eligible plan for private repositories). The CI/CD workflow (`.github/workflows/ci.yml`) builds once, validates the static output, and runs Playwright against that same artifact. Pushes to `main` deploy the tested artifact only after both jobs succeed. Pull requests and other branches run checks without publishing. Failed checks leave the deployed site unchanged. Runs on `main` are serialized; outdated revisions are skipped before deployment.
+Configure Settings → Pages → Source → GitHub Actions (requires an eligible plan for private repositories). The CI/CD workflow (`.github/workflows/ci.yml`) builds once, validates the static output, and runs Playwright against that same artifact. Pushes to `main` deploy the tested artifact only after validation, browser tests and dependency audits succeed. Pull requests and other branches run checks without publishing. Failed checks leave the deployed site unchanged. Runs on `main` are serialized; outdated revisions are skipped before deployment.
 
-For a manual deployment, open Actions → CI/CD → Run workflow and select `main`. Manual runs use the same validation and browser gates. DNS and repository visibility are managed separately.
+For a manual deployment, open Actions → CI/CD → Run workflow and select `main`. Manual runs use the same validation, browser and dependency-audit gates. DNS and repository visibility are managed separately.
 
 Before further public updates, review whether to replace the Everstyle assets link with the preferred project link if available, add a real résumé, review the copy and screenshots, and consider whether the source-code link should remain visible with a private repository.
+
+## License and security
+
+Original software code is licensed under the [MIT License](LICENSE), subject to the scope in [CONTENT-LICENSE.md](CONTENT-LICENSE.md). Personal materials, articles and branding are not licensed under MIT. Third-party materials retain their own terms. See [SECURITY.md](SECURITY.md) for private vulnerability reporting and [repository settings](docs/engineering/repository-settings.md) for the maintainer checklist.
