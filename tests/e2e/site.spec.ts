@@ -138,7 +138,7 @@ for (const locale of languages) {
         await page.setViewportSize(
           device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 },
         );
-        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
         await page.goto(route(locale));
         await page.locator('.section-heading a').click();
         await expect(page).toHaveURL(route(locale, 'notes/'));

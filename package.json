@@ -24,9 +24,11 @@
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:integration": "node tests/integration/artifact.mjs",
+    "test:fixtures": "node tests/integration/content-fixtures.mjs",
     "test:mutations": "node tests/integration/mutations.mjs",
-    "verify:static": "npm run format:check && npm run lint && npm run check && npm run test:unit && npm run build && python -m py_compile tests/check.py tests/browser.py tests/design.py tests/css_delivery.py tools/social-preview.py && python tests/check.py && npm run test:integration && npm run test:mutations",
-    "test:visual": "playwright test --project=visual"
+    "verify:static": "npm run format:check && npm run lint && npm run check && npm run test:unit && npm run build && python -m py_compile tests/check.py tests/browser.py tests/design.py tests/css_delivery.py tools/social-preview.py && python tests/check.py && npm run test:integration && npm run test:mutations && npm run test:fixtures",
+    "test:visual": "playwright test --project=visual",
+    "test:visual-mutation": "node tests/integration/visual-mutation.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+
+const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-visual-mutation-'));
+try {
+  const artifact = resolve(workspace, 'dist');
+  cpSync('dist', artifact, { recursive: true });
+  const home = resolve(artifact, 'en/index.html');
+  const source = readFileSync(home, 'utf8');
+  assert(source.includes('</head>'));
+  writeFileSync(home, source.replace('</head>', '<style>h1{color:#e50045}</style></head>'));
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      'node_modules/@playwright/test/cli.js',
+      'test',
+      '--project=visual',
+      '--grep=desktop en light V01 home',
+      '--reporter=json',
+      '--output=test-artifacts/visual-mutation',
+    ],
+    { encoding: 'utf8', env: { ...process.env, TEST_DIST: artifact } },
+  );
+  if (result.error) throw result.error;
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.errors, []);
+  assert.equal(report.stats.unexpected, 1, result.stdout);
+  assert.equal(report.stats.expected, 0, result.stdout);
+  const caseResult = report.suites[0].suites[0].specs[0].tests[0].results[0];
+  assert.match(caseResult.error.message, /Exact RGBA comparison/);
+  for (const name of ['actual', 'expected', 'diff']) {
+    const attachment = caseResult.attachments.find((attachment) => attachment.name === name);
+    assert.equal(attachment?.contentType, 'image/png', 'Missing PNG attachment: ' + name);
+    const png = attachment.path
+      ? readFileSync(attachment.path)
+      : Buffer.from(attachment.body, 'base64');
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', name);
+  }
+  console.log('PASS: visual mutation rejected with actual, expected and diff PNGs');
+} finally {
+  rmSync(workspace, { recursive: true, force: true });
+}

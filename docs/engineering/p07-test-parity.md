@@ -15,16 +15,18 @@ passed and been reviewed.
 | browser.py first observable animation frame | E2E-07 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | browser.py no-JS routes and social image request/decode | E2E-08 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | P06 standalone 404 recovery | E2E-09 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
-| Python mobile is_mobile/touch context and screenshots | Dedicated visual/responsive projects | Pending; Python retained |
+| Python Chromium mobile and touch | V01 uses `isMobile` and `hasTouch`; E2E-01/02 use narrow viewports | Keep Python for interactive touch coverage |
 | check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Expanded I01–I06 PASS; original retained; final CI pending |
-| design.py responsive, print, local overflow, touch, focus | Playwright Test design cases | Pending |
-| css_delivery.py P05 measurements | Build comparison diagnostic | Pending |
-| P03/P04/P06 isolated fixture builds | Durable fixture runner | Pending |
-| P00 visual capture and per-pixel comparison | Durable reference and comparator | 24/24 original PNGs byte-identical; V01 permanent reference implemented, CI pending |
+| design.py responsive, print, local overflow, touch, focus | Existing standalone design diagnostic, retained for P08 | Available via `python tests/design.py` |
+| css_delivery.py P05 measurements | Existing isolated build comparison | Available via `python tests/css_delivery.py` |
+| P03/P04/P06 isolated fixture builds | `test:fixtures` | EN-only, RU-only, partial/all drafts, ambiguous originals, escaping, headings and references |
+| P00 visual capture and per-pixel comparison | V01 and `test:visual-mutation` | 24 original PNGs retained; isolated heading-color mutation must fail with three PNG attachments |
 | Critical artifact contract mutations | I01–I06 isolated mutation runner | 16/16 PASS in bootstrap; final CI pending |
 | Existing architecture.test.mjs | Same node:test, extend boundary/mutation cases | Retained |
 
 E2E uses same-origin loopback server, project-specific browser engines,
 fresh Playwright Test contexts, no retries, guard against unexpected
-requests, request failures, page errors and HTTP errors. A deliberately
+requests, request failures, page errors and HTTP errors. The archive navigation
+test uses the supported reduced-motion preference so a smooth-scroll animation
+cannot intercept the next click after fragment navigation. A deliberately
 missing fixture URL is allowed only for its expected 404 case. CI downloads the validated artifact with digest mismatch set to error; both old and new browser suites run against it. The deploy job remains unchanged. Final proof pending.

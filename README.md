@@ -35,8 +35,9 @@ Use `npm install-scripts ls` to review pending scripts. Review the dependency so
 ## Code quality
 
 Use the pinned Node.js, npm and Python versions above. Activate a Python 3.12.16
-virtual environment (with the `python` command available) before running
-`npm run verify`. The same command is used in the required CI validate job.
+virtual environment (with the `python` command available) and install the
+browsers below before running `npm run verify`. CI splits static and browser
+checks across two jobs that share one build artifact.
 
 | Command | Purpose |
 | --- | --- |
@@ -44,10 +45,12 @@ virtual environment (with the `python` command available) before running
 | `npm run format:check` | Verify Prettier formatting without writing files. |
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint and actionlint. |
 | `npm run check` | Astro and TypeScript strictest typecheck. |
-| `npm run verify` | Format/lint/typecheck, build, Python syntax and static HTML/XML tests. |
+| `npm run verify:static` | Format, lint, types, unit tests, build, static HTML/XML, artifact mutations and isolated content fixture builds. |
+| `npm run verify` | Static verification, Python browser smoke tests and the Playwright Test suite. Pixel comparisons require the Linux reference environment. |
+| `npm run test:integration` / `npm run test:fixtures` | Validate `dist/` separately or build isolated synthetic notes. |
 
-The browser smoke tests remain a separate mandatory CI job; follow the browser
-instructions below to run them locally. Prettier deliberately does not rewrite
+Follow the browser instructions below to run the browser checks locally.
+Prettier deliberately does not rewrite
 Markdown (including published content) or the npm-generated lockfile.
 Markdownlint still validates Markdown structure; long lines, bold callouts and
 compact table formatting are permitted, and duplicate headings are checked among
@@ -62,7 +65,7 @@ ShellCheck/pyflakes integrations on all machines. Linux x64 is exercised by CI;
 other platform downloads are checksum-pinned but require local confirmation.
 No lint check or verify command intentionally rewrites tracked files.
 
-## Browser smoke tests
+## Browser tests
 
 ```sh
 python3 -m venv .venv
@@ -70,11 +73,18 @@ source .venv/bin/activate
 python -m pip install --only-binary=:all: -r tests/requirements.txt
 python -m pip check
 python -m playwright install chromium
+npx --no-install playwright install chromium firefox webkit
 npm run build
 python tests/browser.py
+npm run test:e2e -- --project=chromium --project=firefox --project=webkit
 ```
 
-CI runs format and lint checks, strict type checks, builds the site, validates links and the single inline script, and tests both languages and themes on desktop and mobile, persistence, automatic settings and fallbacks. Screenshots and the static build are uploaded as workflow artifacts.
+On Ubuntu use `--with-deps` when installing browsers to install system libraries.
+The mandatory CI browser job tests the hash-verified build in all three engines
+and compares 24 Chromium screenshots with the original Linux references. In the
+reference environment, use `npm run test:visual` to run those comparisons and
+`npm run test:visual-mutation` to prove that a modified copy of `dist/` fails with
+actual, expected and diff PNGs. CI uploads these artifacts for inspection.
 
 ## Architecture
 

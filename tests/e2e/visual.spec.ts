@@ -77,34 +77,49 @@ for (const device of ['desktop', 'mobile'] as const) {
                   }
                   const a = await decode(actualUrl);
                   const b = await decode(expectedUrl);
-                  if (a.width !== b.width || a.height !== b.height) return -1;
+                  const canvas = document.createElement('canvas');
+                  canvas.width = Math.max(a.width, b.width);
+                  canvas.height = Math.max(a.height, b.height);
+                  const context = canvas.getContext('2d');
+                  if (!context) throw new Error('Canvas context unavailable');
+                  const diff = context.createImageData(canvas.width, canvas.height);
                   let changedPixels = 0;
-                  for (let i = 0; i < a.pixels.length; i += 4) {
-                    if (
-                      a.pixels[i] !== b.pixels[i] ||
-                      a.pixels[i + 1] !== b.pixels[i + 1] ||
-                      a.pixels[i + 2] !== b.pixels[i + 2] ||
-                      a.pixels[i + 3] !== b.pixels[i + 3]
-                    ) {
+                  for (let y = 0; y < canvas.height; y++) {
+                    for (let x = 0; x < canvas.width; x++) {
+                      const i = (y * canvas.width + x) * 4;
+                      const ai = (y * a.width + x) * 4;
+                      const bi = (y * b.width + x) * 4;
+                      const inActual = x < a.width && y < a.height;
+                      const inExpected = x < b.width && y < b.height;
+                      const changed =
+                        inActual !== inExpected ||
+                        (inActual &&
+                          (a.pixels[ai] !== b.pixels[bi] ||
+                            a.pixels[ai + 1] !== b.pixels[bi + 1] ||
+                            a.pixels[ai + 2] !== b.pixels[bi + 2] ||
+                            a.pixels[ai + 3] !== b.pixels[bi + 3]));
+                      if (!changed) continue;
                       changedPixels++;
+                      diff.data[i] = 255;
+                      diff.data[i + 3] = 255;
                     }
                   }
-                  return changedPixels;
+                  if (!changedPixels) return { changedPixels, image: null };
+                  context.putImageData(diff, 0, 0);
+                  return { changedPixels, image: canvas.toDataURL('image/png').split(',')[1] };
                 },
                 {
                   actualUrl: 'data:image/png;base64,' + actual.toString('base64'),
                   expectedUrl: 'data:image/png;base64,' + expected.toString('base64'),
                 },
               );
-              if (difference !== 0) {
-                await expect(page).toHaveScreenshot(filename, {
-                  fullPage: true,
-                  animations: 'disabled',
-                  maxDiffPixels: 0,
-                  threshold: 0,
+              if (difference.image) {
+                await info.attach('diff', {
+                  body: Buffer.from(difference.image, 'base64'),
+                  contentType: 'image/png',
                 });
               }
-              expect(difference, 'Exact RGBA comparison (-1 means different dimensions)').toBe(0);
+              expect(difference.changedPixels, 'Exact RGBA comparison').toBe(0);
             }
           });
         }
