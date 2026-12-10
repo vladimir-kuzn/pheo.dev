@@ -1,0 +1,60 @@
+name: P02 formatting and diagnostics
+on:
+  push:
+    branches: [chore/p02-code-quality]
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm install --global --ignore-scripts npm@12.2.3
+      - run: npm ci
+      - run: npm run format
+      - name: Export formatting-only changes
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+          import { dirname, join } from 'node:path';
+          import { createHash } from 'node:crypto';
+          const paths = execFileSync('git', ['diff', '--name-only', '-z']).toString().split('\0').filter(Boolean);
+          mkdirSync('p02-format', { recursive: true });
+          for (const file of paths) {
+            if (file.endsWith('.md') || file === 'package-lock.json') throw new Error('Unexpected formatting change: ' + file);
+            const data = readFileSync(file);
+            const base64 = data.toString('base64');
+            const target = join('p02-format', file);
+            mkdirSync(dirname(target), { recursive: true });
+            writeFileSync(target, data);
+            console.log('P02FMTMETA ' + file + ' ' + data.length + ' ' + createHash('sha256').update(data).digest('hex') + ' ' + Math.ceil(base64.length / 2048));
+            for (let i = 0; i < base64.length; i += 2048) console.log('P02FMTDATA ' + file + ' ' + i / 2048 + ' ' + base64.slice(i, i + 2048));
+          }
+          console.log('P02FMTCOUNT ' + paths.length);
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: p02-format
+          path: p02-format/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
+      - run: npm run format:check
+      - run: npm run lint:eslint
+        if: ${{ !cancelled() }}
+      - run: npm run lint:css
+        if: ${{ !cancelled() }}
+      - run: npm run lint:markdown
+        if: ${{ !cancelled() }}
+      - run: npm run lint:workflow
+        if: ${{ !cancelled() }}
+      - run: npm run check
+        if: ${{ !cancelled() }}
