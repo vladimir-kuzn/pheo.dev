@@ -174,6 +174,62 @@ for (const locale of languages) {
   }
 }
 
+test.describe('mobile touch', () => {
+  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox does not support isMobile');
+  test.use({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: 'light',
+  });
+
+  for (const locale of languages) {
+    test('E2E-10 mobile touch navigation and preferences ' + locale, async ({ page }) => {
+      const opposite = other(locale);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      expect((await page.goto(route(locale)))?.ok()).toBe(true);
+      await home(page, locale, 'light');
+
+      await page.evaluate(() => {
+        document.addEventListener(
+          'touchstart',
+          () => {
+            document.documentElement.dataset.touchObserved = 'true';
+          },
+          { once: true },
+        );
+      });
+      await page.locator('#theme-preference').tap();
+      await expect(page.locator('html')).toHaveAttribute('data-touch-observed', 'true');
+      await home(page, locale, 'dark', 'dark');
+      await page.reload();
+      await home(page, locale, 'dark', 'dark');
+
+      const languageLink = (language: Language) =>
+        page.locator('#language-preference a[hreflang="' + language + '"]');
+      await languageLink(opposite).tap();
+      await home(page, opposite, 'dark', 'dark');
+      expect(await page.evaluate(() => localStorage.getItem('pheo.language'))).toBe(opposite);
+
+      await page.locator('.section-heading a').tap();
+      await expect(page).toHaveURL(route(opposite, 'notes/'));
+      await page.locator('a.note-row[href="/' + opposite + '/' + article + '"]').tap();
+      await expect(page).toHaveURL(route(opposite, article));
+      await expect(page.locator('.note-variant')).toHaveAttribute('lang', opposite);
+
+      await languageLink(locale).tap();
+      await expect(page).toHaveURL(route(locale, article));
+      await theme(page, locale, 'dark', 'dark');
+      await page.locator('.note-toc a').first().tap();
+      await expect(page).toHaveURL(/\/notes\/laravel-queues\/#.+/);
+      await page.locator('.back-link').tap();
+      await expect(page).toHaveURL(route(locale, 'notes/'));
+      await page.locator('.brand').tap();
+      await home(page, locale, 'dark', 'dark');
+    });
+  }
+});
+
 const negotiation: { tags: string[]; saved: string | null; expected: Language }[] = [
   { tags: ['ru-RU'], saved: null, expected: 'ru' },
   { tags: ['en-US'], saved: null, expected: 'en' },
