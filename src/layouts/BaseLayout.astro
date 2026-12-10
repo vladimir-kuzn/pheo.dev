@@ -1,6 +1,7 @@
 ---
 import { translate, type Locale } from '../i18n';
 import type { LanguageLinks } from '../i18n/routes';
+import type { PageMeta } from '../data/seo';
 import DocumentHead from '../components/DocumentHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -10,25 +11,25 @@ import '../styles/layout.css';
 import '../styles/home.css';
 import '../styles/notes.css';
 import '../styles/print.css';
-interface Meta {
-  title: string;
-  description: string;
-}
 interface Props {
   locale: Locale;
   links: LanguageLinks;
   isHome?: boolean;
-  meta?: Meta;
+  meta?: PageMeta;
 }
 const { locale, links, isHome = false } = Astro.props;
 const t = translate(locale);
-const meta = Astro.props.meta ?? { title: t.name + ' — ' + t.role, description: t.bio };
+const meta: PageMeta = Astro.props.meta ?? {
+  kind: 'home',
+  title: t.name + ' — ' + t.role,
+  description: t.bio,
+};
 ---
 
 <!doctype html>
 <html lang={locale}>
   <head>
-    <DocumentHead locale={locale} meta={meta} canonicalPath={Astro.url.pathname} />
+    <DocumentHead locale={locale} meta={meta} canonicalPath={Astro.url.pathname} links={links} />
   </head>
   <body>
     <a class="skip" href="#main">

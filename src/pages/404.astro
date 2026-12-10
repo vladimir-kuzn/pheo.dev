@@ -1,0 +1,67 @@
+---
+import { themeConfig } from '../config/site';
+import { homeUrl, notesUrl } from '../i18n/routes';
+import { absoluteUrl } from '../utils/url';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/layout.css';
+import '../styles/home.css';
+import '../styles/print.css';
+
+const colors =
+  ':root{--theme-bg-light:' +
+  themeConfig.colors.light +
+  ';--theme-bg-dark:' +
+  themeConfig.colors.dark +
+  '}';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,follow" />
+    <meta name="description" content="Page not found on pheo.dev." />
+    <meta name="theme-color" content={themeConfig.colors.light} />
+    <title>404 — pheo.dev</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={absoluteUrl(Astro.site, '/404.html')} />
+    <style is:inline set:html={colors}></style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="site-header">
+        <a class="brand" href="/">
+          pheo.dev
+        </a>
+      </header>
+      <main id="main">
+        <section class="intro">
+          <h1>404 — Page not found</h1>
+          <p class="role" lang="ru">
+            Страница не найдена
+          </p>
+          <p class="bio">The requested page does not exist. Continue to the home page or notes.</p>
+          <p class="bio" lang="ru">
+            Запрошенная страница не существует. Перейдите на главную или к заметкам.
+          </p>
+          <p class="links">
+            <a href={homeUrl('en')} lang="en">
+              Home (EN)
+            </a>
+            <a href={notesUrl('en')} lang="en">
+              Notes (EN)
+            </a>
+            <a href={homeUrl('ru')} lang="ru">
+              Главная (RU)
+            </a>
+            <a href={notesUrl('ru')} lang="ru">
+              Заметки (RU)
+            </a>
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

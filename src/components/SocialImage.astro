@@ -1,0 +1,19 @@
+---
+import { socialPreview, type Locale } from '../config/site';
+import { absoluteUrl } from '../utils/url';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const image = absoluteUrl(Astro.site, socialPreview.path);
+---
+
+<meta property="og:image" content={image} />
+<meta property="og:image:type" content={socialPreview.type} />
+<meta property="og:image:width" content={String(socialPreview.width)} />
+<meta property="og:image:height" content={String(socialPreview.height)} />
+<meta property="og:image:alt" content={socialPreview.alt[locale]} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content={image} />
+<meta name="twitter:image:alt" content={socialPreview.alt[locale]} />

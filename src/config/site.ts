@@ -19,3 +19,19 @@ export const themeConfig = {
 
 export type Theme = keyof typeof themeConfig.colors;
 export type ThemePreference = Theme | 'auto';
+
+export const openGraphLocales = { en: 'en_GB', ru: 'ru_RU' } as const satisfies Record<
+  Locale,
+  string
+>;
+
+export const socialPreview = {
+  path: '/assets/social-preview.png',
+  width: 1200,
+  height: 630,
+  type: 'image/png',
+  alt: {
+    en: 'pheo.dev on a graphite background',
+    ru: 'pheo.dev на графитовом фоне',
+  },
+} as const;

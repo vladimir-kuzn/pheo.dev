@@ -76,3 +76,22 @@ against P08 performance and P09 CSP rather than relying on this estimate
 alone. Run `python tests/design.py` against a built site using the pinned
 Playwright environment; `tests/css_delivery.py` compares two isolated
 builds. The acceptance ledger links the reproducible CI evidence.
+
+## Discovery metadata
+
+Canonical locale pages share a typed SEO model. Alternate routes are derived
+only from actual available translations; the default alternate follows the
+approved P03 routing amendment. Open Graph and JSON-LD use existing public
+copy and published note dates. JSON script payloads share the escaped
+serializer with the compiled preference controllers. The root selection and
+legacy compatibility documents are noindex; the standalone bilingual 404 is
+also noindex and does not require JavaScript. Three RSS feeds retain their
+P03 semantics. Social preview artwork is subject to owner approval.
+
+The owner-approved graphite social card is a local 1200×630 PNG. Source
+`tools/social-preview.svg` and `python tools/social-preview.py` allow
+regeneration using the pinned Playwright environment (system sans-serif
+font depends on runner). Metadata references the image but never loads it
+in page markup. The root selection document exposes the EN homepage
+preview for crawlers that do not execute its redirect. Canonical locale
+pages use localized descriptive image alt text. No external image service.
