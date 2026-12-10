@@ -1,14 +1,16 @@
 ---
-import { translate } from '../i18n';
+import { translate, type Locale } from '../i18n';
 import { site } from '../data/site';
-const t = translate('en');
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = translate(locale);
 ---
 
 <footer>
   <span>
     © {site.copyrightYear} {site.name}
   </span>
-  <a href={site.source} data-i18n="source" data-suffix=" ↗">
-    {t.source} ↗
-  </a>
+  <a href={site.source}>{t.source} ↗</a>
 </footer>

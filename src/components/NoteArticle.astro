@@ -1,0 +1,78 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate, readingMinutes, type Note } from '../data/notes';
+import { locales, translate, type Locale } from '../i18n';
+import { noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
+interface Props {
+  note: Note;
+  locale: Locale;
+}
+const { note, locale } = Astro.props;
+const entry = note.versions[locale];
+if (!entry) throw new Error('Missing published version: ' + note.slug + '/' + locale);
+const t = translate(locale);
+const { Content, headings } = await render(entry);
+const links: LanguageLinks = {};
+for (const language of locales) {
+  if (note.versions[language]) links[language] = noteUrl(language, note.slug);
+}
+---
+
+<BaseLayout
+  locale={locale}
+  links={links}
+  meta={{ title: entry.data.title + ' — pheo.dev', description: entry.data.description }}
+>
+  <article class="note-article">
+    <a class="back-link" href={notesUrl(locale)}>
+      ← {t.backToNotes}
+    </a>
+    <h1 class="note-title">
+      <span lang={locale}>{entry.data.title}</span>
+    </h1>
+    <div class="note-meta">
+      <time datetime={note.publishedAt.toISOString().slice(0, 10)}>
+        {formatDate(note.publishedAt, locale)}
+      </time>
+      <span>
+        {' '}
+        · {readingMinutes(entry)} {t.readingTime}
+      </span>
+      {entry.data.updatedAt && (
+        <span>
+          {' '}
+          · {t.updated}:{' '}
+          <time datetime={entry.data.updatedAt.toISOString().slice(0, 10)}>
+            {formatDate(entry.data.updatedAt, locale)}
+          </time>
+        </span>
+      )}
+      <p>{entry.data.tags.join(' · ')}</p>
+      {entry.data.translated && (
+        <p class="translation-notice" lang={locale}>
+          {t.translation}
+        </p>
+      )}
+    </div>
+    <div class="note-variant" lang={locale}>
+      {headings.length >= 4 && (
+        <nav class="note-toc" aria-label={t.contents}>
+          <h2>{t.contents}</h2>
+          <ul>
+            {headings
+              .filter((h) => h.depth >= 2 && h.depth <= 3)
+              .map((h) => (
+                <li class:list={[h.depth === 3 && 'toc-sub']}>
+                  <a href={'#' + h.slug}>{h.text}</a>
+                </li>
+              ))}
+          </ul>
+        </nav>
+      )}
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>

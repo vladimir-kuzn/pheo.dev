@@ -1,22 +1,20 @@
 ---
-import type { Messages } from '../i18n';
+import { translate, type Locale } from '../i18n';
+import { notesUrl } from '../i18n/routes';
 import { getNotes } from '../data/notes';
 import NoteList from './NoteList.astro';
 interface Props {
-  t: Messages;
+  locale: Locale;
 }
-const { t } = Astro.props;
+const { locale } = Astro.props;
+const t = translate(locale);
 const notes = await getNotes();
 ---
 
 <section class="notes" id="notes">
   <div class="section-heading">
-    <h2 class="eyebrow" data-i18n="notes">
-      {t.notes}
-    </h2>
-    <a href="./notes/" data-i18n="allNotes" data-suffix=" →">
-      {t.allNotes} →
-    </a>
+    <h2 class="eyebrow">{t.notes}</h2>
+    <a href={notesUrl(locale)}>{t.allNotes} →</a>
   </div>
-  <NoteList notes={notes.slice(0, 5)} prefix="./notes/" />
+  <NoteList notes={notes.slice(0, 5)} locale={locale} />
 </section>

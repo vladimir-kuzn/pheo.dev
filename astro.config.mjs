@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import GithubSlugger from 'github-slugger';
 
-// Namespaced anchors prevent collisions between translations on one page.
+// Preserve published locale-prefixed heading and Markdown reference IDs.
 function noteAnchors({ fileURL }) {
   const locale = /\/(ru|en)\.md$/.exec(fileURL?.pathname ?? '')?.[1];
   if (!locale) return null;
@@ -45,6 +45,7 @@ export default defineConfig({
   site: 'https://pheo.dev',
   output: 'static',
   trailingSlash: 'always',
+  // Explicit static locale routes allow custom root negotiation and legacy documents.
   markdown: {
     processor: satteri({ hastPlugins: [noteAnchors] }),
     shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false },

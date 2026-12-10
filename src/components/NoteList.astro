@@ -1,40 +1,38 @@
 ---
 import { version, formatDate, type Note } from '../data/notes';
 import { translate, type Locale } from '../i18n';
+import { noteUrl } from '../i18n/routes';
 interface Props {
   notes: Note[];
-  prefix: string;
+  locale: Locale;
 }
-const { notes, prefix } = Astro.props;
-const locales: Locale[] = ['en', 'ru'];
+const { notes, locale } = Astro.props;
 ---
 
 {notes.length ? (
   <div class="note-list">
-    {notes.map((note) => (
-      <a class="note-row" href={prefix + note.slug + '/'}>
-        {locales.map((locale) => {
-          const v = version(note, locale);
-          return (
-            <div class="note-row-content" data-note-view={locale} hidden={locale !== 'en'}>
-              <div>
-                <h3 lang={v.locale}>{v.entry.data.title}</h3>
-                <p>
-                  {v.entry.data.tags.join(' · ')}
-                  {v.locale !== locale && (
-                    <span class="note-language"> · {v.locale.toUpperCase()}</span>
-                  )}
-                </p>
-              </div>
-              <time datetime={note.publishedAt.toISOString().slice(0, 10)}>
-                {formatDate(note.publishedAt, locale)}
-              </time>
+    {notes.map((note) => {
+      const v = version(note, locale);
+      return (
+        <a class="note-row" href={noteUrl(v.locale, note.slug)} hreflang={v.locale}>
+          <div class="note-row-content">
+            <div>
+              <h3 lang={v.locale}>{v.entry.data.title}</h3>
+              <p>
+                {v.entry.data.tags.join(' · ')}
+                {v.locale !== locale && (
+                  <span class="note-language"> · {v.locale.toUpperCase()}</span>
+                )}
+              </p>
             </div>
-          );
-        })}
-      </a>
-    ))}
+            <time datetime={note.publishedAt.toISOString().slice(0, 10)}>
+              {formatDate(note.publishedAt, locale)}
+            </time>
+          </div>
+        </a>
+      );
+    })}
   </div>
 ) : (
-  <p data-i18n="emptyNotes">{translate('en').emptyNotes}</p>
+  <p>{translate(locale).emptyNotes}</p>
 )}

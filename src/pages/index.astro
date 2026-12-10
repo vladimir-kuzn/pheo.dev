@@ -1,5 +1,6 @@
 ---
-import Home from '../components/Home.astro';
+import RouteRedirect from '../components/RouteRedirect.astro';
+import { homeUrl } from '../i18n/routes';
 ---
 
-<Home />
+<RouteRedirect target={homeUrl('en')} negotiate />
