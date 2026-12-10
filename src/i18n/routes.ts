@@ -1,8 +1,10 @@
-import type { Locale } from './index';
+import { isLocale, type Locale } from '../config/site.ts';
+import { isNoteSlug } from '../data/note-model.ts';
 
 export type LanguageLinks = Partial<Record<Locale, string>>;
 
 export function homeUrl(locale: Locale): string {
+  if (!isLocale(locale)) throw new Error('Unsupported locale: ' + locale);
   return `/${locale}/`;
 }
 
@@ -11,6 +13,7 @@ export function notesUrl(locale: Locale): string {
 }
 
 export function noteUrl(locale: Locale, slug: string): string {
+  if (!isNoteSlug(slug)) throw new Error('Invalid note slug: ' + slug);
   return `${notesUrl(locale)}${slug}/`;
 }
 
@@ -27,5 +30,6 @@ export function feedUrl(locale: Locale): string {
 }
 
 export function legacyNoteUrl(slug: string): string {
+  if (!isNoteSlug(slug)) throw new Error('Invalid note slug: ' + slug);
   return '/notes/' + slug + '/';
 }

@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import GithubSlugger from 'github-slugger';
+import { SITE_ORIGIN } from './src/config/site.ts';
 
 // Preserve published locale-prefixed heading and Markdown reference IDs.
 function noteAnchors({ fileURL }) {
@@ -42,7 +43,7 @@ function noteAnchors({ fileURL }) {
 }
 
 export default defineConfig({
-  site: 'https://pheo.dev',
+  site: SITE_ORIGIN,
   output: 'static',
   trailingSlash: 'always',
   // Explicit static locale routes allow custom root negotiation and legacy documents.

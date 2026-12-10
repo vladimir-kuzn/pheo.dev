@@ -1,6 +1,7 @@
 ---
 import { translate, type Locale } from '../i18n';
 import { feedUrl, type LanguageLinks } from '../i18n/routes';
+import { absoluteUrl } from '../utils/url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/tokens.css';
@@ -37,7 +38,7 @@ const themeLabels = {
     <meta name="theme-color" content="#fafafa" />
     <title>{meta.title}</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site).href} />
+    <link rel="canonical" href={absoluteUrl(Astro.site, Astro.url.pathname)} />
     <link rel="alternate" type="application/rss+xml" title={t.notes} href={feedUrl(locale)} />
     <script define:vars={{ t: themeLabels }}>
       // Run before the first paint so a saved theme takes precedence over the OS.

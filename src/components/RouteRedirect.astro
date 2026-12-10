@@ -1,5 +1,6 @@
 ---
 import { homeUrl } from '../i18n/routes';
+import { absoluteUrl } from '../utils/url';
 interface Props {
   target: string;
   russianTarget?: string;
@@ -9,7 +10,7 @@ interface Props {
 const { target, russianTarget = '', russianFragments = [], negotiate = false } = Astro.props;
 const englishHome = homeUrl('en');
 const russianHome = homeUrl('ru');
-const fallback = new URL(target, Astro.site).href;
+const fallback = absoluteUrl(Astro.site, target);
 ---
 
 <!doctype html>
