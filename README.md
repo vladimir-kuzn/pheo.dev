@@ -32,6 +32,8 @@ The project requires npm 12 and uses `strict-allow-scripts=true` in `.npmrc`. De
 
 Use `npm install-scripts ls` to review pending scripts. Review the dependency source and necessity before approving or denying a script; do not bypass the project policy to resolve installation errors.
 
+Review dependency updates through a PR. Keep direct versions exact, regenerate the lockfile with pinned npm, and review new lifecycle scripts. Require the standard audit and test gates before merging.
+
 ## Code quality
 
 Use the pinned Node.js, npm and Python versions above. Activate a Python 3.12.16
@@ -65,6 +67,15 @@ system `tar` command. The same core workflow lint runs without optional external
 ShellCheck/pyflakes integrations on all machines. Linux x64 is exercised by CI;
 other platform downloads are checksum-pinned but require local confirmation.
 No lint check or verify command intentionally rewrites tracked files.
+
+For a local run in the Ubuntu 24.04 reference environment, have Bash, jq, tar and the pinned toolchain available before running the full suite.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+npx --no-install playwright install --with-deps chromium firefox webkit
+npm run verify
+```
 
 ## Browser tests
 
@@ -117,7 +128,7 @@ For a manual deployment, open Actions → CI/CD → Run workflow and select `mai
 
 After deploy, the `production` job compares public HTTPS responses and `/version.json` with the verified artifact. See the [production runbook](docs/engineering/production.md) for verification and rollback.
 
-Before further public updates, review whether to replace the Everstyle assets link with the preferred project link if available, add a real résumé, review the copy and screenshots, and consider whether the source-code link should remain visible with a private repository.
+The [acceptance ledger](docs/engineering/acceptance.md) records the stage evidence, benchmark profile and remaining owner checks.
 
 ## License and security
 
