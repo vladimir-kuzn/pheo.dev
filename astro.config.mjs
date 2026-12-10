@@ -1,29 +1,37 @@
 import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import GithubSlugger from 'github-slugger';
 
-// Give each translation independent heading IDs, including repeated headings.
-function noteHeadingIds() {
-  return (tree, file) => {
-    const path = String(file.path ?? '').replaceAll('\\\\', '/');
-    const locale = /\/(ru|en)\.md$/.exec(path)?.[1];
-    if (!locale) return;
-    let n = 0;
-    function visit(node) {
-      if (node.type === 'element' && /^h[1-6]$/.test(node.tagName)) {
-        node.properties ??= {};
-        node.properties.id = locale + '-section-' + (++n);
+// Namespaced anchors prevent collisions between translations on one page.
+function noteAnchors({ fileURL }) {
+  const locale = /\/(ru|en)\.md$/.exec(fileURL?.pathname ?? '')?.[1];
+  if (!locale) return null;
+  const slugger = new GithubSlugger();
+  return {
+    name: 'note-anchors',
+    element(node, ctx) {
+      const props = node.properties ?? {};
+      const id = props.id ?? (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
+      if (id) ctx.setProperty(node, 'id', locale + '-' + id);
+      if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
+        ctx.setProperty(node, 'href', '#' + locale + '-' + props.href.slice(1));
       }
-      for (const child of node.children ?? []) visit(child);
-    }
-    visit(tree);
+      for (const key of ['ariaDescribedBy', 'ariaLabelledBy']) {
+        if (typeof props[key] === 'string') ctx.setProperty(node, key, props[key].split(/\s+/).map(id => locale + '-' + id).join(' '));
+        else if (Array.isArray(props[key])) ctx.setProperty(node, key, props[key].map(id => locale + '-' + id));
+      }
+    },
   };
 }
 
 export default defineConfig({
   site: 'https://pheo.dev',
-  markdown: { rehypePlugins: [noteHeadingIds] },
   output: 'static',
   trailingSlash: 'always',
-  // Keep pages portable under either / or a project subdirectory.
+  markdown: {
+    processor: satteri({ hastPlugins: [noteAnchors] }),
+    shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false },
+  },
   build: { format: 'directory', inlineStylesheets: 'always' },
   devToolbar: { enabled: false },
 });
