@@ -32,9 +32,17 @@ export function other(locale: Language): Language {
 export async function guard(context: BrowserContext, failures: string[]): Promise<void> {
   const attach = (page: import('@playwright/test').Page) => {
     page.on('pageerror', (error) => failures.push('pageerror: ' + error.message));
+    page.on('console', (message) => {
+      if (message.text().startsWith('pheo-csp:')) failures.push(message.text());
+    });
   };
   for (const page of context.pages()) attach(page);
   context.on('page', attach);
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error('pheo-csp:' + event.effectiveDirective + ' ' + event.blockedURI);
+    });
+  });
   context.on('requestfailed', (request) => {
     failures.push('requestfailed: ' + request.url() + ' ' + request.failure()?.errorText);
   });

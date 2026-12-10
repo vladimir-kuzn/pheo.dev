@@ -115,6 +115,8 @@ Configure Settings → Pages → Source → GitHub Actions (requires an eligible
 
 For a manual deployment, open Actions → CI/CD → Run workflow and select `main`. Manual runs use the same validation, browser and dependency-audit gates. DNS and repository visibility are managed separately.
 
+After deploy, the `production` job compares public HTTPS responses and `/version.json` with the verified artifact. See the [production runbook](docs/engineering/production.md) for verification and rollback.
+
 Before further public updates, review whether to replace the Everstyle assets link with the preferred project link if available, add a real résumé, review the copy and screenshots, and consider whether the source-code link should remain visible with a private repository.
 
 ## License and security

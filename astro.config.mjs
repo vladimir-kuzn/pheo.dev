@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import githubDark from '@shikijs/themes/github-dark';
 import GithubSlugger from 'github-slugger';
+import { staticPolicy } from './src/build/static-policy.ts';
 import { SITE_ORIGIN } from './src/config/site.ts';
 
 // Keep the existing syntax palette with a WCAG AA comment color on #24292e.
@@ -56,6 +57,7 @@ function noteAnchors({ fileURL }) {
 
 export default defineConfig({
   site: SITE_ORIGIN,
+  integrations: [staticPolicy()],
   output: 'static',
   trailingSlash: 'always',
   // Explicit static locale routes allow custom root negotiation and legacy documents.
