@@ -19,7 +19,7 @@ const { home = './', meta = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content={meta.en.description} />
-    <meta name="theme-color" content="#f7f6f2" />
+    <meta name="theme-color" content="#fafafa" />
     <title>{meta.en.title}</title>
     <link rel="icon" href={home + "assets/favicon.svg"} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="pheo.dev — Notes" href={home + "rss.xml"} />
@@ -61,7 +61,7 @@ const { home = './', meta = {
         if (theme === 'auto') delete root.dataset.theme;
         else root.dataset.theme = theme;
         const dark = currentTheme() === 'dark';
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181917' : '#f7f6f2');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#fafafa');
       }
       function currentLocale() {
         return language === 'auto' ? systemLanguage() : language;

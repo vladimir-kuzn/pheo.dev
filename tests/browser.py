@@ -10,7 +10,9 @@ from playwright.sync_api import sync_playwright, expect
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / 'test-artifacts'
 ARTIFACTS.mkdir(exist_ok=True)
-COLORS = {'light': 'rgb(247, 246, 242)', 'dark': 'rgb(24, 25, 23)'}
+COLORS = {'light': 'rgb(250, 250, 250)', 'dark': 'rgb(20, 20, 20)'}
+TEXT_COLORS = {'light': 'rgb(23, 23, 23)', 'dark': 'rgb(237, 237, 237)'}
+THEME_COLORS = {'light': '#fafafa', 'dark': '#141414'}
 
 
 def check(page, lang, theme):
@@ -20,6 +22,8 @@ def check(page, lang, theme):
     expect(page.locator('.project')).to_have_count(2)
     expect(page.locator('.skill')).to_have_count(4)
     expect(page.locator('body')).to_have_css('background-color', COLORS[theme])
+    expect(page.locator('body')).to_have_css('color', TEXT_COLORS[theme])
+    expect(page.locator('meta[name="theme-color"]')).to_have_attribute('content', THEME_COLORS[theme])
     expect(page.locator('#language-preference')).to_have_attribute('aria-label', 'Язык' if lang == 'ru' else 'Language')
     theme_button = page.locator('#theme-preference')
     expect(theme_button).to_have_attribute('aria-label', re.compile(r'^Тема:' if lang == 'ru' else r'^Theme:'))
@@ -145,6 +149,8 @@ def main():
                                     if page.locator('#theme-preference').get_attribute('data-mode') != color:
                                         page.locator('#theme-preference').click()
                                     expect(page.locator('body')).to_have_css('background-color', COLORS[color])
+                                    expect(page.locator('body')).to_have_css('color', TEXT_COLORS[color])
+                                    expect(page.locator('meta[name="theme-color"]')).to_have_attribute('content', THEME_COLORS[color])
                                     page.screenshot(path=ARTIFACTS / f'note-{device}-{locale}-{color}.png', full_page=True)
                             page.locator('.note-toc:visible a').first.click()
                             expect(page).to_have_url(re.compile(r'/notes/laravel-queues/#.+'))

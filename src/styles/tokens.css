@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --bg: #f7f6f2;
-  --ink: #252525;
-  --muted: #62625d;
-  --line: #d8d6d0;
-  --subline: #e2e0da;
-  --accent: #405946;
+  --bg: #fafafa;
+  --ink: #171717;
+  --muted: #666666;
+  --line: #d4d4d4;
+  --subline: #e5e5e5;
+  --accent: #404040;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-synthesis: none;
 }
@@ -14,20 +14,20 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #181917;
-    --ink: #e7e6e1;
-    --muted: #b1b0a9;
-    --line: #3c3d38;
-    --subline: #33342f;
-    --accent: #abc7a9;
+    --bg: #141414;
+    --ink: #ededed;
+    --muted: #a3a3a3;
+    --line: #383838;
+    --subline: #292929;
+    --accent: #d4d4d4;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #181917;
-  --ink: #e7e6e1;
-  --muted: #b1b0a9;
-  --line: #3c3d38;
-  --subline: #33342f;
-  --accent: #abc7a9;
+  --bg: #141414;
+  --ink: #ededed;
+  --muted: #a3a3a3;
+  --line: #383838;
+  --subline: #292929;
+  --accent: #d4d4d4;
 }
