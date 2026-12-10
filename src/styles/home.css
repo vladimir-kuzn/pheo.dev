@@ -1,0 +1,136 @@
+.intro {
+  padding: 62px 0 38px;
+}
+
+:where(.intro, .archive, .note-article) > h1 {
+  font-size: clamp(36px, 6.8vw, 58px);
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+  font-weight: var(--weight-emphasis);
+  margin: 0 0 9px;
+}
+
+.role {
+  font-size: 18px;
+  color: var(--muted);
+  margin: 0 0 27px;
+}
+
+.bio {
+  max-width: 585px;
+  margin: 0 0 22px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.home-section {
+  border-top: var(--border-width) solid var(--line);
+  padding: 27px 0 29px;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 17px;
+}
+
+.project {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 15px;
+  align-items: start;
+  padding: 13px 0;
+  text-decoration: none;
+}
+
+.project + .project {
+  border-top: var(--border-width) solid var(--subline);
+  margin-top: 7px;
+  padding-top: 20px;
+}
+
+.mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: var(--weight-emphasis);
+  border-radius: var(--radius-small);
+}
+
+.fresh {
+  background: #202722;
+  color: #d6e9d0;
+}
+
+.ever {
+  background: #e6e2ec;
+  color: #635475;
+}
+
+.project h3,
+.skill h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-emphasis);
+  line-height: 1.5;
+}
+
+.project p,
+.skill p {
+  margin: 3px 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.project .stack {
+  font-size: var(--text-caption);
+}
+
+.arrow {
+  color: var(--muted);
+  padding-top: 2px;
+}
+
+.skills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px 30px;
+}
+
+.notes p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 540px) {
+  .intro {
+    padding-top: 43px;
+    padding-bottom: 30px;
+  }
+
+  .skills {
+    gap: 18px;
+  }
+
+  .project {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 330px) {
+  .skills {
+    grid-template-columns: 1fr;
+  }
+}

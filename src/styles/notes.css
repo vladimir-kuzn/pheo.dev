@@ -13,7 +13,7 @@
 .section-heading a,
 .feed-link,
 .back-link {
-  font-size: 13px;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -24,25 +24,25 @@
 }
 
 .note-row + .note-row {
-  border-top: 1px solid var(--subline);
+  border-top: var(--border-width) solid var(--subline);
 }
 
 .note-row-content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 16px;
+  gap: var(--space-inline);
 }
 
 .note-row h3 {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-emphasis);
   margin: 0 0 3px;
 }
 
 .note-row time {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
@@ -74,7 +74,7 @@
 
 .note-meta {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-small);
   margin: 12px 0 26px;
 }
 
@@ -88,17 +88,18 @@
 
 .note-toc {
   display: block;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  border-top: var(--border-width) solid var(--line);
+  border-bottom: var(--border-width) solid var(--line);
   padding: 14px 0;
   margin: 0 0 25px;
-  font-size: 13px;
+  font-size: var(--text-small);
 }
 
 .note-toc h2 {
   margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-emphasis);
   color: var(--ink);
 }
 
@@ -113,7 +114,7 @@
 }
 
 .note-toc .toc-sub {
-  padding-left: 16px;
+  padding-left: var(--space-inline);
 }
 
 .note-toc a {
@@ -125,7 +126,7 @@
 }
 
 .prose {
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
@@ -150,7 +151,7 @@
 
 .note-row p,
 .notes .note-row p {
-  font-size: 12px;
+  font-size: var(--text-caption);
   color: var(--muted);
   margin: 0;
 }
@@ -161,7 +162,7 @@
 
 .prose blockquote {
   margin: 16px 0;
-  padding-left: 16px;
+  padding-left: var(--space-inline);
   border-left: 2px solid var(--line);
   color: var(--muted);
 }
@@ -181,7 +182,7 @@
 
 .prose th,
 .prose td {
-  border: 1px solid var(--line);
+  border: var(--border-width) solid var(--line);
   padding: 6px 12px;
   text-align: left;
 }
@@ -200,9 +201,9 @@
 .prose pre {
   max-width: 100%;
   overflow-x: auto;
-  padding: 16px;
-  border-radius: 4px;
-  border: 1px solid var(--line);
+  padding: var(--space-inline);
+  border-radius: var(--radius-small);
+  border: var(--border-width) solid var(--line);
   line-height: 1.6;
   margin: 16px 0 24px;
 }

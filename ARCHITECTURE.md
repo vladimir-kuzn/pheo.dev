@@ -52,3 +52,27 @@ unit tests, static build and HTML/XML checks. Browser tests and audit are
 separate mandatory jobs. Production deployment is only from protected main
 after successful validate, browser and audit gates. Acceptance evidence and
 approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
+
+## Style ownership
+
+The global stylesheet imports follow a deliberate order: tokens, global
+base and focus, site layout/preferences, home sections, notes/prose and
+print overrides. Semantic palette roles keep the approved graphite colors;
+the dark palette is defined once and selected through system or manual
+mode. Shared typography, shell dimensions and repeated border/spacing
+roles use tokens; one-off layout values remain local. Site header, nav,
+footer and home-section selectors are explicit, so Markdown and future
+components do not inherit unrelated layout rules. Print runs last and
+selects readable light palette/code styles even in dark mode. No CSS
+framework, new runtime dependency or cascade layers are introduced.
+
+The inline stylesheet mode is retained based on P05 measurements: cold
+home HTML/resources gzip estimate 5374 bytes inline versus 5515 external
+(with an extra stylesheet request); three-page navigation with a cached
+shared stylesheet is 17617 versus 13028 bytes. Actual P04/P05 CSS gzip
+sizes were 2293/2526 bytes. These are local artifact/cache observations,
+not production latency or real-user measurements. Reevaluate bundling
+against P08 performance and P09 CSP rather than relying on this estimate
+alone. Run `python tests/design.py` against a built site using the pinned
+Playwright environment; `tests/css_delivery.py` compares two isolated
+builds. The acceptance ledger links the reproducible CI evidence.

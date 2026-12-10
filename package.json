@@ -19,7 +19,7 @@
     "lint:markdown": "markdownlint \"*.md\" \"docs/**/*.md\" \"src/content/**/*.md\" \".github/**/*.md\"",
     "lint:workflow": "node tools/actionlint.mjs",
     "lint": "npm run lint:eslint && npm run lint:css && npm run lint:markdown && npm run lint:workflow",
-    "verify": "npm run format:check && npm run lint && npm run check && npm run test:unit && npm run build && python -m py_compile tests/check.py tests/browser.py && python tests/check.py",
+    "verify": "npm run format:check && npm run lint && npm run check && npm run test:unit && npm run build && python -m py_compile tests/check.py tests/browser.py tests/design.py tests/css_delivery.py && python tests/check.py",
     "test:unit": "node --test tests/architecture.test.mjs"
   },
   "devDependencies": {

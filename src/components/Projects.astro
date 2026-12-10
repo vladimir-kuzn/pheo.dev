@@ -8,7 +8,7 @@ interface Props {
 const { t } = Astro.props;
 ---
 
-<section id="work">
+<section class="home-section" id="work">
   <h2 class="eyebrow">{t.projects}</h2>
   {projects.map((project) => (
     <ProjectCard project={project} t={t} />
