@@ -1,7 +1,3 @@
-[data-note-view][hidden] {
-  display: none !important;
-}
-
 .section-heading {
   display: flex;
   justify-content: space-between;

@@ -74,7 +74,7 @@ nav a:hover {
   align-items: center;
 }
 
-.preferences[hidden] {
+.preferences .theme-toggle[hidden] {
   display: none;
 }
 
@@ -96,13 +96,17 @@ nav a:hover {
   cursor: pointer;
 }
 
-.languages button {
+.languages a,
+.language-unavailable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 24px;
   text-underline-offset: 0.24em;
   text-decoration-thickness: 1px;
 }
 
-.languages button[aria-pressed='true'] {
+.languages a[aria-current='page'] {
   color: var(--ink);
   font-weight: 650;
   text-decoration: underline;
@@ -112,7 +116,8 @@ nav a:hover {
   color: var(--accent);
 }
 
-.preferences button:focus-visible {
+.preferences button:focus-visible,
+.languages a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 2px;
@@ -136,7 +141,8 @@ nav a:hover {
 }
 
 @media (pointer: coarse) {
-  .languages button {
+  .languages a,
+  .language-unavailable {
     min-width: 24px;
     min-height: 32px;
   }

@@ -1,28 +1,5 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import NoteList from '../../components/NoteList.astro';
-import { getNotes } from '../../data/notes';
-import { translate } from '../../i18n';
-const en = translate('en');
-const ru = translate('ru');
-const notes = await getNotes();
+import NoteArchive from '../../components/NoteArchive.astro';
 ---
 
-<BaseLayout
-  home="../"
-  meta={{
-    en: { title: en.notes + ' — pheo.dev', description: en.archiveDescription },
-    ru: { title: ru.notes + ' — pheo.dev', description: ru.archiveDescription },
-  }}
->
-  <div class="archive">
-    <h1 data-i18n="notes">{en.notes}</h1>
-    <p class="archive-description" data-i18n="archiveDescription">
-      {en.archiveDescription}
-    </p>
-    <NoteList notes={notes} prefix="./" />
-    <a class="feed-link" href="../rss.xml">
-      RSS ↗
-    </a>
-  </div>
-</BaseLayout>
+<NoteArchive locale="en" />

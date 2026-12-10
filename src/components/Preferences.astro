@@ -1,27 +1,47 @@
 ---
-import { translate } from '../i18n';
-const t = translate('en');
+import { translate, type Locale } from '../i18n';
+import type { LanguageLinks } from '../i18n/routes';
+interface Props {
+  locale: Locale;
+  links: LanguageLinks;
+}
+const { locale, links } = Astro.props;
+const t = translate(locale);
+const choices = ['ru', 'en'] as const;
 ---
 
-<div class="preferences" hidden>
-  <div
-    class="languages"
-    id="language-preference"
-    role="group"
-    aria-label={t.language}
-    data-i18n-aria="language"
-  >
-    <button type="button" data-language="ru" lang="ru" aria-pressed="false" aria-label="Русский">
-      RU
-    </button>
-    <span aria-hidden="true">/</span>
-    <button type="button" data-language="en" lang="en" aria-pressed="true" aria-label="English">
-      EN
-    </button>
+<div class="preferences">
+  <div class="languages" id="language-preference" role="group" aria-label={t.language}>
+    {choices.map((choice, index) => {
+      const href = links[choice];
+      const name = choice === 'ru' ? 'Русский' : 'English';
+      return (
+        <>
+          {index > 0 && <span aria-hidden="true">/</span>}
+          {href ? (
+            <a
+              href={href}
+              lang={choice}
+              hreflang={choice}
+              aria-current={choice === locale ? 'page' : undefined}
+              aria-label={name}
+              title={name}
+            >
+              {choice.toUpperCase()}
+            </a>
+          ) : (
+            <span class="language-unavailable" lang={choice} title={name + ' — ' + t.originalOnly}>
+              {choice.toUpperCase()}
+            </span>
+          )}
+        </>
+      );
+    })}
   </div>
   <button
     type="button"
     id="theme-preference"
+    hidden
     class="theme-toggle"
     data-mode="light"
     aria-label={t.themeLight}

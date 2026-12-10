@@ -8,13 +8,13 @@ const { t } = Astro.props;
 ---
 
 <section id="engineering">
-  <h2 class="eyebrow" data-i18n="engineering">
+  <h2 class="eyebrow">
     {t.engineering}
   </h2>
   <div class="skills">
     {skills(t).map((skill) => (
       <div class="skill">
-        <h3 data-i18n={skill.key}>{skill.name}</h3>
+        <h3>{skill.name}</h3>
         <p>{skill.stack}</p>
       </div>
     ))}

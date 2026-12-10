@@ -14,7 +14,7 @@ const { project, t } = Astro.props;
   </span>
   <div>
     <h3>{project.name}</h3>
-    <p data-i18n={project.description}>{t[project.description]}</p>
+    <p>{t[project.description]}</p>
     <p class="stack">{project.stack.join(' · ')}</p>
   </div>
   <span class="arrow" aria-hidden="true">

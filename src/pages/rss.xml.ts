@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getNotes, original } from '../data/notes';
+import { noteUrl } from '../i18n/routes';
 const entities: Readonly<Record<string, string>> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -12,14 +13,16 @@ export const GET: APIRoute = async () => {
   const site = 'https://pheo.dev/';
   const items = (await getNotes()).map((note) => {
     const entry = original(note);
-    const url = site + 'notes/' + note.slug + '/';
+    const locale = entry === note.versions.en ? 'en' : 'ru';
+    const url = new URL(noteUrl(locale, note.slug), site).href;
+    const guid = new URL(noteUrl(note.versions.en ? 'en' : locale, note.slug), site).href;
     return (
       '<item><title>' +
       xml(entry.data.title) +
       '</title><link>' +
       url +
       '</link><guid isPermaLink="true">' +
-      url +
+      guid +
       '</guid><description>' +
       xml(entry.data.description) +
       '</description><pubDate>' +

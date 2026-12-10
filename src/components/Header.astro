@@ -1,28 +1,32 @@
 ---
-import { translate } from '../i18n';
+import { translate, type Locale } from '../i18n';
+import { homeUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
 import { site } from '../data/site';
 import Preferences from './Preferences.astro';
 interface Props {
-  home: string;
+  locale: Locale;
+  links: LanguageLinks;
+  isHome: boolean;
 }
-const { home } = Astro.props;
-const t = translate('en');
+const { locale, links, isHome } = Astro.props;
+const t = translate(locale);
+const home = homeUrl(locale);
 ---
 
 <header>
   <a class="brand" href={home}>
     {site.name}
   </a>
-  <nav aria-label={t.nav} data-i18n-aria="nav">
-    <a href={home === './' ? '#about' : home + '#about'} data-i18n="about">
+  <nav aria-label={t.nav}>
+    <a href={isHome ? '#about' : home + '#about'}>
       {t.about}
     </a>
-    <a href={home === './' ? '#work' : home + '#work'} data-i18n="work">
+    <a href={isHome ? '#work' : home + '#work'}>
       {t.work}
     </a>
-    <a href={home === './' ? '#notes' : home + 'notes/'} data-i18n="notes">
+    <a href={isHome ? '#notes' : notesUrl(locale)}>
       {t.notes}
     </a>
-    <Preferences />
+    <Preferences locale={locale} links={links} />
   </nav>
 </header>

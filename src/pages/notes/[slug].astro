@@ -1,111 +1,15 @@
 ---
-import { render } from 'astro:content';
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getNotes, version, formatDate, readingMinutes, type Note } from '../../data/notes';
-import { translate, type Locale } from '../../i18n';
+import NoteArticle from '../../components/NoteArticle.astro';
+import { getNotes, type Note } from '../../data/notes';
 export async function getStaticPaths() {
-  return (await getNotes()).map((note) => ({ params: { slug: note.slug }, props: { note } }));
+  return (await getNotes())
+    .filter((note) => note.versions.en)
+    .map((note) => ({ params: { slug: note.slug }, props: { note } }));
 }
 interface Props {
   note: Note;
 }
 const { note } = Astro.props;
-const locales: Locale[] = ['en', 'ru'];
-const meta = {
-  en: {
-    title: version(note, 'en').entry.data.title + ' — pheo.dev',
-    description: version(note, 'en').entry.data.description,
-  },
-  ru: {
-    title: version(note, 'ru').entry.data.title + ' — pheo.dev',
-    description: version(note, 'ru').entry.data.description,
-  },
-};
-const variants = await Promise.all(
-  locales.flatMap((locale) => {
-    const entry = note.versions[locale];
-    return entry ? [render(entry).then((result) => ({ locale, entry, ...result }))] : [];
-  }),
-);
-const initial = version(note, 'en').locale;
 ---
 
-<BaseLayout home="../../" meta={meta}>
-  <article class="note-article">
-    <a class="back-link" href="../" data-i18n="backToNotes" data-prefix="← ">
-      ← {translate('en').backToNotes}
-    </a>
-    <h1 class="note-title">
-      {locales.map((locale) => {
-        const v = version(note, locale);
-        return (
-          <span data-note-view={locale} hidden={locale !== 'en'} lang={v.locale}>
-            {v.entry.data.title}
-          </span>
-        );
-      })}
-    </h1>
-    {locales.map((locale) => {
-      const v = version(note, locale);
-      const t = translate(locale);
-      return (
-        <div class="note-meta" data-note-view={locale} hidden={locale !== 'en'}>
-          <time datetime={note.publishedAt.toISOString().slice(0, 10)}>
-            {formatDate(note.publishedAt, locale)}
-          </time>
-          <span>
-            {' '}
-            · {readingMinutes(v.entry)} {t.readingTime}
-          </span>
-          {v.entry.data.updatedAt && (
-            <span>
-              {' '}
-              · {t.updated}:{' '}
-              <time datetime={v.entry.data.updatedAt.toISOString().slice(0, 10)}>
-                {formatDate(v.entry.data.updatedAt, locale)}
-              </time>
-            </span>
-          )}
-          <p>{v.entry.data.tags.join(' · ')}</p>
-          {v.locale !== locale && <p class="translation-notice">{t.originalOnly}</p>}
-          {v.entry.data.translated && (
-            <p class="translation-notice" lang={v.locale}>
-              {translate(v.locale).translation}
-            </p>
-          )}
-        </div>
-      );
-    })}
-    {variants.map(({ locale, Content, headings }) => {
-      const display = locales
-        .filter((requested) => version(note, requested).locale === locale)
-        .join(' ');
-      return (
-        <div
-          class="note-variant"
-          data-note-view={display}
-          hidden={locale !== initial}
-          lang={locale}
-        >
-          {headings.length >= 4 && (
-            <nav class="note-toc" aria-label={translate(locale).contents}>
-              <h2>{translate(locale).contents}</h2>
-              <ul>
-                {headings
-                  .filter((h) => h.depth >= 2 && h.depth <= 3)
-                  .map((h) => (
-                    <li class:list={[h.depth === 3 && 'toc-sub']}>
-                      <a href={'#' + h.slug}>{h.text}</a>
-                    </li>
-                  ))}
-              </ul>
-            </nav>
-          )}
-          <div class="prose">
-            <Content />
-          </div>
-        </div>
-      );
-    })}
-  </article>
-</BaseLayout>
+<NoteArticle locale="en" note={note} />
