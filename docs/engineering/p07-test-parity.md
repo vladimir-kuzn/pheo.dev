@@ -20,12 +20,11 @@ passed and been reviewed.
 | design.py responsive, print, local overflow, touch, focus | Playwright Test design cases | Pending |
 | css_delivery.py P05 measurements | Build comparison diagnostic | Pending |
 | P03/P04/P06 isolated fixture builds | Durable fixture runner | Pending |
-| P00 visual capture and per-pixel comparison | Durable reference and comparator | 24/24 original PNGs byte-identical; permanent gate pending |
+| P00 visual capture and per-pixel comparison | Durable reference and comparator | 24/24 original PNGs byte-identical; V01 permanent reference implemented, CI pending |
 | Critical artifact contract mutations | I01–I06 isolated mutation runner | 16/16 PASS in bootstrap; final CI pending |
 | Existing architecture.test.mjs | Same node:test, extend boundary/mutation cases | Retained |
 
 E2E uses same-origin loopback server, project-specific browser engines,
 fresh Playwright Test contexts, no retries, guard against unexpected
 requests, request failures, page errors and HTTP errors. A deliberately
-missing fixture URL is allowed only for its expected 404 case. Test artifact
-and deploy provenance must be enforced by CI before P07 is accepted.
+missing fixture URL is allowed only for its expected 404 case. CI downloads the validated artifact with digest mismatch set to error; both old and new browser suites run against it. The deploy job remains unchanged. Final proof pending.

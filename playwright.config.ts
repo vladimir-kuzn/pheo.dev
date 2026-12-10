@@ -7,6 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
+  updateSnapshots: 'none',
+  snapshotPathTemplate: '{testDir}/../visual/reference/{arg}{ext}',
   workers: 2,
   timeout: 45_000,
   expect: { timeout: 10_000 },
@@ -20,9 +22,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
-    { name: 'firefox', use: { browserName: 'firefox' } },
-    { name: 'webkit', use: { browserName: 'webkit' } },
+    { name: 'chromium', testIgnore: '**/visual.spec.ts', use: { browserName: 'chromium' } },
+    { name: 'firefox', testIgnore: '**/visual.spec.ts', use: { browserName: 'firefox' } },
+    { name: 'webkit', testIgnore: '**/visual.spec.ts', use: { browserName: 'webkit' } },
+    { name: 'visual', testMatch: '**/visual.spec.ts', use: { browserName: 'chromium' } },
   ],
   webServer: {
     command: 'node tests/support/static-server.mjs',
