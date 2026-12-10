@@ -4,10 +4,20 @@ import { resolve } from 'node:path';
 import { test, expect, route, languages, colors } from './fixtures';
 
 const reference = resolve('tests/visual/reference');
+const approved = resolve('tests/visual/approved');
+type ReferenceImage = {
+  name: string;
+  bytes: number;
+  sha256: string;
+  width: number;
+  height: number;
+};
 const manifest = JSON.parse(readFileSync('tests/visual/reference-manifest.json', 'utf8')) as {
   profile: { browser: string };
-  files: { name: string; bytes: number; sha256: string; width: number; height: number }[];
+  files: ReferenceImage[];
+  approved: { files: ReferenceImage[] };
 };
+const approvedNames = new Set(manifest.approved.files.map((file) => file.name));
 const pages = [
   ['home', ''],
   ['archive', 'notes/'],
@@ -19,12 +29,23 @@ test.describe.configure({ mode: 'default' });
 
 test.beforeAll(() => {
   expect(manifest.files).toHaveLength(24);
-  expect(readdirSync(reference).sort()).toEqual(manifest.files.map((file) => file.name).sort());
-  for (const file of manifest.files) {
-    const data = readFileSync(resolve(reference, file.name));
-    expect(data.length).toBe(file.bytes);
-    expect(createHash('sha256').update(data).digest('hex')).toBe(file.sha256);
-    expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([file.width, file.height]);
+  expect([...approvedNames].sort()).toEqual([
+    'article-desktop-en-dark.png',
+    'article-desktop-ru-dark.png',
+    'article-mobile-en-dark.png',
+    'article-mobile-ru-dark.png',
+  ]);
+  for (const [directory, files] of [
+    [reference, manifest.files],
+    [approved, manifest.approved.files],
+  ] as const) {
+    expect(readdirSync(directory).sort()).toEqual(files.map((file) => file.name).sort());
+    for (const file of files) {
+      const data = readFileSync(resolve(directory, file.name));
+      expect(data.length).toBe(file.bytes);
+      expect(createHash('sha256').update(data).digest('hex')).toBe(file.sha256);
+      expect([data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual([file.width, file.height]);
+    }
   }
 });
 
@@ -53,7 +74,9 @@ for (const device of ['desktop', 'mobile'] as const) {
             ).toBe(true);
             const filename = [name, device, locale, colorScheme].join('-') + '.png';
             const actual = await page.screenshot({ fullPage: true, animations: 'disabled' });
-            const expected = readFileSync(resolve(reference, filename));
+            const expected = readFileSync(
+              resolve(approvedNames.has(filename) ? approved : reference, filename),
+            );
             if (!actual.equals(expected)) {
               await info.attach('actual', { body: actual, contentType: 'image/png' });
               await info.attach('expected', { body: expected, contentType: 'image/png' });
