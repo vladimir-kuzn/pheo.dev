@@ -9,7 +9,7 @@ function noteAnchors({ fileURL }) {
   const slugger = new GithubSlugger();
   return {
     name: 'note-anchors',
-    element(node, ctx) {
+    element: { filter: [], visit(node, ctx) {
       const props = node.properties ?? {};
       const id = props.id ?? (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
       if (id) ctx.setProperty(node, 'id', locale + '-' + id);
@@ -20,7 +20,7 @@ function noteAnchors({ fileURL }) {
         if (typeof props[key] === 'string') ctx.setProperty(node, key, props[key].split(/\s+/).map(id => locale + '-' + id).join(' '));
         else if (Array.isArray(props[key])) ctx.setProperty(node, key, props[key].map(id => locale + '-' + id));
       }
-    },
+    } },
   };
 }
 
