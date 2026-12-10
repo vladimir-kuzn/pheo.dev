@@ -15,6 +15,7 @@ import { SITE_ORIGIN, locales, DEFAULT_LOCALE } from '../src/config/site.ts';
 import { parseTheme, resolveTheme, nextThemePreference } from '../src/browser/theme.ts';
 import { selectLanguage, redirectTarget } from '../src/browser/redirect.ts';
 import { inlineModule } from '../src/utils/inline-script.ts';
+import { isDateOnly, noteSchema, validateRawDates } from '../src/data/note-schema.ts';
 
 const entry = (id, overrides = {}, body = '') => ({
   id,
@@ -157,5 +158,56 @@ test('build-time browser compilation rejects runtime imports and escapes HTML', 
     () =>
       inlineModule("import fs from 'node:fs'; export function start() { return fs; }", 'start', {}),
     /runtime dependencies/,
+  );
+});
+
+test('strict frontmatter schema preserves calendar dates and rejects invalid fields', () => {
+  const valid = {
+    title: 'Valid',
+    description: 'Description',
+    publishedAt: '2024-02-29',
+    updatedAt: null,
+    tags: [' PHP ', 'Cafe\u0301'],
+  };
+  const data = noteSchema.parse(valid);
+  assert.equal(data.publishedAt.toISOString(), '2024-02-29T00:00:00.000Z');
+  assert.deepEqual(data.tags, ['PHP', 'Café']);
+  assert.equal(data.draft, false);
+  assert.equal(data.translated, false);
+  for (const value of ['2024-02-30', '2023-02-29', '2024-13-01', '2024-2-01', '0000-01-01']) {
+    assert.equal(isDateOnly(value), false);
+    assert.equal(noteSchema.safeParse({ ...valid, publishedAt: value }).success, false);
+  }
+  for (const fields of [
+    { title: ' ' },
+    { description: '' },
+    { extra: true },
+    { draft: 'false' },
+    { translated: 1 },
+    { tags: ['PHP', ' php '] },
+    { tags: ['Café', 'Cafe\u0301'] },
+    { updatedAt: '2024-02-28' },
+    { publishedAt: new Date('2024-02-29T12:00:00Z') },
+  ]) {
+    assert.equal(noteSchema.safeParse({ ...valid, ...fields }).success, false);
+  }
+});
+
+test('raw YAML date checks reject normalization before schema validation', () => {
+  const source = (date, update = 'null') =>
+    '---\npublishedAt: ' + date + '\nupdatedAt: ' + update + '\n---\n\nText\n';
+  validateRawDates(source('2024-02-29'), 'valid/en.md');
+  validateRawDates(source('"2024-02-29"', '2024-03-01'), 'valid/en.md');
+  assert.throws(
+    () => validateRawDates(source('2024-02-30'), 'invalid/en.md'),
+    /invalid\/en.md: publishedAt/,
+  );
+  assert.throws(
+    () => validateRawDates(source('2024-02-29T00:00:00Z'), 'invalid/en.md'),
+    /publishedAt/,
+  );
+  assert.throws(
+    () => validateRawDates(source('2024-02-29', '2024-02-31'), 'invalid/en.md'),
+    /updatedAt/,
   );
 });

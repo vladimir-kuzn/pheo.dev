@@ -70,6 +70,79 @@ def switch(page, lang, keyboard=False):
         link.click()
 
 
+def check_theme_runtime(browser, base):
+    # A saved override must apply by the first observable animation frame,
+    # before the page's normal ready-state assertions.
+    for system, override in [('light', 'dark'), ('dark', 'light')]:
+        context = browser.new_context(color_scheme=system)
+        try:
+            page = context.new_page()
+            page.add_init_script(f"""(() => {{
+                localStorage.setItem('pheo.theme', '{override}');
+                window.__firstThemeFrame = new Promise(resolve => requestAnimationFrame(() => {{
+                    resolve({{
+                        override: document.documentElement.dataset.theme,
+                        meta: document.querySelector('meta[name="theme-color"]')?.content
+                    }});
+                }}));
+            }})()""")
+            assert page.goto(route(base, 'en')).ok
+            assert page.evaluate("window.__firstThemeFrame") == {
+                'override': override, 'meta': THEME_COLORS[override],
+            }
+            check_theme(page, 'en', override, override)
+        finally:
+            context.close()
+
+    # Genuine same-origin storage events across separate documents.
+    context = browser.new_context(color_scheme='light')
+    try:
+        first, second = context.new_page(), context.new_page()
+        errors = []
+        for page in (first, second):
+            page.on('pageerror', lambda error: errors.append(str(error)))
+        first.goto(route(base, 'en'))
+        second.goto(route(base, 'ru'))
+        check_theme(first, 'en', 'light')
+        check_theme(second, 'ru', 'light')
+        first.locator('#theme-preference').click()
+        check_theme(first, 'en', 'dark', 'dark')
+        check_theme(second, 'ru', 'dark', 'dark')
+        first.emulate_media(color_scheme='dark')
+        check_theme(first, 'en', 'dark', 'dark')
+        first.locator('#theme-preference').click()
+        check_theme(first, 'en', 'light', 'light')
+        check_theme(second, 'ru', 'light', 'light')
+        first.locator('#theme-preference').click()
+        check_theme(first, 'en', 'dark')
+        check_theme(second, 'ru', 'light')
+        first.evaluate("localStorage.setItem('pheo.theme', 'invalid')")
+        expect(second.locator('#theme-preference')).to_have_attribute('data-mode', 'light')
+        assert '(Авто)' in second.locator('#theme-preference').get_attribute('title')
+        first.reload()
+        expect(first.locator('body')).to_have_css('background-color', COLORS['dark'])
+        assert '(Auto)' in first.locator('#theme-preference').get_attribute('title')
+        first.evaluate("localStorage.clear()")
+        check_theme(second, 'ru', 'light')
+        assert not errors, errors
+    finally:
+        context.close()
+
+    blocked = browser.new_page(color_scheme='dark')
+    errors = []
+    blocked.on('pageerror', lambda error: errors.append(str(error)))
+    blocked.add_init_script("Object.defineProperty(window, 'localStorage', {get() {throw new Error('blocked');}})")
+    blocked.goto(route(base, 'en'))
+    expect(blocked.locator('body')).to_have_css('background-color', COLORS['dark'])
+    blocked.locator('#theme-preference').click()
+    expect(blocked.locator('body')).to_have_css('background-color', COLORS['light'])
+    blocked.locator('#theme-preference').click()
+    expect(blocked.locator('body')).to_have_css('background-color', COLORS['dark'])
+    assert not errors, errors
+    blocked.close()
+    print('PASS: initial theme frame, cross-tab storage, invalid storage and blocked storage')
+
+
 def main():
     handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / 'dist'))
     with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
@@ -238,6 +311,7 @@ def main():
                                 expect(no_js.locator('.note-variant')).to_have_attribute('lang', other)
                                 expect(no_js.locator('.note-variant pre')).to_have_count(4)
                     no_js.close()
+                    check_theme_runtime(browser, base)
                 finally:
                     browser.close()
         finally:

@@ -130,3 +130,11 @@ language links. These are HTML redirects, not server-side HTTP 301 responses.
 Localized RSS feeds are `/en/rss.xml` and `/ru/rss.xml`; `/rss.xml` remains
 the original-language legacy feed with unchanged legacy GUIDs. Sitemap
 contains only canonical content URLs. See [approved amendment](docs/engineering/p03-routing-amendment.md).
+
+## Architecture and content validation
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for build/runtime boundaries. The
+`npm run verify` command also runs pure Node unit tests. Frontmatter permits
+only the documented fields, date-only ISO calendar dates, unique normalized
+tags and boolean flags. A published note must have exactly one published
+original; a translated version cannot publish without its original.
