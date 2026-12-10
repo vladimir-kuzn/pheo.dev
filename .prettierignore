@@ -1,0 +1,11 @@
+# Published Markdown and engineering evidence are not rewritten by the formatter.
+**/*.md
+# npm owns the generated lockfile.
+package-lock.json
+dist/
+.astro/
+node_modules/
+test-artifacts/
+audit-reports/
+.venv/
+.cache/

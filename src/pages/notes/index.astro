@@ -7,11 +7,22 @@ const en = translate('en');
 const ru = translate('ru');
 const notes = await getNotes();
 ---
-<BaseLayout home="../" meta={{ en: {title: en.notes + ' — pheo.dev', description: en.archiveDescription}, ru: {title: ru.notes + ' — pheo.dev', description: ru.archiveDescription} }}>
+
+<BaseLayout
+  home="../"
+  meta={{
+    en: { title: en.notes + ' — pheo.dev', description: en.archiveDescription },
+    ru: { title: ru.notes + ' — pheo.dev', description: ru.archiveDescription },
+  }}
+>
   <div class="archive">
     <h1 data-i18n="notes">{en.notes}</h1>
-    <p class="archive-description" data-i18n="archiveDescription">{en.archiveDescription}</p>
+    <p class="archive-description" data-i18n="archiveDescription">
+      {en.archiveDescription}
+    </p>
     <NoteList notes={notes} prefix="./" />
-    <a class="feed-link" href="../rss.xml">RSS ↗</a>
+    <a class="feed-link" href="../rss.xml">
+      RSS ↗
+    </a>
   </div>
 </BaseLayout>

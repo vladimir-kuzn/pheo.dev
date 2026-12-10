@@ -1,16 +1,29 @@
 ---
 import type { Messages } from '../i18n';
 import { site } from '../data/site';
-interface Props { t: Messages }
+interface Props {
+  t: Messages;
+}
 const { t } = Astro.props;
 ---
+
 <section class="intro" id="about">
-  <h1 data-i18n="name" data-suffix=".">{t.name}.</h1>
-  <p class="role" data-i18n="role">{t.role}</p>
-  <p class="bio" data-i18n="bio">{t.bio}</p>
+  <h1 data-i18n="name" data-suffix=".">
+    {t.name}.
+  </h1>
+  <p class="role" data-i18n="role">
+    {t.role}
+  </p>
+  <p class="bio" data-i18n="bio">
+    {t.bio}
+  </p>
   <div class="links">
     <a href={site.github}>GitHub ↗</a>
-    <a href={'mailto:' + site.email} data-i18n="email" data-suffix=" ↗">{t.email} ↗</a>
-    <a href="#engineering" data-i18n="engineering" data-suffix=" ↓">{t.engineering} ↓</a>
+    <a href={'mailto:' + site.email} data-i18n="email" data-suffix=" ↗">
+      {t.email} ↗
+    </a>
+    <a href="#engineering" data-i18n="engineering" data-suffix=" ↓">
+      {t.engineering} ↓
+    </a>
   </div>
 </section>

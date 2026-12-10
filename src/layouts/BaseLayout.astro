@@ -6,13 +6,23 @@ import '../styles/tokens.css';
 import '../styles/global.css';
 import '../styles/notes.css';
 const t = translate('en');
-interface Meta { title: string; description: string }
-interface Props { home?: string; meta?: Record<'en' | 'ru', Meta> }
-const { home = './', meta = {
-  en: { title: t.name + ' — ' + t.role, description: t.bio },
-  ru: { title: messages.ru.name + ' — ' + messages.ru.role, description: messages.ru.bio },
-} } = Astro.props;
+interface Meta {
+  title: string;
+  description: string;
+}
+interface Props {
+  home?: string;
+  meta?: Record<'en' | 'ru', Meta>;
+}
+const {
+  home = './',
+  meta = {
+    en: { title: t.name + ' — ' + t.role, description: t.bio },
+    ru: { title: messages.ru.name + ' — ' + messages.ru.role, description: messages.ru.bio },
+  },
+} = Astro.props;
 ---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -21,8 +31,13 @@ const { home = './', meta = {
     <meta name="description" content={meta.en.description} />
     <meta name="theme-color" content="#fafafa" />
     <title>{meta.en.title}</title>
-    <link rel="icon" href={home + "assets/favicon.svg"} type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title="pheo.dev — Notes" href={home + "rss.xml"} />
+    <link rel="icon" href={home + 'assets/favicon.svg'} type="image/svg+xml" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title="pheo.dev — Notes"
+      href={home + 'rss.xml'}
+    />
     <script define:vars={{ messages, meta }}>
       // Run before the first paint so a saved theme takes precedence over the OS.
       const root = document.documentElement;
@@ -33,13 +48,17 @@ const { home = './', meta = {
         try {
           const value = localStorage.getItem(key);
           return allowed.includes(value) ? value : 'auto';
-        } catch { return 'auto'; }
+        } catch {
+          return 'auto';
+        }
       }
       function save(key, value) {
         try {
           if (value === 'auto') localStorage.removeItem(key);
           else localStorage.setItem(key, value);
-        } catch { /* Preferences still work for this page. */ }
+        } catch {
+          /* Preferences still work for this page. */
+        }
       }
       let language = read(languageKey, ['en', 'ru']);
       let theme = read(themeKey, ['light', 'dark']);
@@ -61,7 +80,9 @@ const { home = './', meta = {
         if (theme === 'auto') delete root.dataset.theme;
         else root.dataset.theme = theme;
         const dark = currentTheme() === 'dark';
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#fafafa');
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute('content', dark ? '#141414' : '#fafafa');
       }
       function currentLocale() {
         return language === 'auto' ? systemLanguage() : language;
@@ -71,98 +92,120 @@ const { home = './', meta = {
         const t = messages[locale];
         root.lang = locale;
         document.title = meta[locale].title;
-        document.querySelector('meta[name="description"]')?.setAttribute('content', meta[locale].description);
+        document
+          .querySelector('meta[name="description"]')
+          ?.setAttribute('content', meta[locale].description);
         for (const el of document.querySelectorAll('[data-i18n]')) {
           const key = el.getAttribute('data-i18n');
-          if (Object.hasOwn(t, key)) el.textContent = (el.getAttribute('data-prefix') || '') + t[key] + (el.getAttribute('data-suffix') || '');
+          if (key !== null && Object.hasOwn(t, key))
+            el.textContent =
+              (el.getAttribute('data-prefix') || '') +
+              t[key] +
+              (el.getAttribute('data-suffix') || '');
         }
         for (const el of document.querySelectorAll('[data-note-view]')) {
-          el.hidden = !el.dataset.noteView.split(' ').includes(locale);
+          const view = el.getAttribute('data-note-view');
+          if (el instanceof HTMLElement && view !== null) {
+            el.hidden = !view.split(' ').includes(locale);
+          }
         }
         for (const el of document.querySelectorAll('[data-i18n-aria]')) {
           const key = el.getAttribute('data-i18n-aria');
-          if (Object.hasOwn(t, key)) el.setAttribute('aria-label', t[key]);
+          if (key !== null && Object.hasOwn(t, key)) el.setAttribute('aria-label', t[key]);
         }
         for (const el of document.querySelectorAll('[data-i18n-title]')) {
           const key = el.getAttribute('data-i18n-title');
-          if (Object.hasOwn(t, key)) el.setAttribute('title', t[key]);
+          if (key !== null && Object.hasOwn(t, key)) el.setAttribute('title', t[key]);
         }
       }
       applyTheme();
-      document.addEventListener('DOMContentLoaded', () => {
-        const languageButtons = document.querySelectorAll('#language-preference button[data-language]');
-        const themeButton = document.getElementById('theme-preference');
-        function syncControls() {
-          const locale = currentLocale();
-          const t = messages[locale];
-          const browserLocale = systemLanguage();
-          for (const button of languageButtons) {
-            const selected = button.dataset.language === locale;
-            const followsSystem = button.dataset.language === browserLocale;
-            const name = button.dataset.language === 'ru' ? 'Русский' : 'English';
-            const label = followsSystem
-              ? name + ' — ' + t.useSystemPreference
-              : name;
-            button.setAttribute('aria-pressed', String(selected));
-            button.setAttribute('aria-label', label);
-            button.setAttribute('title', label);
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          const languageButtons = document.querySelectorAll(
+            '#language-preference button[data-language]',
+          );
+          const themeButton = document.getElementById('theme-preference');
+          function syncControls() {
+            const locale = currentLocale();
+            const t = messages[locale];
+            const browserLocale = systemLanguage();
+            for (const button of languageButtons) {
+              const selected = button.dataset.language === locale;
+              const followsSystem = button.dataset.language === browserLocale;
+              const name = button.dataset.language === 'ru' ? 'Русский' : 'English';
+              const label = followsSystem ? name + ' — ' + t.useSystemPreference : name;
+              button.setAttribute('aria-pressed', String(selected));
+              button.setAttribute('aria-label', label);
+              button.setAttribute('title', label);
+            }
+            if (!(themeButton instanceof HTMLButtonElement)) return;
+            const resolved = currentTheme();
+            themeButton.dataset.mode = resolved;
+            const label =
+              (resolved === 'dark' ? t.themeDark : t.themeLight) +
+              (theme === 'auto' ? ' (' + t.automaticPreference + ')' : '') +
+              '. ' +
+              (resolved === 'dark' ? t.switchToLight : t.switchToDark);
+            themeButton.setAttribute('aria-label', label);
+            themeButton.setAttribute('title', label);
           }
-          const resolved = currentTheme();
-          themeButton.dataset.mode = resolved;
-          const label = (resolved === 'dark' ? t.themeDark : t.themeLight)
-            + (theme === 'auto' ? ' (' + t.automaticPreference + ')' : '')
-            + '. ' + (resolved === 'dark' ? t.switchToLight : t.switchToDark);
-          themeButton.setAttribute('aria-label', label);
-          themeButton.setAttribute('title', label);
-        }
-        applyLanguage();
-        syncControls();
-        document.querySelector('.preferences').hidden = false;
-        for (const button of languageButtons) {
-          button.addEventListener('click', () => {
-            const selected = button.dataset.language;
-            language = selected === systemLanguage() ? 'auto' : selected;
-            save(languageKey, language);
-            applyLanguage();
+          applyLanguage();
+          syncControls();
+          const preferences = document.querySelector('.preferences');
+          if (preferences instanceof HTMLElement) preferences.hidden = false;
+          for (const button of languageButtons) {
+            button.addEventListener('click', () => {
+              const selected = button.dataset.language;
+              if (selected !== 'en' && selected !== 'ru') return;
+              language = selected === systemLanguage() ? 'auto' : selected;
+              save(languageKey, language);
+              applyLanguage();
+              syncControls();
+            });
+          }
+          themeButton?.addEventListener('click', () => {
+            const next = currentTheme() === 'dark' ? 'light' : 'dark';
+            theme = next === systemColorScheme() ? 'auto' : next;
+            save(themeKey, theme);
+            applyTheme();
             syncControls();
           });
-        }
-        themeButton.addEventListener('click', () => {
-          const next = currentTheme() === 'dark' ? 'light' : 'dark';
-          theme = next === systemColorScheme() ? 'auto' : next;
-          save(themeKey, theme);
-          applyTheme();
-          syncControls();
-        });
-        window.addEventListener('languagechange', () => {
-          if (language === 'auto') {
-            applyLanguage();
+          window.addEventListener('languagechange', () => {
+            if (language === 'auto') {
+              applyLanguage();
+              syncControls();
+            }
+          });
+          systemTheme.addEventListener('change', () => {
+            if (theme === 'auto') applyTheme();
             syncControls();
-          }
-        });
-        systemTheme.addEventListener('change', () => {
-          if (theme === 'auto') applyTheme();
-          syncControls();
-        });
-        window.addEventListener('storage', (event) => {
-          if (event.key === null || event.key === languageKey) {
-            language = read(languageKey, ['en', 'ru']);
-            applyLanguage();
-          }
-          if (event.key === null || event.key === themeKey) {
-            theme = read(themeKey, ['light', 'dark']);
-            applyTheme();
-          }
-          syncControls();
-        });
-      }, { once: true });
+          });
+          window.addEventListener('storage', (event) => {
+            if (event.key === null || event.key === languageKey) {
+              language = read(languageKey, ['en', 'ru']);
+              applyLanguage();
+            }
+            if (event.key === null || event.key === themeKey) {
+              theme = read(themeKey, ['light', 'dark']);
+              applyTheme();
+            }
+            syncControls();
+          });
+        },
+        { once: true },
+      );
     </script>
   </head>
   <body>
-    <a class="skip" href="#main" data-i18n="skip">{t.skip}</a>
+    <a class="skip" href="#main" data-i18n="skip">
+      {t.skip}
+    </a>
     <div class="shell">
       <Header home={home} />
-      <main id="main"><slot /></main>
+      <main id="main">
+        <slot />
+      </main>
       <Footer />
     </div>
   </body>

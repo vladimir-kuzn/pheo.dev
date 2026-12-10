@@ -9,13 +9,15 @@ export interface Note {
 }
 
 export async function getNotes(): Promise<Note[]> {
-  const entries = await getCollection('notes', entry => !entry.data.draft);
+  const entries = await getCollection('notes', (entry) => !entry.data.draft);
   const groups = new Map<string, Note>();
   for (const entry of entries) {
     const match = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/(ru|en)$/.exec(entry.id);
-    if (!match) throw new Error('Invalid note path: ' + entry.id);
-    const slug = match[1]!;
-    const locale = match[2] as Locale;
+    const slug = match?.[1];
+    const locale = match?.[2];
+    if (!slug || (locale !== 'en' && locale !== 'ru')) {
+      throw new Error('Invalid note path: ' + entry.id);
+    }
     const note = groups.get(slug) ?? { slug, versions: {}, publishedAt: entry.data.publishedAt };
     if (note.versions[locale]) throw new Error('Duplicate note language: ' + entry.id);
     if (note.publishedAt.getTime() !== entry.data.publishedAt.getTime()) {
@@ -24,22 +26,31 @@ export async function getNotes(): Promise<Note[]> {
     note.versions[locale] = entry;
     groups.set(slug, note);
   }
-  return [...groups.values()].sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug));
+  return [...groups.values()].sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.slug.localeCompare(b.slug),
+  );
 }
 
 export function version(note: Note, locale: Locale): { entry: NoteEntry; locale: Locale } {
-  if (note.versions[locale]) return { entry: note.versions[locale]!, locale };
+  const entry = note.versions[locale];
+  if (entry) return { entry, locale };
   const other = locale === 'en' ? 'ru' : 'en';
-  return { entry: note.versions[other]!, locale: other };
+  const fallback = note.versions[other];
+  if (!fallback) throw new Error('No published version for note: ' + note.slug);
+  return { entry: fallback, locale: other };
 }
 
 export function original(note: Note) {
-  return Object.values(note.versions).find(entry => !entry.data.translated) ?? version(note, 'en').entry;
+  return (
+    Object.values(note.versions).find((entry) => entry && !entry.data.translated) ??
+    version(note, 'en').entry
+  );
 }
 
 export function formatDate(value: Date, locale: Locale) {
   return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
-    dateStyle: 'medium', timeZone: 'UTC',
+    dateStyle: 'medium',
+    timeZone: 'UTC',
   }).format(value);
 }
 

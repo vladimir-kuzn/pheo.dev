@@ -19,13 +19,19 @@ export interface Project {
 
 export const projects = [
   {
-    name: 'FreshCraft', url: 'https://freshcraft.org/',
-    mark: 'F', theme: 'fresh', description: 'freshcraft',
+    name: 'FreshCraft',
+    url: 'https://freshcraft.org/',
+    mark: 'F',
+    theme: 'fresh',
+    description: 'freshcraft',
     stack: ['Laravel', 'REST API', 'S3', 'CDN'],
   },
   {
-    name: 'Everstyle', url: 'https://github.com/vladimir-kuzn/Everstyle-Public-Assets',
-    mark: 'E', theme: 'ever', description: 'everstyle',
+    name: 'Everstyle',
+    url: 'https://github.com/vladimir-kuzn/Everstyle-Public-Assets',
+    mark: 'E',
+    theme: 'ever',
+    description: 'everstyle',
     stack: ['Java', 'Fabric', 'Open Source'],
   },
 ] as const satisfies readonly Project[];
