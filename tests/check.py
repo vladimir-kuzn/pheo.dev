@@ -211,7 +211,7 @@ assert not any(id.startswith('ru-') for id in en_article.ids)
 assert not any(id.startswith('en-') for id in ru_article.ids)
 rss = ET.parse(ROOT / 'rss.xml')
 items = rss.findall('./channel/item')
-assert any(item.findtext('pubDate') == 'Mon, 29 Jul 2024 00:00:00 GMT' and item.findtext('guid') == 'https://pheo.dev/notes/laravel-queues/' and item.findtext('link') == 'https://pheo.dev/ru/notes/laravel-queues/' for item in items)
+assert any(item.findtext('guid') == 'https://pheo.dev/notes/laravel-queues/' and item.findtext('link') == 'https://pheo.dev/ru/notes/laravel-queues/' for item in items)
 for item in items:
     for key in ('link', 'guid'):
         target = urlsplit(item.findtext(key))

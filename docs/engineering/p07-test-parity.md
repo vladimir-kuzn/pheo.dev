@@ -4,6 +4,12 @@ Baseline is accepted P06. The prior Chromium smoke suite can be reproduced
 from `b6fe818cb568aa463e1dbce1bda8d04bfb423557`. Its assertions map to
 Playwright Test as follows.
 
+This table records the original migration. V01 now compares screenshots from
+an isolated build with fixed test content. V02 verifies that revealing the
+theme control does not shift the header or main content.
+The [original captures](https://github.com/vladimir-kuzn/pheo.dev/tree/5c060fb554a21a9fd0d22edd5558ea22a2375965/tests/visual)
+remain available in Git history.
+
 | Existing check | New test ID / destination | Status |
 | --- | --- | --- |
 | browser.py home, theme, storage, history, language and work navigation | E2E-01 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |

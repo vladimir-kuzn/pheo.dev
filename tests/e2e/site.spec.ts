@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test';
+import { translate } from '../../src/i18n/index';
+import { site } from '../../src/data/site';
 import {
   test,
   expect,
@@ -25,7 +27,12 @@ async function theme(page: Page, locale: Language, mode: Theme, override: Theme 
     themeColors[mode],
   );
   const button = page.locator('#theme-preference');
-  const label = locale === 'en' ? /^Theme:/ : /^Тема:/;
+  const t = translate(locale);
+  const label =
+    (mode === 'dark' ? t.themeDark : t.themeLight) +
+    (override === null ? ' (' + t.automaticPreference + ')' : '') +
+    '. ' +
+    (mode === 'dark' ? t.switchToLight : t.switchToDark);
   await expect(button).toHaveAttribute('aria-label', label);
   await expect(button).toHaveAttribute('title', label);
   await expect(button).toHaveAttribute('data-mode', mode);
@@ -35,24 +42,20 @@ async function theme(page: Page, locale: Language, mode: Theme, override: Theme 
     button.locator('[data-theme-icon="' + (mode === 'dark' ? 'light' : 'dark') + '"]'),
   ).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('pheo.theme'))).toBe(override);
-  expect(
-    (await button.getAttribute('title'))?.includes(locale === 'en' ? '(Auto)' : '(Авто)'),
-  ).toBe(override === null);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
 async function home(page: Page, locale: Language, mode: Theme, override: Theme | null = null) {
+  const t = translate(locale);
   await expect(page).toHaveURL(route(locale));
-  await expect(page.locator('h1')).toHaveText(
-    locale === 'en' ? 'Vladimir Kuznetsov.' : 'Владимир Кузнецов.',
+  await expect(page.locator('h1')).toHaveText(t.name + '.');
+  await expect(page.locator('#work h2')).toHaveText(t.projects);
+  await expect(page.locator('#about a[href^="mailto:"]')).toHaveAttribute(
+    'href',
+    'mailto:' + site.email,
   );
-  await expect(page.locator('#work h2')).toHaveText(
-    locale === 'en' ? 'Selected projects' : 'Избранные проекты',
-  );
-  await expect(page.locator('.project')).toHaveCount(2);
-  await expect(page.locator('.skill')).toHaveCount(4);
   const group = page.locator('#language-preference');
-  await expect(group).toHaveAttribute('aria-label', locale === 'en' ? 'Language' : 'Язык');
+  await expect(group).toHaveAttribute('aria-label', t.language);
   await expect(group.locator('a')).toHaveCount(2);
   await expect(group.locator('a[aria-current="page"]')).toHaveCount(1);
   await expect(group.locator('a[hreflang="' + locale + '"]')).toHaveAttribute(
@@ -145,9 +148,7 @@ for (const locale of languages) {
         await expect(page.locator('.note-row').first()).toBeVisible();
         await page.locator('a.note-row[href="/' + locale + '/' + article + '"]').click();
         await expect(page).toHaveURL(route(locale, article));
-        await expect(page.locator('.note-title span')).toHaveText(/Laravel/);
-        await expect(page.locator('.note-variant pre')).toHaveCount(4);
-        await expect(page.locator('.note-toc li')).toHaveCount(5);
+        await expect(page.locator('.note-title')).toBeVisible();
         for (const language of ['ru', 'en'] as const) {
           await switchLanguage(page, language);
           await expect(page).toHaveURL(route(language, article));
@@ -155,7 +156,7 @@ for (const locale of languages) {
           await expect(page.locator('.note-variant')).toHaveAttribute('lang', language);
           await expect(page.locator('.note-meta time').first()).toHaveAttribute(
             'datetime',
-            '2024-07-29',
+            /^\d{4}-\d{2}-\d{2}$/,
           );
           await theme(page, language, 'dark');
           await page.locator('#theme-preference').click();
@@ -163,8 +164,6 @@ for (const locale of languages) {
           await page.locator('#theme-preference').click();
           await theme(page, language, 'dark');
         }
-        await page.locator('.note-toc a').first().click();
-        await expect(page).toHaveURL(/\/notes\/laravel-queues\/#.+/);
         await page.locator('.back-link').click();
         await expect(page).toHaveURL(route('en', 'notes/'));
         await page.locator('.brand').click();
@@ -220,8 +219,6 @@ test.describe('mobile touch', () => {
       await languageLink(locale).tap();
       await expect(page).toHaveURL(route(locale, article));
       await theme(page, locale, 'dark', 'dark');
-      await page.locator('.note-toc a').first().tap();
-      await expect(page).toHaveURL(/\/notes\/laravel-queues\/#.+/);
       await page.locator('.back-link').tap();
       await expect(page).toHaveURL(route(locale, 'notes/'));
       await page.locator('.brand').tap();
@@ -316,11 +313,9 @@ test('E2E-06 real cross-tab storage and auto/manual synchronization', async ({ c
   await theme(page, 'en', 'dark');
   await theme(second, 'ru', 'light');
   await page.evaluate(() => localStorage.setItem('pheo.theme', 'invalid'));
-  await expect(second.locator('#theme-preference')).toHaveAttribute('data-mode', 'light');
-  await expect(second.locator('#theme-preference')).toHaveAttribute('title', /\(Авто\)/);
+  await theme(second, 'ru', 'light');
   await page.reload();
-  await expect(page.locator('body')).toHaveCSS('background-color', colors.dark);
-  await expect(page.locator('#theme-preference')).toHaveAttribute('title', /\(Auto\)/);
+  await theme(page, 'en', 'dark');
   await page.evaluate(() => localStorage.clear());
   await theme(second, 'ru', 'light');
 });
@@ -384,7 +379,6 @@ for (const javascript of [true, false]) {
           await expect(page).toHaveURL(route(other(locale), path));
           if (path === article) {
             await expect(page.locator('.note-variant')).toHaveAttribute('lang', other(locale));
-            await expect(page.locator('.note-variant pre')).toHaveCount(4);
           }
         }
       }

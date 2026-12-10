@@ -69,7 +69,7 @@ other platform downloads are checksum-pinned but require local confirmation.
 No lint check or verify command intentionally rewrites tracked files.
 
 For a local run in the Ubuntu 24.04 reference environment, have Bash, jq, tar and the pinned toolchain available before running the full suite.
-Use Node.js 24.24.0 for the Playwright 1.58 browser installer on Ubuntu, then switch back to the project version before running the suite.
+Use Node.js 24.24.0 for the Playwright browser installer on Ubuntu, then switch back to the project version before running the suite.
 
 ```sh
 python3.12 -m venv .venv
@@ -89,11 +89,12 @@ npm run test:e2e -- --project=chromium --project=firefox --project=webkit
 ```
 
 On Ubuntu use the installation command above to include system libraries.
-The mandatory CI browser job tests the hash-verified build in all three engines
-and compares 24 Chromium screenshots with the original Linux references. In the
-reference environment, use `npm run test:visual` to run those comparisons and
-`npm run test:visual-mutation` to prove that a modified copy of `dist/` fails with
-actual, expected and diff PNGs. CI uploads these artifacts for inspection.
+The CI browser job tests the hash-verified build in all three engines. Run
+`npm run test:visual` to check themes, layout and screenshots on an isolated
+build with fixed test content. `npm run test:visual-mutation` verifies that an
+intentional styling change still fails the comparison. CI saves screenshots on
+failures. Ordinary edits to notes, translations and the contact address require
+no screenshot updates. Published legacy URLs and fragment links are still verified.
 
 ## Architecture
 

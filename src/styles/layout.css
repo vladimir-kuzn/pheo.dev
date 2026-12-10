@@ -39,7 +39,8 @@
 }
 
 .preferences .theme-toggle[hidden] {
-  display: none;
+  /* Reserve the button's space before initialization without exposing the control. */
+  visibility: hidden;
 }
 
 .languages {
