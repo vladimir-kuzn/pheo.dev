@@ -1,6 +1,6 @@
 # Engineering acceptance — P00
 
-Status: **NOT ACCEPTED / evidence collection in progress**. P01–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
+Status: **TECHNICALLY READY / final PR CI and owner acceptance pending**. P01–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
 
 ## Source and CI
 
@@ -33,7 +33,7 @@ Status: **NOT ACCEPTED / evidence collection in progress**. P01–P10 not starte
 | /notes/ | 9464 / 2969 | 7883 / 2268 |
 | /notes/laravel-queues/ | 9628 / 3131 | 7883 / 2268 |
 
-One inline script and one inline stylesheet per document; local favicon only as separate automatic resource in markup. Home logical initial resource sum from markup = 6880 bytes gzip (HTML+favicon); not a measured network transfer. Runtime request inventory verified in supplemental run below; Lighthouse pending. No standalone JS/CSS assets in ZIP. Raw totals are extracted files, not ZIP size.
+One inline script and one inline stylesheet per document; local favicon only as separate automatic resource in markup. Home logical initial resource sum from markup = 6880 bytes gzip (HTML+favicon); not a measured network transfer. Runtime request inventory and Lighthouse measurements verified in supplemental runs below. No standalone JS/CSS assets in ZIP. Raw totals are extracted files, not ZIP size.
 
 ## Route, anchor and link inventory
 
@@ -67,14 +67,33 @@ Original screenshots: 8 home + 8 article, no archive. Desktop 1440×900 / mobile
 - Runtime DOM localization and both article translations in one document, no RU without JS; expected P03.
 - Locale-dependent metadata, ambiguous original selection, no canonical/hreflang/OG/JSON-LD/custom 404; P03/P04/P06.
 - Actions version tags and unsigned baseline, no rulesets; P01/P09. No assumed security feature status.
-- No automated visual diffs; P07. Lighthouse first attempt failed during Chrome launch (debugging port); retry with isolated runner flags. No field metrics inferred.
+- No automated visual diffs; P07. Lighthouse first attempt failed during Chrome launch (debugging port); retry succeeded with isolated runner flags. No field metrics inferred.
 - Local environment could not resolve github.com/pheo.dev; browser attempt with downloaded artifact returned net::ERR_BLOCKED_BY_ADMINISTRATOR on loopback. Web retrieval of public homepage/article/XML/missing URL also unavailable; not proof of production outage. Supplemental CI now establishes public endpoint evidence; owner RF network remains unverified. No DNS/Pages configuration changes.
 
 ## Supplemental evidence (unchanged original artifact)
 
 - [Run 48460688079](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48460688079): matrix step PASS, Lighthouse launch FAIL, public endpoint collection and upload PASS. [Artifact 16360509044](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48460688079/artifacts/16360509044), 4,322,381 bytes, SHA-256 `4fc9a63ab7ff0d1c6c8d24703726ecb6149de3f428a71915a62193a312c21db3` independently matched downloaded ZIP; expires 2027-03-10. Contains 24 PNGs (home/archive/article × desktop/mobile × EN/RU × light/dark), matrix.json, profile.json and production.txt. Chromium 145.0.7632.6, Playwright 1.58.0, Linux 7.0.0-1018-aws/glibc 2.39, DPR 1, fresh context and both localStorage overrides null in all states. CSS font stack recorded, resolved system font not measured. Each state passed viewport/locale/background/no-page-errors checks and recorded only its own document URL (favicon not observed by headless request listener); no external requests observed during capture. Not a full interactive network audit.
-- Independent production evidence at 2026-12-10 02:59:50 UTC: HTTP apex 301 → HTTPS apex 200; HTTPS home, archive, article, RSS, sitemap and robots all 200 with TLS verification 0; unknown path 404 with TLS verification 0. RSS/sitemap application/xml. No listed security headers observed on successful GETs; 404 has host-generated CSP. `https://www.pheo.dev/` failed certificate hostname verification (curl 60); do not bypass TLS; record for P09 and owner review. DNS output missing because dig flags suppressed it; retry. No DNS changes. Origin body/hash, RF access and administrative settings remain unverified.
+- Independent production evidence at 2026-12-10 02:59:50 UTC: HTTP apex 301 → HTTPS apex 200; HTTPS home, archive, article, RSS, sitemap and robots all 200 with TLS verification 0; unknown path 404 with TLS verification 0. RSS/sitemap application/xml. No listed security headers observed on successful GETs; 404 has host-generated CSP. `https://www.pheo.dev/` failed certificate hostname verification (curl 60); do not bypass TLS; record for P09 and owner review. DNS output missing because dig flags suppressed it; corrected in retry below. No DNS changes. Origin body/hash, RF access and administrative settings remain unverified.
 - [PR CI 48460723197](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48460723197) on initial PR head: validate/browser success; deploy skipped as expected. Push CI 48460688117 successful. Supplement failed separately, not green.
+
+## Final supplemental measurements
+
+- [Run 48461630927](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48461630927) on `7fed79c01eb8a53f252831262d548f4be3580228`: all diagnostic steps successful. [Artifact 16361835835](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48461630927/artifacts/16361835835), 802,554 bytes; downloaded ZIP SHA-256 `1b30b82ce7fd188eaf3e1129ba1e9c147a9f4bac7330598d81113d927d76479a` matches GitHub metadata. Expires 2027-03-10. Contains six Lighthouse JSON reports, isolated tool lockfile, production.txt. All six reports have no runWarnings.
+- Lighthouse 13.7.0, Chrome/HeadlessChrome 145, desktop preset, simulated throttling, localhost serving original static-site artifact, Chrome flag --lang=en-US; not live production measurements, not a full locale/theme/mobile Lighthouse matrix. Theme not explicitly forced. Values below are medians of three runs; milliseconds rounded to two decimals. All individual category scores were 100 (including agentic-browsing, not a project acceptance target).
+
+| Route | Performance | Accessibility | Best practices | SEO | LCP ms | CLS | TBT ms | FCP ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| / | 100 | 100 | 100 | 100 | 209.67 | 0 | 0 | 209.67 |
+| /notes/laravel-queues/ | 100 | 100 | 100 | 100 | 254.24 | 0 | 0 | 254.24 |
+
+LCP samples, in run order: home 210.43555 / 209.67225 / 209.41205 ms; article 254.2391 / 253.6005 / 254.53735 ms. No field INP data measured; TBT is not INP. Lighthouse accessibility/SEO scores do not establish complete WCAG compliance or multilingual indexing.
+
+- Production repeat at 2026-12-10 03:07:43 UTC confirms apex HTTP 301→HTTPS 200, valid TLS for apex and all tested resources, unknown path 404; www TLS hostname mismatch persists (curl 60). CNAME for www resolves to vladimir-kuzn.github.io. Apex A records 185.199.108.153, .109.153, .110.153, .111.153 (same 185.199 prefix); AAAA 2606:50c0:8000::153 through 8003::153; NS valentin.ns.cloudflare.com and ines.ns.cloudflare.com. CAA NOERROR with empty answer; DS query SERVFAIL from runner resolver, not proof of absent DS or broken DNSSEC. Investigate www certificate, DS and headers in P09. No DNS/config changes. RF network, actual Pages/environment/security settings and origin body hash remain unverified; owner evidence required at applicable later gates. P00-A05 is baseline observation of accessible settings/endpoints, not proof of security compliance.
+- [CI 48461630950](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48461630950) on same diagnostic SHA: validate/browser PASS, deploy skipped as expected. Final documentation-only revision must pass existing gates before merge.
+
+### Reproduction and retention
+
+The branch-only workflow is removed from final PR to avoid leaving a temporary workflow on main. Exact capture recipe remains in immutable commits [initial capture](https://github.com/vladimir-kuzn/pheo.dev/blob/40f07426a8221c685af8ac6b2ab3fe04cc39cb05/.github/workflows/p00-baseline.yml) and [Lighthouse retry](https://github.com/vladimir-kuzn/pheo.dev/blob/7fed79c01eb8a53f252831262d548f4be3580228/.github/workflows/p00-baseline.yml). Retained helper `docs/engineering/p00_capture.py` can capture the original artifact with pinned Playwright in the recorded environment. Before artifact expiry preserve externally if necessary; alternatively build the original baseline SHA with its lockfile and recorded runtime versions, compare build hashes/sizes, then reproduce the capture on a matching runner. Do not silently replace old screenshots with a new product build; label regenerated evidence and environment differences. Historical CI links are not a guarantee of permanent artifact availability.
 
 ## P00 gates
 
@@ -83,8 +102,8 @@ Original screenshots: 8 home + 8 article, no archive. Desktop 1440×900 / mobile
 | P00-A01 | PASS | Exact source SHA, tree, versions, CI and available settings above |
 | P00-A02 | PASS | Original CI validate/browser all required steps success on exact SHA; existing deprecations logged |
 | P00-A03 | PASS | Inventory and 16 verified reference PNGs; 24 supplemental states including archive captured and artifact digest verified; see below |
-| P00-A04 | BLOCKED | Raw/gzip sizes and runtime requests recorded; Lighthouse launch failure, retry pending |
-| P00-A05 | BLOCKED | Production GET/redirect/TLS/header observations recorded below; DNS retry pending, Pages/environment/security settings inaccessible; RF network conditional |
-| P00-A06 | PASS | Existing PR diff adds only docs and branch-only supplemental workflow; existing product/test/CI files unchanged. Recheck final diff after removal of temporary workflow. |
+| P00-A04 | PASS | Actual raw/gzip sizes, 24-state runtime inventory and six Lighthouse JSON reports verified; lab profile and limits recorded |
+| P00-A05 | PASS | Available repo settings and production GET/TLS/redirect/headers/DNS observed; www and DS findings recorded; inaccessible admin/RF evidence explicitly deferred to applicable gates |
+| P00-A06 | PASS | Baseline documentation and capture helper only; temporary diagnostic workflow removed in final tree; confirm final PR diff and CI before merge. |
 
-No direct main writes, product changes, dependency or test weakening. Rollback: close draft or revert baseline-only changes through PR if merged; no production code needs rollback. P00 remains open until mandatory evidence reviewed and accepted; P01 must start from accepted main, not this unaccepted branch. Merge permission is not established by ability to write.
+No direct main writes, product changes, dependency or test weakening. Rollback: close draft or revert baseline-only changes through PR if merged; no production code needs rollback. P00 evidence complete for accessible baseline criteria; final PR CI, owner merge authorization, merge and post-merge verification remain. P01 must start from accepted main, not this branch. Merge permission is not established by ability to write.
