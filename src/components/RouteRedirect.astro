@@ -34,8 +34,16 @@ const script = inlineModule(redirectSource, 'installRedirect', config);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex,follow" />
+    <meta name="description" content="Continue to the canonical page on pheo.dev." />
     <title>pheo.dev — Continue</title>
     <link rel="canonical" href={fallback} />
+    {negotiate && (
+      <>
+        <link rel="alternate" hreflang="en" href={absoluteUrl(Astro.site, englishHome)} />
+        <link rel="alternate" hreflang="ru" href={absoluteUrl(Astro.site, russianHome)} />
+        <link rel="alternate" hreflang="x-default" href={absoluteUrl(Astro.site, '/')} />
+      </>
+    )}
     <noscript>
       <meta http-equiv="refresh" content={'0;url=' + target} />
     </noscript>

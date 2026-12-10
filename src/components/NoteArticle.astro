@@ -22,7 +22,15 @@ for (const language of locales) {
 <BaseLayout
   locale={locale}
   links={links}
-  meta={{ title: entry.data.title + ' — pheo.dev', description: entry.data.description }}
+  meta={{
+    kind: 'article',
+    title: entry.data.title + ' — pheo.dev',
+    description: entry.data.description,
+    headline: entry.data.title,
+    publishedAt: note.publishedAt,
+    updatedAt: entry.data.updatedAt,
+    tags: entry.data.tags,
+  }}
 >
   <article class="note-article">
     <a class="back-link" href={notesUrl(locale)}>

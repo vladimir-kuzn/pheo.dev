@@ -1,13 +1,6 @@
 import ts from 'typescript';
 
-function scriptJson(value: unknown): string {
-  const json = JSON.stringify(value);
-  if (json === undefined) throw new Error('Inline script configuration must be JSON serializable');
-  return json.replace(
-    /[<>&\u2028\u2029]/g,
-    (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'),
-  );
-}
+import { scriptJson } from './script-json.ts';
 
 // Compile only our import-free browser entry modules at build time. The
 // compiler itself never reaches dist. Type-only imports are erased; runtime

@@ -15,7 +15,7 @@ const notes = await getNotes();
 <BaseLayout
   locale={locale}
   links={archiveLinks()}
-  meta={{ title: t.notes + ' — pheo.dev', description: t.archiveDescription }}
+  meta={{ kind: 'archive', title: t.notes + ' — pheo.dev', description: t.archiveDescription }}
 >
   <div class="archive">
     <h1>{t.notes}</h1>
