@@ -13,7 +13,8 @@ const { note } = Astro.props;
 const target = noteUrl(note.versions.en ? 'en' : 'ru', note.slug);
 const russian = note.versions.ru;
 const russianTarget = note.versions.en && russian ? noteUrl('ru', note.slug) : '';
-const russianFragments = russianTarget && russian ? (await render(russian)).headings.map((h) => h.slug) : [];
+const russianFragments =
+  russianTarget && russian ? (await render(russian)).headings.map((h) => h.slug) : [];
 ---
 
 <RouteRedirect target={target} russianTarget={russianTarget} russianFragments={russianFragments} />

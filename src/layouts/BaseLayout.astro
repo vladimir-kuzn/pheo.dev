@@ -83,7 +83,8 @@ const themeLabels = {
           // Explicit navigation wins over preferences. Only a deliberate language-link
           // activation writes the preference for the next visit to the root URL.
           document.querySelector('#language-preference')?.addEventListener('click', (event) => {
-            const link = event.target instanceof Element ? event.target.closest('a[hreflang]') : null;
+            const link =
+              event.target instanceof Element ? event.target.closest('a[hreflang]') : null;
             const language = link?.getAttribute('hreflang');
             if (language === 'en' || language === 'ru') save('pheo.language', language);
           });
