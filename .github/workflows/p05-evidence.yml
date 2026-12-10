@@ -106,6 +106,41 @@ jobs:
       - name: Exercise responsive layout and print
         if: ${{ !cancelled() }}
         run: python tests/design.py dist "$RUNNER_TEMP/p05-evidence/design"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: static-site
+          path: ${{ runner.temp }}/p04-reference
+          run-id: 48478287670
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - name: Measure CSS growth against accepted P04 artifact
+        run: |
+          python - <<'PY'
+          import gzip
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, "tests")
+          from css_delivery import Styles
+          root = Path(os.environ["RUNNER_TEMP"])
+          result = []
+          for locale in ("en", "ru"):
+              for route in ("", "notes/", "notes/laravel-queues/"):
+                  path = Path(locale) / route / "index.html"
+                  values = []
+                  for directory in (root / "p04-reference", Path("dist")):
+                      data = (directory / path).read_bytes()
+                      parser = Styles()
+                      parser.feed(data.decode())
+                      assert not parser.links
+                      css = "".join(parser.inline).encode()
+                      values.append({"cssBytes": len(css), "cssGzip": len(gzip.compress(css, mtime=0)),
+                                     "htmlBytes": len(data), "htmlGzip": len(gzip.compress(data, mtime=0))})
+                  result.append({"route": str(path), "p04": values[0], "p05": values[1]})
+          (root / "p05-evidence/css-growth.json").write_text(json.dumps(result, indent=2))
+          print(json.dumps(result, indent=2))
+          PY
       - name: Compare actual inline and external CSS builds
         if: ${{ !cancelled() }}
         run: |

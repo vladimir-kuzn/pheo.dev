@@ -20,11 +20,40 @@ def no_overflow(page):
     })""")
 
 
+def keyboard_focus(page):
+    # Track actual sequential keyboard navigation, rather than calling focus().
+    targets = page.locator('a[href], button:not([disabled])').evaluate_all("""nodes =>
+        nodes.filter(el => el.getClientRects().length && el.tabIndex >= 0)
+            .map((el, index) => {
+                el.dataset.focusProbe = String(index);
+                return String(index);
+            })""")
+    assert targets, 'No keyboard targets'
+    seen = set()
+    for _ in range(len(targets) + 20):
+        page.keyboard.press('Tab')
+        focused = page.evaluate("""() => {
+            const el = document.activeElement;
+            if (!el || !el.hasAttribute('data-focus-probe')) return null;
+            const style = getComputedStyle(el);
+            return {id: el.dataset.focusProbe, visible: el.matches(':focus-visible'),
+                outline: style.outlineStyle, width: parseFloat(style.outlineWidth)};
+        }""")
+        if focused is None:
+            continue
+        assert focused['visible'] and focused['outline'] not in ('none', 'hidden') and focused['width'] >= 2, focused
+        seen.add(focused['id'])
+        if seen == set(targets):
+            break
+    assert seen == set(targets), ('Missing keyboard targets', sorted(set(targets) - seen))
+    return len(seen)
+
+
 def main():
     dist = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dist'
     output = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'test-artifacts/design'
     output.mkdir(parents=True, exist_ok=True)
-    results, issues = [], []
+    results, issues, focus_results = [], [], []
     with ThreadingHTTPServer(
         ('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=str(dist))
     ) as server:
@@ -78,13 +107,13 @@ def main():
                             page.emulate_media(reduced_motion='reduce')
                             expect(page.locator('html')).to_have_css('scroll-behavior', 'auto')
                             page.emulate_media(reduced_motion='no-preference')
-                            page.emulate_media(forced_colors='active')
-                            page.keyboard.press('Tab')
-                            focused = page.locator(':focus')
-                            if focused.count() and focused.evaluate(
-                                "(el) => getComputedStyle(el).outlineStyle === 'none'"
-                            ):
-                                issues.append({'forcedColorFocus': [locale, theme, route]})
+                            for forced in ('none', 'active'):
+                                page.emulate_media(forced_colors=forced)
+                                page.reload()
+                                focused = keyboard_focus(page)
+                                focus_results.append({'locale': locale, 'theme': theme,
+                                                      'route': route, 'forcedColors': forced,
+                                                      'targets': focused})
                             page.emulate_media(forced_colors='none')
                         # Verify print tokens and code colors from all screen modes.
                         for route in ('', 'notes/laravel-queues/'):
@@ -166,6 +195,9 @@ def main():
         finally:
             server.shutdown()
             thread.join()
+    (output / 'focus.json').write_text(json.dumps(focus_results, indent=2))
+    assert len(focus_results) == 24
+    print(f'PASS: {sum(row["targets"] for row in focus_results)} sequential keyboard focus observations across 24 conditions')
     (output / 'responsive.json').write_text(json.dumps({'results': results, 'issues': issues}, indent=2))
     assert not issues, issues
     print(f'PASS: {len(results)} responsive/text resize states, local code/table scroll, touch controls and print')
