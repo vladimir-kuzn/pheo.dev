@@ -47,9 +47,10 @@ belongs to P09.
 
 ## Validation and delivery
 
-`npm run verify` performs format/lint, strict Astro type checking, pure Node
-unit tests, static build and HTML/XML checks. Browser tests and audit are
-separate mandatory jobs. Production deployment is only from protected main
+`npm run verify:static` runs format/lint, strict Astro type checking, pure Node
+unit tests, the static build, HTML/XML checks and isolated fixture builds.
+`npm run verify` adds the Playwright Test suite and the visual mutation check.
+CI runs browser tests and audit in separate mandatory jobs. Production deployment is only from protected main
 after successful validate, browser and audit gates. Acceptance evidence and
 approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
 
@@ -95,3 +96,15 @@ font depends on runner). Metadata references the image but never loads it
 in page markup. The root selection document exposes the EN homepage
 preview for crawlers that do not execute its redirect. Canonical locale
 pages use localized descriptive image alt text. No external image service.
+
+## Test migration (P07)
+
+Playwright Test runs named TypeScript cases against the built artifact on a
+loopback static server with explicit 404 and trailing-slash semantics.
+Chromium, Firefox and WebKit projects isolate browser contexts; retries are
+disabled and traces/screenshots retained on failure. Chromium and WebKit
+run mobile touch cases that observe actual touch events. Firefox runs the
+functional suite at narrow and wide viewports. The Python static validator,
+design diagnostics and CSS comparison remain available. Isolated
+fixture builds and visual mutations operate on temporary files. The browser
+job checks the same artifact that deploy receives. See the [parity ledger](docs/engineering/p07-test-parity.md).

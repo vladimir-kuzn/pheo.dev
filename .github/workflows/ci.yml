@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: '3.12.16'
       - run: npm ci
-      - run: npm run verify
+      - run: npm run verify:static
       - name: Verify tracked files remain unchanged
         run: |
           git diff --exit-code
@@ -42,7 +42,7 @@ jobs:
   browser:
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,14 +52,17 @@ jobs:
           name: static-site
           path: dist/
           digest-mismatch: error
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          python-version: '3.12.16'
-      - run: |
-          python -m pip install --only-binary=:all: -r tests/requirements.txt
-      - run: python -m pip check
-      - run: python -m playwright install --with-deps chromium
-      - run: python tests/browser.py
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm install --global --ignore-scripts npm@12.2.3
+      - run: npm ci
+      - run: npx --no-install playwright install --with-deps chromium firefox webkit
+      - run: npm run test:e2e
+      - run: npm run test:visual-mutation
+      - name: Verify tests did not change tracked files
+        run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

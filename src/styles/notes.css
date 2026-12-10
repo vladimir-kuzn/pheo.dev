@@ -34,6 +34,7 @@
   gap: var(--space-inline);
 }
 
+.note-row h2,
 .note-row h3 {
   font-size: var(--text-body);
   font-weight: var(--weight-emphasis);

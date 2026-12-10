@@ -21,11 +21,11 @@ export default [
   },
   ...tseslint.configs.recommended.map((config) => ({
     ...config,
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'tests/**/*.ts', 'playwright.config.ts'],
   })),
   ...astro.configs.recommended,
   {
-    files: ['src/**/*.ts', 'src/**/*.astro'],
+    files: ['src/**/*.ts', 'src/**/*.astro', 'tests/**/*.ts', 'playwright.config.ts'],
     plugins: { '@typescript-eslint': tseslint.plugin },
     languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } },
     rules: {

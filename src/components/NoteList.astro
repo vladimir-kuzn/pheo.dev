@@ -5,8 +5,9 @@ import { noteUrl } from '../i18n/routes';
 interface Props {
   notes: Note[];
   locale: Locale;
+  heading?: 'h2' | 'h3';
 }
-const { notes, locale } = Astro.props;
+const { notes, locale, heading: Heading = 'h3' } = Astro.props;
 ---
 
 {notes.length ? (
@@ -17,7 +18,7 @@ const { notes, locale } = Astro.props;
         <a class="note-row" href={noteUrl(v.locale, note.slug)} hreflang={v.locale}>
           <div class="note-row-content">
             <div>
-              <h3 lang={v.locale}>{v.entry.data.title}</h3>
+              <Heading lang={v.locale}>{v.entry.data.title}</Heading>
               <p>
                 {v.entry.data.tags.join(' · ')}
                 {v.locale !== locale && (
