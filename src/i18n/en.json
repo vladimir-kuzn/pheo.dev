@@ -27,5 +27,14 @@
   "switchToLight": "Switch to light.",
   "switchToDark": "Switch to dark.",
   "automaticPreference": "Auto",
-  "useSystemPreference": "Use browser language (Auto)."
+  "useSystemPreference": "Use browser language (Auto).",
+  "allNotes": "All notes",
+  "backToNotes": "Back to notes",
+  "contents": "Contents",
+  "readingTime": "min read",
+  "updated": "Updated",
+  "originalOnly": "This note is not available in your selected language. The original is shown.",
+  "translation": "English translation",
+  "archiveDescription": "Technical notes on backend development, infrastructure and software engineering.",
+  "rss": "RSS"
 }

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pheo.dev/sitemap.xml

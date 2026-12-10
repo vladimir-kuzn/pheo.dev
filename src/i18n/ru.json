@@ -27,5 +27,14 @@
   "switchToLight": "Включить светлую.",
   "switchToDark": "Включить тёмную.",
   "automaticPreference": "Авто",
-  "useSystemPreference": "Использовать язык браузера (Авто)."
+  "useSystemPreference": "Использовать язык браузера (Авто).",
+  "allNotes": "Все заметки",
+  "backToNotes": "К заметкам",
+  "contents": "Содержание",
+  "readingTime": "мин чтения",
+  "updated": "Обновлено",
+  "originalOnly": "Заметка недоступна на выбранном языке. Показан оригинал.",
+  "translation": "Перевод на русский",
+  "archiveDescription": "Технические заметки о backend-разработке, инфраструктуре и программной инженерии.",
+  "rss": "RSS"
 }

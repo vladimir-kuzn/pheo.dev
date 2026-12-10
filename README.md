@@ -1,6 +1,6 @@
 # pheo.dev
 
-Minimal bilingual personal developer website built with Astro, TypeScript and native CSS. One static HTML page with a small inline preference script and no third-party runtime resources.
+Minimal bilingual personal developer website built with Astro, TypeScript and native CSS. Static HTML pages with a small inline preference script and no third-party runtime resources.
 
 ## Development
 
@@ -45,7 +45,7 @@ CI runs type checks, builds the site, validates links and the single inline scri
 
 ## Architecture
 
-- `src/pages/`: single home route.
+- `src/pages/`: home, notes archive, article and XML feed routes.
 - `src/layouts/`: shared page shell.
 - `src/components/`: header, introduction, project cards, skills, notes and footer.
 - `src/i18n/`: typed translation dictionaries.
@@ -53,6 +53,23 @@ CI runs type checks, builds the site, validates links and the single inline scri
 - `src/styles/`: CSS design tokens and shared styles.
 - `public/`: unchanged static assets.
 - `tests/`: HTML validation and Playwright smoke tests.
+
+## Publishing notes
+
+Create `src/content/notes/<slug>/ru.md` and/or `en.md`. Use a lowercase kebab-case slug and the same publication date for translations.
+
+```yaml
+---
+title: "Title"
+description: "Short summary"
+publishedAt: 2024-07-29
+updatedAt: null
+tags: [PHP, Laravel]
+draft: false
+---
+```
+
+Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. The original remains visible when a translation is unavailable. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The RSS feed uses the original language, and RSS and sitemap use the canonical domain pheo.dev. Preview with `npm run dev`, then commit and run the manual Pages deployment after CI.
 
 ## GitHub Pages
 

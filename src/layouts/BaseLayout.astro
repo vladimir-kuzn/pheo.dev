@@ -4,18 +4,26 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/tokens.css';
 import '../styles/global.css';
+import '../styles/notes.css';
 const t = translate('en');
+interface Meta { title: string; description: string }
+interface Props { home?: string; meta?: Record<'en' | 'ru', Meta> }
+const { home = './', meta = {
+  en: { title: t.name + ' — ' + t.role, description: t.bio },
+  ru: { title: messages.ru.name + ' — ' + messages.ru.role, description: messages.ru.bio },
+} } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="description" content={t.bio} />
+    <meta name="description" content={meta.en.description} />
     <meta name="theme-color" content="#f7f6f2" />
-    <title>{t.name} — {t.role}</title>
-    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
-    <script define:vars={{ messages }}>
+    <title>{meta.en.title}</title>
+    <link rel="icon" href={home + "assets/favicon.svg"} type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title="pheo.dev — Notes" href={home + "rss.xml"} />
+    <script define:vars={{ messages, meta }}>
       // Run before the first paint so a saved theme takes precedence over the OS.
       const root = document.documentElement;
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -62,11 +70,14 @@ const t = translate('en');
         const locale = currentLocale();
         const t = messages[locale];
         root.lang = locale;
-        document.title = t.name + ' — ' + t.role;
-        document.querySelector('meta[name="description"]')?.setAttribute('content', t.bio);
+        document.title = meta[locale].title;
+        document.querySelector('meta[name="description"]')?.setAttribute('content', meta[locale].description);
         for (const el of document.querySelectorAll('[data-i18n]')) {
           const key = el.getAttribute('data-i18n');
-          if (Object.hasOwn(t, key)) el.textContent = t[key] + (el.getAttribute('data-suffix') || '');
+          if (Object.hasOwn(t, key)) el.textContent = (el.getAttribute('data-prefix') || '') + t[key] + (el.getAttribute('data-suffix') || '');
+        }
+        for (const el of document.querySelectorAll('[data-note-view]')) {
+          el.hidden = !el.dataset.noteView.split(' ').includes(locale);
         }
         for (const el of document.querySelectorAll('[data-i18n-aria]')) {
           const key = el.getAttribute('data-i18n-aria');
@@ -150,7 +161,7 @@ const t = translate('en');
   <body>
     <a class="skip" href="#main" data-i18n="skip">{t.skip}</a>
     <div class="shell">
-      <Header />
+      <Header home={home} />
       <main id="main"><slot /></main>
       <Footer />
     </div>
