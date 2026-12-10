@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { translate } from '../../src/i18n/index';
+import type { Messages } from '../../src/i18n/index';
 import { site } from '../../src/data/site';
 import {
   test,
@@ -17,6 +18,12 @@ import {
   route,
   other,
 } from './fixtures';
+
+function translate(locale: Language): Messages {
+  return JSON.parse(
+    readFileSync(new URL('../../src/i18n/' + locale + '.json', import.meta.url), 'utf8'),
+  );
+}
 
 async function theme(page: Page, locale: Language, mode: Theme, override: Theme | null = null) {
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
