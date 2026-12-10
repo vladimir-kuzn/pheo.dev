@@ -77,7 +77,10 @@ const value = (node, name, uri = '') => child(node, name, uri).text;
 function readPage(path) {
   const source = read(path);
   const parseErrors = [];
-  const tree = parse(source, { scriptingEnabled: false, onParseError: (e) => parseErrors.push(e.code) });
+  const tree = parse(source, {
+    scriptingEnabled: false,
+    onParseError: (e) => parseErrors.push(e.code),
+  });
   assert.deepEqual(parseErrors, [], 'HTML parse errors: ' + path);
   const all = nodes(tree).filter((n) => n.tagName);
   const find = (tag, predicate = () => true) =>
@@ -153,6 +156,13 @@ function readPage(path) {
   }
   for (const id of references) assert(ids.has(id), 'Missing ARIA IDREF: ' + path + ' ' + id);
   const h1 = unique('h1', () => true, 'one H1');
+  let previousHeading = 0;
+  for (const heading of all.filter((n) => /^h[1-6]$/.test(n.tagName))) {
+    const level = Number(heading.tagName[1]);
+    assert(text(heading).trim(), 'Empty heading: ' + path);
+    assert(level <= previousHeading + 1, 'Skipped heading level: ' + path);
+    previousHeading = level;
+  }
   const title = text(unique('title', () => true, 'one title')).trim();
   const description = meta('description');
   assert(title && description && text(h1).trim(), 'Empty page text: ' + path);
@@ -229,6 +239,13 @@ const suffixes = new Set([
 ]);
 for (const path of files) {
   assert(suffixes.has(extname(path).toLowerCase()), 'Unexpected production artifact: ' + path);
+  if (['.html', '.xml', '.txt', '.css', '.svg'].includes(extname(path).toLowerCase())) {
+    const source = read(path);
+    assert(
+      !/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{60,}\b/.test(source),
+      'Credential-shaped content in artifact: ' + path,
+    );
+  }
   assert(
     !relative(root, path)
       .split(sep)
@@ -280,7 +297,7 @@ for (const [route, doc] of pages) {
   const locale = locales.find((l) => route.startsWith('/' + l + '/'));
   if (locale) {
     assert.equal(doc.lang, locale);
-    assert.equal(doc.canonical, canonical(route));
+    assert.equal(doc.canonical, canonical(route), 'Canonical mismatch: ' + route);
     assert.notEqual(doc.robots, 'noindex,follow');
     assert.equal(doc.refresh, undefined);
     assert(doc.source.includes('--theme-bg-light:#fafafa;--theme-bg-dark:#141414'));

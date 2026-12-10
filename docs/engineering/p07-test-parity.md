@@ -21,6 +21,7 @@ passed and been reviewed.
 | css_delivery.py P05 measurements | Build comparison diagnostic | Pending |
 | P03/P04/P06 isolated fixture builds | Durable fixture runner | Pending |
 | P00 visual capture and per-pixel comparison | Durable reference and comparator | Pending |
+| Critical artifact contract mutations | I01–I06 isolated mutation runner | Implemented, unverified |
 | Existing architecture.test.mjs | Same node:test, extend boundary/mutation cases | Retained |
 
 E2E uses same-origin loopback server, project-specific browser engines,
