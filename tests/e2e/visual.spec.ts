@@ -14,6 +14,9 @@ const pages = [
   ['article', 'notes/laravel-queues/'],
 ] as const;
 
+// Full-page Chromium captures share renderer resources; serialize the visual matrix.
+test.describe.configure({ mode: 'default' });
+
 test.beforeAll(() => {
   expect(manifest.files).toHaveLength(24);
   expect(readdirSync(reference).sort()).toEqual(manifest.files.map((file) => file.name).sort());
