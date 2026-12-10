@@ -180,5 +180,51 @@
       "width": 390,
       "height": 1361
     }
-  ]
+  ],
+  "approved": {
+    "reason": "P08 owner-approved WCAG contrast correction for dark code comments",
+    "source": {
+      "run": 48504487622,
+      "artifact": 16383481089,
+      "sha256": "9dd018371e9fd284c92f5e7be670ca1140efda6f1fcc9ec8dbff49e2fb51b9d3"
+    },
+    "files": [
+      {
+        "name": "article-desktop-en-dark.png",
+        "bytes": 477559,
+        "sha256": "00bf91968b4d27f34961798952d7fd291be4e990384ccc9689cbac80d5291c3a",
+        "width": 1440,
+        "height": 4388,
+        "changedPixels": 692,
+        "bounds": [421, 2935, 592, 2947]
+      },
+      {
+        "name": "article-desktop-ru-dark.png",
+        "bytes": 592752,
+        "sha256": "e7049d509d7d0173dd7c1f6540cdda28a3fed44508f1defcaa5e19902695c927",
+        "width": 1440,
+        "height": 4847,
+        "changedPixels": 863,
+        "bounds": [421, 3285, 608, 3298]
+      },
+      {
+        "name": "article-mobile-en-dark.png",
+        "bytes": 354429,
+        "sha256": "1b72b0bf239b237aecaf9b7a3d62c2de0169e6e38b0b90616cad89647a3d6e39",
+        "width": 390,
+        "height": 5457,
+        "changedPixels": 508,
+        "bounds": [72, 3649, 241, 3661]
+      },
+      {
+        "name": "article-mobile-ru-dark.png",
+        "bytes": 441571,
+        "sha256": "d9cf1c816d66388bc029ccda97e5af333d0017ae6010fd5f3458462a0fe48c7c",
+        "width": 390,
+        "height": 6353,
+        "changedPixels": 616,
+        "bounds": [72, 4193, 257, 4206]
+      }
+    ]
+  }
 }

@@ -24,7 +24,7 @@ const choices = ['ru', 'en'] as const;
               lang={choice}
               hreflang={choice}
               aria-current={choice === locale ? 'page' : undefined}
-              aria-label={name}
+              aria-label={choice.toUpperCase() + ' ' + name}
               title={name}
             >
               {choice.toUpperCase()}

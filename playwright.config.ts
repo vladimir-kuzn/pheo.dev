@@ -22,9 +22,14 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', testIgnore: '**/visual.spec.ts', use: { browserName: 'chromium' } },
-    { name: 'firefox', testIgnore: '**/visual.spec.ts', use: { browserName: 'firefox' } },
-    { name: 'webkit', testIgnore: '**/visual.spec.ts', use: { browserName: 'webkit' } },
+    { name: 'chromium', testMatch: '**/site.spec.ts', use: { browserName: 'chromium' } },
+    { name: 'firefox', testMatch: '**/site.spec.ts', use: { browserName: 'firefox' } },
+    { name: 'webkit', testMatch: '**/site.spec.ts', use: { browserName: 'webkit' } },
+    {
+      name: 'accessibility',
+      testMatch: '**/accessibility.spec.ts',
+      use: { browserName: 'chromium' },
+    },
     { name: 'visual', testMatch: '**/visual.spec.ts', use: { browserName: 'chromium' } },
   ],
   webServer: {
