@@ -77,15 +77,13 @@ for (const locale of languages) {
         await page.setViewportSize(
           device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 },
         );
-        test
-          .info()
-          .annotations.push({
-            type: 'viewport',
-            description:
-              device === 'mobile' && browserName === 'firefox'
-                ? 'Firefox narrow viewport; isMobile unsupported'
-                : device,
-          });
+        test.info().annotations.push({
+          type: 'viewport',
+          description:
+            device === 'mobile' && browserName === 'firefox'
+              ? 'Firefox narrow viewport; isMobile unsupported'
+              : device,
+        });
         const opposite = other(locale);
         const toggle = page.locator('#theme-preference');
         expect((await page.goto(route(locale)))?.ok()).toBe(true);
