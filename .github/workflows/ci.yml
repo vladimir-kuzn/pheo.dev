@@ -61,6 +61,8 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - run: npm run test:visual-mutation
+      - run: npm run test:performance
+        if: ${{ !cancelled() }}
       - name: Verify tests did not change tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

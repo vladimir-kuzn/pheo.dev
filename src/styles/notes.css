@@ -234,16 +234,18 @@
   text-decoration: var(--shiki-light-text-decoration, none);
 }
 
-:root[data-theme='dark'] .prose .astro-code,
-:root[data-theme='dark'] .prose .astro-code span {
-  color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
-  font-style: var(--shiki-dark-font-style, normal);
-  font-weight: var(--shiki-dark-font-weight, normal);
-  text-decoration: var(--shiki-dark-text-decoration, none);
+@media screen {
+  :root[data-theme='dark'] .prose .astro-code,
+  :root[data-theme='dark'] .prose .astro-code span {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+    font-style: var(--shiki-dark-font-style, normal);
+    font-weight: var(--shiki-dark-font-weight, normal);
+    text-decoration: var(--shiki-dark-text-decoration, none);
+  }
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme]) .prose .astro-code,
   :root:not([data-theme]) .prose .astro-code span {
     color: var(--shiki-dark);

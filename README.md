@@ -46,8 +46,9 @@ checks across two jobs that share one build artifact.
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint and actionlint. |
 | `npm run check` | Astro and TypeScript strictest typecheck. |
 | `npm run verify:static` | Format, lint, types, unit tests, build, static HTML/XML, artifact mutations and isolated content fixture builds. |
-| `npm run verify` | Static verification, the Playwright Test suite and the visual mutation check. Pixel comparisons require the Linux reference environment. |
+| `npm run verify` | Static verification, Playwright Test, a visual mutation and Lighthouse. Pixel comparisons require the Linux reference environment. |
 | `npm run test:integration` / `npm run test:fixtures` | Validate `dist/` separately or build isolated synthetic notes. |
+| `npm run test:a11y` / `npm run test:performance` | Run the Chromium accessibility matrix or the three-sample Lighthouse audits against an existing `dist/`. |
 
 Follow the browser instructions below to run the browser checks locally.
 Prettier deliberately does not rewrite

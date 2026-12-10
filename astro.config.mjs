@@ -1,7 +1,19 @@
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
+import githubDark from '@shikijs/themes/github-dark';
 import GithubSlugger from 'github-slugger';
 import { SITE_ORIGIN } from './src/config/site.ts';
+
+// Keep the existing syntax palette with a WCAG AA comment color on #24292e.
+const accessibleDark = {
+  ...githubDark,
+  name: 'github-dark-accessible-comments',
+  tokenColors: githubDark.tokenColors?.map((token) =>
+    token.scope?.includes('comment') && token.settings.foreground === '#6a737d'
+      ? { ...token, settings: { ...token.settings, foreground: '#8b949e' } }
+      : token,
+  ),
+};
 
 // Preserve published locale-prefixed heading and Markdown reference IDs.
 function noteAnchors({ fileURL }) {
@@ -49,7 +61,7 @@ export default defineConfig({
   // Explicit static locale routes allow custom root negotiation and legacy documents.
   markdown: {
     processor: satteri({ hastPlugins: [noteAnchors] }),
-    shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false },
+    shikiConfig: { themes: { light: 'github-light', dark: accessibleDark }, defaultColor: false },
   },
   build: { format: 'directory', inlineStylesheets: 'always' },
   devToolbar: { enabled: false },

@@ -46,8 +46,9 @@ npm run preview
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint и actionlint. |
 | `npm run check` | Проверка типов Astro и TypeScript в режиме strictest. |
 | `npm run verify:static` | Форматирование, линтеры, типы, модульные тесты, сборка, проверка HTML/XML, мутации артефакта и изолированные сборки тестовых статей. |
-| `npm run verify` | Статическая проверка, Playwright Test и проверка визуальной мутации. Для сравнения пикселей нужно эталонное Linux-окружение. |
+| `npm run verify` | Статическая проверка, Playwright Test, визуальная мутация и Lighthouse. Для сравнения пикселей нужно эталонное Linux-окружение. |
 | `npm run test:integration` / `npm run test:fixtures` | Отдельная проверка `dist/` или изолированная сборка синтетических статей. |
+| `npm run test:a11y` / `npm run test:performance` | Матрица доступности Chromium или по три замера Lighthouse на страницу из существующего `dist/`. |
 
 Для локального запуска браузерных проверок используйте инструкцию ниже.
 Prettier намеренно не переписывает Markdown
