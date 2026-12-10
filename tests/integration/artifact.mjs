@@ -242,7 +242,9 @@ for (const path of files) {
   if (['.html', '.xml', '.txt', '.css', '.svg'].includes(extname(path).toLowerCase())) {
     const source = read(path);
     assert(
-      !/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{60,}\b/.test(source),
+      !/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|\bgh[pousr]_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{60,}\b/.test(
+        source,
+      ),
       'Credential-shaped content in artifact: ' + path,
     );
   }

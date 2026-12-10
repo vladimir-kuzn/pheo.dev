@@ -34,57 +34,148 @@ function check(root) {
 // Deliberately mutate copies of the accepted artifact, never dist or source.
 // Match the expected diagnostic so an unrelated failure cannot kill a mutant.
 const noise = Array.from({ length: 400 }, (_, index) =>
-  createHash('sha256').update('p07-budget-' + index).digest('hex'),
+  createHash('sha256')
+    .update('p07-budget-' + index)
+    .digest('hex'),
 ).join('');
 const cases = [
-  ['unexpected artifact', /Unexpected production artifact/, root => {
-    writeFileSync(join(root, 'unexpected.env'), 'fixture');
-  }],
-  ['credential-shaped content', /Credential-shaped content/, root => {
-    writeFileSync(join(root, 'fixture.txt'), '-----BEGIN ' + 'PRIVATE KEY-----');
-  }],
-  ['false route', /Exact HTML inventory/, root => {
-    cpSync(join(root, home), join(root, 'unexpected.html'));
-  }],
-  ['duplicate ID', /Duplicate ID/, root => {
-    change(root, home, /<\/body>/, '<div id="main"></div></body>');
-  }],
-  ['invalid ARIA reference', /Missing ARIA IDREF/, root => {
-    change(root, home, /<\/body>/, '<span aria-describedby="p07-missing-id">Fixture</span></body>');
-  }],
-  ['invalid heading hierarchy', /Skipped heading level/, root => {
-    change(root, home, /<\/body>/, '<h6>Fixture heading</h6></body>');
-  }],
-  ['missing fragment', /Broken fragment/, root => {
-    change(root, note, /<\/body>/, '<a href="#p07-missing-id">Fixture</a></body>');
-  }],
-  ['wrong canonical', /Canonical mismatch/, root => {
-    change(root, home, /(<link[^>]*rel="canonical"[^>]*href=")https:\/\/pheo\.dev\/en\/(")/, '$1https://pheo.dev/ru/$2');
-  }],
-  ['wrong alternate', /hreflang:/, root => {
-    change(root, home, /(<link[^>]*hreflang="ru"[^>]*href=")https:\/\/pheo\.dev\/ru\/(")/, '$1https://pheo.dev/ru/notes/$2');
-  }],
-  ['external runtime image', /External runtime resource/, root => {
-    change(root, home, /<\/body>/, '<img src="https://example.invalid/mutation.png" alt="Fixture"></body>');
-  }],
-  ['inline event handler', /Inline event handler/, root => {
-    change(root, home, /<\/body>/, '<button onclick="void 0">Fixture</button></body>');
-  }],
-  ['legacy GUID drift', /Feed identity:/, root => {
-    change(root, 'rss.xml', /(<guid[^>]*>)https:\/\/pheo\.dev\/notes\/laravel-queues\/(<\/guid>)/, '$1https://pheo.dev/ru/notes/laravel-queues/$2');
-  }],
-  ['malformed XML', /unexpected close tag|unmatched closing tag|unclosed tag/i, root => {
-    change(root, 'sitemap.xml', /<\/urlset>/, '</broken>');
-  }],
-  ['missing no-JS fallback', /Invalid redirect:/, root => {
-    change(root, 'index.html', /<noscript>[\s\S]*?<\/noscript>/, '');
-  }],
-  ['JS budget', /JS budget:/, root => {
-    change(root, home, /<\/body>/, '<script>/*' + noise.slice(0, 9000) + '*/</script></body>');
-  }],
-  ['HTML budget', /HTML budget:/, root => {
-    change(root, home, /<\/body>/, '<!--' + noise + '--></body>');
-  }],
+  [
+    'unexpected artifact',
+    /Unexpected production artifact/,
+    (root) => {
+      writeFileSync(join(root, 'unexpected.env'), 'fixture');
+    },
+  ],
+  [
+    'credential-shaped content',
+    /Credential-shaped content/,
+    (root) => {
+      writeFileSync(join(root, 'fixture.txt'), '-----BEGIN ' + 'PRIVATE KEY-----');
+    },
+  ],
+  [
+    'false route',
+    /Exact HTML inventory/,
+    (root) => {
+      cpSync(join(root, home), join(root, 'unexpected.html'));
+    },
+  ],
+  [
+    'duplicate ID',
+    /Duplicate ID/,
+    (root) => {
+      change(root, home, /<\/body>/, '<div id="main"></div></body>');
+    },
+  ],
+  [
+    'invalid ARIA reference',
+    /Missing ARIA IDREF/,
+    (root) => {
+      change(
+        root,
+        home,
+        /<\/body>/,
+        '<span aria-describedby="p07-missing-id">Fixture</span></body>',
+      );
+    },
+  ],
+  [
+    'invalid heading hierarchy',
+    /Skipped heading level/,
+    (root) => {
+      change(root, home, /<\/body>/, '<h6>Fixture heading</h6></body>');
+    },
+  ],
+  [
+    'missing fragment',
+    /Broken fragment/,
+    (root) => {
+      change(root, note, /<\/body>/, '<a href="#p07-missing-id">Fixture</a></body>');
+    },
+  ],
+  [
+    'wrong canonical',
+    /Canonical mismatch/,
+    (root) => {
+      change(
+        root,
+        home,
+        /(<link[^>]*rel="canonical"[^>]*href=")https:\/\/pheo\.dev\/en\/(")/,
+        '$1https://pheo.dev/ru/$2',
+      );
+    },
+  ],
+  [
+    'wrong alternate',
+    /hreflang:/,
+    (root) => {
+      change(
+        root,
+        home,
+        /(<link[^>]*hreflang="ru"[^>]*href=")https:\/\/pheo\.dev\/ru\/(")/,
+        '$1https://pheo.dev/ru/notes/$2',
+      );
+    },
+  ],
+  [
+    'external runtime image',
+    /External runtime resource/,
+    (root) => {
+      change(
+        root,
+        home,
+        /<\/body>/,
+        '<img src="https://example.invalid/mutation.png" alt="Fixture"></body>',
+      );
+    },
+  ],
+  [
+    'inline event handler',
+    /Inline event handler/,
+    (root) => {
+      change(root, home, /<\/body>/, '<button onclick="void 0">Fixture</button></body>');
+    },
+  ],
+  [
+    'legacy GUID drift',
+    /Feed identity:/,
+    (root) => {
+      change(
+        root,
+        'rss.xml',
+        /(<guid[^>]*>)https:\/\/pheo\.dev\/notes\/laravel-queues\/(<\/guid>)/,
+        '$1https://pheo.dev/ru/notes/laravel-queues/$2',
+      );
+    },
+  ],
+  [
+    'malformed XML',
+    /unexpected close tag|unmatched closing tag|unclosed tag/i,
+    (root) => {
+      change(root, 'sitemap.xml', /<\/urlset>/, '</broken>');
+    },
+  ],
+  [
+    'missing no-JS fallback',
+    /Invalid redirect:/,
+    (root) => {
+      change(root, 'index.html', /<noscript>[\s\S]*?<\/noscript>/, '');
+    },
+  ],
+  [
+    'JS budget',
+    /JS budget:/,
+    (root) => {
+      change(root, home, /<\/body>/, '<script>/*' + noise.slice(0, 9000) + '*/</script></body>');
+    },
+  ],
+  [
+    'HTML budget',
+    /HTML budget:/,
+    (root) => {
+      change(root, home, /<\/body>/, '<!--' + noise + '--></body>');
+    },
+  ],
 ];
 
 try {
@@ -97,7 +188,11 @@ try {
       mutate(copy);
       const result = check(copy);
       assert.notEqual(result.status, 0, 'Survived mutation: ' + name);
-      assert.match(result.output, diagnostic, 'Wrong failure for mutation: ' + name + '\n' + result.output);
+      assert.match(
+        result.output,
+        diagnostic,
+        'Wrong failure for mutation: ' + name + '\n' + result.output,
+      );
       console.log('PASS mutation: ' + name);
     } finally {
       rmSync(copy, { recursive: true, force: true });
@@ -105,7 +200,9 @@ try {
   }
   const final = check(source);
   assert.equal(final.status, 0, final.output);
-  console.log('PASS: ' + cases.length + ' isolated artifact mutations rejected; baseline still passes');
+  console.log(
+    'PASS: ' + cases.length + ' isolated artifact mutations rejected; baseline still passes',
+  );
 } finally {
   rmSync(workspace, { recursive: true, force: true });
 }

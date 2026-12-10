@@ -16,12 +16,12 @@ passed and been reviewed.
 | browser.py no-JS routes and social image request/decode | E2E-08 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | P06 standalone 404 recovery | E2E-09 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | Python mobile is_mobile/touch context and screenshots | Dedicated visual/responsive projects | Pending; Python retained |
-| check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Bootstrap I01–I06 PASS; original retained; expanded checks pending |
+| check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Expanded I01–I06 PASS; original retained; final CI pending |
 | design.py responsive, print, local overflow, touch, focus | Playwright Test design cases | Pending |
 | css_delivery.py P05 measurements | Build comparison diagnostic | Pending |
 | P03/P04/P06 isolated fixture builds | Durable fixture runner | Pending |
-| P00 visual capture and per-pixel comparison | Durable reference and comparator | Pending |
-| Critical artifact contract mutations | I01–I06 isolated mutation runner | Implemented, unverified |
+| P00 visual capture and per-pixel comparison | Durable reference and comparator | 24/24 original PNGs byte-identical; permanent gate pending |
+| Critical artifact contract mutations | I01–I06 isolated mutation runner | 16/16 PASS in bootstrap; final CI pending |
 | Existing architecture.test.mjs | Same node:test, extend boundary/mutation cases | Retained |
 
 E2E uses same-origin loopback server, project-specific browser engines,
