@@ -34,7 +34,7 @@ function measure(url, filename) {
     [
       'node_modules/lighthouse/cli/index.js',
       url,
-      '--preset=desktop',
+      '--config-path=tests/integration/lighthouse.config.mjs',
       '--throttling-method=simulate',
       '--output=json',
       '--quiet',
