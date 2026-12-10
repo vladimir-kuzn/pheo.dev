@@ -16,8 +16,14 @@ const englishHome = homeUrl('en');
 const russianHome = homeUrl('ru');
 const fallback = absoluteUrl(Astro.site, target);
 const config: RedirectConfig = {
-  target, russianTarget, russianFragments, negotiate, key: preferences.languageKey,
-  locales, fallback: DEFAULT_LOCALE, homes: { en: englishHome, ru: russianHome },
+  target,
+  russianTarget,
+  russianFragments,
+  negotiate,
+  key: preferences.languageKey,
+  locales,
+  fallback: DEFAULT_LOCALE,
+  homes: { en: englishHome, ru: russianHome },
 };
 const script = inlineModule(redirectSource, 'installRedirect', config);
 ---

@@ -62,14 +62,18 @@ export function groupNotes<T extends NoteEntryLike>(entries: readonly T[]): Grou
     if (Object.keys(versions).length === 0) continue;
     const originalLocale = originals[0];
     if (originals.length !== 1 || !originalLocale) {
-      throw new Error('Note ' + slug + ' must have exactly one published original; found ' + originals.length);
+      throw new Error(
+        'Note ' + slug + ' must have exactly one published original; found ' + originals.length,
+      );
     }
     const originalEntry = versions[originalLocale];
     if (!originalEntry) throw new Error('Missing published original: ' + slug);
     notes.push({ slug, versions, publishedAt: group.publishedAt, originalLocale, originalEntry });
   }
   return notes.sort(
-    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0),
+    (a, b) =>
+      b.publishedAt.getTime() - a.publishedAt.getTime() ||
+      (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0),
   );
 }
 

@@ -46,12 +46,14 @@ export function installTheme(config: ThemeRuntimeConfig): void {
     }
   };
   let preference = read();
-  const system = (): Theme => media.matches ? 'dark' : 'light';
+  const system = (): Theme => (media.matches ? 'dark' : 'light');
   const current = (): Theme => resolveTheme(preference, system());
   function apply(): void {
     if (preference === 'auto') delete root.dataset.theme;
     else root.dataset.theme = preference;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', config.theme.colors[current()]);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', config.theme.colors[current()]);
   }
   // This function is executed inline in the head, before the first paint.
   apply();
@@ -62,9 +64,11 @@ export function installTheme(config: ThemeRuntimeConfig): void {
       const mode = current();
       button.dataset.mode = mode;
       const t = config.labels;
-      const label = (mode === 'dark' ? t.themeDark : t.themeLight) +
+      const label =
+        (mode === 'dark' ? t.themeDark : t.themeLight) +
         (preference === 'auto' ? ' (' + t.automaticPreference + ')' : '') +
-        '. ' + (mode === 'dark' ? t.switchToLight : t.switchToDark);
+        '. ' +
+        (mode === 'dark' ? t.switchToLight : t.switchToDark);
       button.setAttribute('aria-label', label);
       button.setAttribute('title', label);
     }
@@ -90,6 +94,7 @@ export function installTheme(config: ThemeRuntimeConfig): void {
       }
     });
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', initialize, { once: true });
   else initialize();
 }

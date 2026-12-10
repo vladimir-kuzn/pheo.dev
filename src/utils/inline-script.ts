@@ -3,8 +3,9 @@ import ts from 'typescript';
 function scriptJson(value: unknown): string {
   const json = JSON.stringify(value);
   if (json === undefined) throw new Error('Inline script configuration must be JSON serializable');
-  return json.replace(/[<>&\u2028\u2029]/g, (char) =>
-    '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'),
+  return json.replace(
+    /[<>&\u2028\u2029]/g,
+    (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'),
   );
 }
 
@@ -22,10 +23,20 @@ export function inlineModule(source: string, entry: string, config: unknown): st
     },
     reportDiagnostics: true,
   });
-  const error = result.diagnostics?.find((diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error);
+  const error = result.diagnostics?.find(
+    (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
+  );
   if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
-  if (/\brequire\s*\(|\bimport\s*\(/.test(result.outputText)) throw new Error('Inline browser module cannot import runtime dependencies');
-  const output = '(()=>{const exports={};\n' + result.outputText + '\nexports.' + entry + '(' + scriptJson(config) + ');\n})();';
+  if (/\brequire\s*\(|\bimport\s*\(/.test(result.outputText))
+    throw new Error('Inline browser module cannot import runtime dependencies');
+  const output =
+    '(()=>{const exports={};\n' +
+    result.outputText +
+    '\nexports.' +
+    entry +
+    '(' +
+    scriptJson(config) +
+    ');\n})();';
   if (/<\/script/i.test(output)) throw new Error('Unsafe script closing tag');
   return output;
 }

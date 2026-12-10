@@ -8,8 +8,11 @@ export function isDateOnly(value: unknown): value is string {
 }
 
 function isUtcDateOnly(value: Date): boolean {
-  return Number.isFinite(value.getTime()) && isDateOnly(value.toISOString().slice(0, 10)) &&
-    value.toISOString().endsWith('T00:00:00.000Z');
+  return (
+    Number.isFinite(value.getTime()) &&
+    isDateOnly(value.toISOString().slice(0, 10)) &&
+    value.toISOString().endsWith('T00:00:00.000Z')
+  );
 }
 
 // Astro's YAML parser converts unquoted timestamps into Date instances before
@@ -36,31 +39,47 @@ export function validateRawDates(source: string, path: string): void {
   }
 }
 
-const date = z.union([z.string(), z.date()])
-  .refine((value) => typeof value === 'string' ? isDateOnly(value) : isUtcDateOnly(value), {
+const date = z
+  .union([z.string(), z.date()])
+  .refine((value) => (typeof value === 'string' ? isDateOnly(value) : isUtcDateOnly(value)), {
     message: 'Expected a real ISO calendar date (YYYY-MM-DD)',
   })
-  .transform((value) => typeof value === 'string' ? new Date(value + 'T00:00:00.000Z') : value);
+  .transform((value) => (typeof value === 'string' ? new Date(value + 'T00:00:00.000Z') : value));
 
-const tags = z.array(z.string().trim().min(1).transform((value) => value.normalize('NFC')))
+const tags = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .transform((value) => value.normalize('NFC')),
+  )
   .superRefine((values, context) => {
     const seen = new Set<string>();
     for (const [index, value] of values.entries()) {
       const key = value.toLowerCase();
-      if (seen.has(key)) context.addIssue({ code: 'custom', path: [index], message: 'Duplicate normalized tag: ' + value });
+      if (seen.has(key))
+        context.addIssue({
+          code: 'custom',
+          path: [index],
+          message: 'Duplicate normalized tag: ' + value,
+        });
       seen.add(key);
     }
   });
 
-export const noteSchema = z.object({
-  title: z.string().trim().min(1),
-  description: z.string().trim().min(1),
-  publishedAt: date,
-  updatedAt: date.nullable().default(null),
-  tags: tags.default([]),
-  draft: z.boolean().default(false),
-  translated: z.boolean().default(false),
-}).strict().refine((data) => !data.updatedAt || data.updatedAt >= data.publishedAt, {
-  message: 'updatedAt must not precede publishedAt',
-  path: ['updatedAt'],
-});
+export const noteSchema = z
+  .object({
+    title: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+    publishedAt: date,
+    updatedAt: date.nullable().default(null),
+    tags: tags.default([]),
+    draft: z.boolean().default(false),
+    translated: z.boolean().default(false),
+  })
+  .strict()
+  .refine((data) => !data.updatedAt || data.updatedAt >= data.publishedAt, {
+    message: 'updatedAt must not precede publishedAt',
+    path: ['updatedAt'],
+  });

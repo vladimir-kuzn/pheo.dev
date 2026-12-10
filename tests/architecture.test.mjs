@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupNotes, original, version, formatDate, readingMinutes, parseNoteId } from '../src/data/note-model.ts';
+import {
+  groupNotes,
+  original,
+  version,
+  formatDate,
+  readingMinutes,
+  parseNoteId,
+} from '../src/data/note-model.ts';
 import { homeUrl, noteUrl, legacyNoteUrl } from '../src/i18n/routes.ts';
 import { absoluteUrl } from '../src/utils/url.ts';
 import { xml } from '../src/utils/xml.ts';
@@ -10,21 +17,51 @@ import { selectLanguage, redirectTarget } from '../src/browser/redirect.ts';
 import { inlineModule } from '../src/utils/inline-script.ts';
 
 const entry = (id, overrides = {}, body = '') => ({
-  id, body, data: {
-    title: 'Fixture', description: 'Fixture description', publishedAt: new Date('2024-07-29T00:00:00Z'),
-    updatedAt: null, tags: [], draft: false, translated: false, ...overrides,
+  id,
+  body,
+  data: {
+    title: 'Fixture',
+    description: 'Fixture description',
+    publishedAt: new Date('2024-07-29T00:00:00Z'),
+    updatedAt: null,
+    tags: [],
+    draft: false,
+    translated: false,
+    ...overrides,
   },
 });
 
 test('grouping validates every path, including drafts, and rejects ambiguous originals', () => {
   assert.throws(() => groupNotes([entry('Bad/en', { draft: true })]), /Invalid note path/);
   assert.throws(() => groupNotes([entry('x/fr')]), /Invalid note path/);
-  assert.throws(() => groupNotes([entry('x/en'), entry('x/en', { draft: true })]), /Duplicate note language/);
-  assert.throws(() => groupNotes([entry('x/en'), entry('x/ru')]), /exactly one published original; found 2/);
-  assert.throws(() => groupNotes([entry('x/en', { translated: true })]), /exactly one published original; found 0/);
-  assert.throws(() => groupNotes([entry('x/ru', { draft: true }), entry('x/en', { translated: true })]), /found 0/);
-  assert.throws(() => groupNotes([entry('x/en'), entry('x/ru', { draft: true, publishedAt: new Date('2024-08-01') })]), /share publishedAt/);
-  assert.deepEqual(groupNotes([entry('x/en', { draft: true }), entry('x/ru', { draft: true })]), []);
+  assert.throws(
+    () => groupNotes([entry('x/en'), entry('x/en', { draft: true })]),
+    /Duplicate note language/,
+  );
+  assert.throws(
+    () => groupNotes([entry('x/en'), entry('x/ru')]),
+    /exactly one published original; found 2/,
+  );
+  assert.throws(
+    () => groupNotes([entry('x/en', { translated: true })]),
+    /exactly one published original; found 0/,
+  );
+  assert.throws(
+    () => groupNotes([entry('x/ru', { draft: true }), entry('x/en', { translated: true })]),
+    /found 0/,
+  );
+  assert.throws(
+    () =>
+      groupNotes([
+        entry('x/en'),
+        entry('x/ru', { draft: true, publishedAt: new Date('2024-08-01') }),
+      ]),
+    /share publishedAt/,
+  );
+  assert.deepEqual(
+    groupNotes([entry('x/en', { draft: true }), entry('x/ru', { draft: true })]),
+    [],
+  );
 });
 
 test('published originals and locale selection are deterministic', () => {
@@ -35,14 +72,26 @@ test('published originals and locale selection are deterministic', () => {
   assert.equal(note.originalLocale, 'ru');
   assert.deepEqual(version(note, 'en'), { entry: en, locale: 'en' });
   assert.deepEqual(version(groupNotes([ru])[0], 'en'), { entry: ru, locale: 'ru' });
-  assert.deepEqual(groupNotes([entry('z/en'), entry('a/en'), entry('b/en', { publishedAt: new Date('2024-08-01') })]).map(n => n.slug), ['b','a','z']);
+  assert.deepEqual(
+    groupNotes([
+      entry('z/en'),
+      entry('a/en'),
+      entry('b/en', { publishedAt: new Date('2024-08-01') }),
+    ]).map((n) => n.slug),
+    ['b', 'a', 'z'],
+  );
   assert.deepEqual(parseNoteId('laravel-queues/ru'), { slug: 'laravel-queues', locale: 'ru' });
 });
 
 test('dates, reading time and paths preserve public contracts', () => {
   assert.equal(formatDate(new Date('2024-07-29T00:00:00Z'), 'en'), '29 Jul 2024');
   assert.equal(readingMinutes(entry('x/en', {}, 'word '.repeat(201))), 2);
-  assert.equal(readingMinutes(entry('x/en', {}, '\x60\x60\x60php\n' + 'word '.repeat(1000) + '\n\x60\x60\x60')), 1);
+  assert.equal(
+    readingMinutes(
+      entry('x/en', {}, '\x60\x60\x60php\n' + 'word '.repeat(1000) + '\n\x60\x60\x60'),
+    ),
+    1,
+  );
   assert.equal(homeUrl('en'), '/en/');
   assert.equal(noteUrl('ru', 'laravel-queues'), '/ru/notes/laravel-queues/');
   assert.equal(legacyNoteUrl('laravel-queues'), '/notes/laravel-queues/');
@@ -77,16 +126,36 @@ test('root language and legacy fragment selection are deterministic', () => {
   assert.equal(selectLanguage('en', ['ru-RU'], locales, DEFAULT_LOCALE), 'en');
   assert.equal(selectLanguage('corrupt', ['fr-FR', 'RU-ru'], locales, DEFAULT_LOCALE), 'ru');
   assert.equal(selectLanguage(null, ['fr-FR'], locales, DEFAULT_LOCALE), 'en');
-  const config = { target: '/en/notes/x/', russianTarget: '/ru/notes/x/', russianFragments: ['ru-якорь'], negotiate: false, key: 'pheo.language', locales, fallback: DEFAULT_LOCALE, homes: { en: '/en/', ru: '/ru/' } };
+  const config = {
+    target: '/en/notes/x/',
+    russianTarget: '/ru/notes/x/',
+    russianFragments: ['ru-якорь'],
+    negotiate: false,
+    key: 'pheo.language',
+    locales,
+    fallback: DEFAULT_LOCALE,
+    homes: { en: '/en/', ru: '/ru/' },
+  };
   assert.equal(redirectTarget(config, 'ru', ['ru-RU'], '#unknown'), config.target);
-  assert.equal(redirectTarget(config, null, [], '#ru-' + encodeURIComponent('якорь')), config.russianTarget);
+  assert.equal(
+    redirectTarget(config, null, [], '#ru-' + encodeURIComponent('якорь')),
+    config.russianTarget,
+  );
   assert.equal(redirectTarget(config, null, [], '#%E0%A4%A'), config.target);
   assert.equal(redirectTarget({ ...config, negotiate: true }, 'ru', ['en-US'], ''), '/ru/');
 });
 
 test('build-time browser compilation rejects runtime imports and escapes HTML', () => {
-  const script = inlineModule('export function start(config: unknown) { return config; }', 'start', { text: '</script><script>alert(1)</script>' });
+  const script = inlineModule(
+    'export function start(config: unknown) { return config; }',
+    'start',
+    { text: '</script><script>alert(1)</script>' },
+  );
   assert.ok(!/<\/script/i.test(script));
   assert.ok(script.includes('\\u003c'));
-  assert.throws(() => inlineModule("import fs from 'node:fs'; export function start() { return fs; }", 'start', {}), /runtime dependencies/);
+  assert.throws(
+    () =>
+      inlineModule("import fs from 'node:fs'; export function start() { return fs; }", 'start', {}),
+    /runtime dependencies/,
+  );
 });

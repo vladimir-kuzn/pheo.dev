@@ -38,7 +38,8 @@ export function redirectTarget(
   }
   if (config.russianTarget && hash.startsWith('#')) {
     try {
-      if (config.russianFragments.includes(decodeURIComponent(hash.slice(1)))) return config.russianTarget;
+      if (config.russianFragments.includes(decodeURIComponent(hash.slice(1))))
+        return config.russianTarget;
     } catch {
       // Invalid fragment encoding cannot override the fallback.
     }

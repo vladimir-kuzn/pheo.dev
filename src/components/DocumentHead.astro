@@ -23,8 +23,18 @@ const labels: ThemeLabels = {
   switchToLight: t.switchToLight,
   switchToDark: t.switchToDark,
 };
-const sharedColors = ':root{--theme-bg-light:' + themeConfig.colors.light + ';--theme-bg-dark:' + themeConfig.colors.dark + '}';
-const script = inlineModule(themeSource, 'installTheme', { key: preferences.themeKey, theme: themeConfig, labels }) +
+const sharedColors =
+  ':root{--theme-bg-light:' +
+  themeConfig.colors.light +
+  ';--theme-bg-dark:' +
+  themeConfig.colors.dark +
+  '}';
+const script =
+  inlineModule(themeSource, 'installTheme', {
+    key: preferences.themeKey,
+    theme: themeConfig,
+    labels,
+  }) +
   inlineModule(languageSource, 'rememberLanguageLinks', { key: preferences.languageKey, locales });
 ---
 
