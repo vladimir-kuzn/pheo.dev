@@ -143,6 +143,28 @@ def check_theme_runtime(browser, base):
     print('PASS: initial theme frame, cross-tab storage, invalid storage and blocked storage')
 
 
+def check_social_preview(browser, base):
+    # Metadata is fetched only by crawlers; normal browsing must not fetch the PNG.
+    for js in (True, False):
+        page = browser.new_page(java_script_enabled=js)
+        requests = []
+        page.on('request', lambda request: requests.append(request.url))
+        for path in ('', 'en/', 'ru/', 'en/notes/', 'ru/notes/',
+                     'en/notes/laravel-queues/', 'ru/notes/laravel-queues/'):
+            page.goto(base + path)
+            page.wait_for_load_state('networkidle')
+            expect(page.locator('meta[property="og:image"]')).to_have_attribute(
+                'content', 'https://pheo.dev/assets/social-preview.png')
+        assert not any('/assets/social-preview.png' in url for url in requests), requests
+        page.close()
+    page = browser.new_page()
+    response = page.goto(base + 'assets/social-preview.png')
+    assert response and response.ok and response.headers['content-type'] == 'image/png'
+    assert page.locator('img').evaluate('(img) => [img.naturalWidth, img.naturalHeight]') == [1200, 630]
+    page.close()
+    print('PASS: social preview local PNG decodes; no automatic image request with or without JS')
+
+
 def main():
     handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / 'dist'))
     with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
@@ -312,6 +334,7 @@ def main():
                                 expect(no_js.locator('.note-variant pre')).to_have_count(4)
                     no_js.close()
                     check_theme_runtime(browser, base)
+                    check_social_preview(browser, base)
                 finally:
                     browser.close()
         finally:

@@ -87,3 +87,11 @@ serializer with the compiled preference controllers. The root selection and
 legacy compatibility documents are noindex; the standalone bilingual 404 is
 also noindex and does not require JavaScript. Three RSS feeds retain their
 P03 semantics. Social preview artwork is subject to owner approval.
+
+The owner-approved graphite social card is a local 1200×630 PNG. Source
+`tools/social-preview.svg` and `python tools/social-preview.py` allow
+regeneration using the pinned Playwright environment (system sans-serif
+font depends on runner). Metadata references the image but never loads it
+in page markup. The root selection document exposes the EN homepage
+preview for crawlers that do not execute its redirect. Canonical locale
+pages use localized descriptive image alt text. No external image service.

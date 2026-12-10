@@ -1,4 +1,5 @@
 import json
+from struct import unpack
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
@@ -17,6 +18,28 @@ for artifact in ROOT.rglob('*'):
     if artifact.is_file():
         assert artifact.suffix.lower() in {'.html', '.xml', '.svg', '.txt', '.css', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff', '.woff2'}, ('Unexpected production artifact', artifact)
         assert not any(part in {'node_modules', 'src', '.astro', 'tests'} for part in artifact.relative_to(ROOT).parts), artifact
+
+preview_path = '/assets/social-preview.png'
+preview = (ROOT / preview_path.lstrip('/')).read_bytes()
+assert preview == (REPO / 'public' / preview_path.lstrip('/')).read_bytes()
+assert preview[:8] == b'\x89PNG\r\n\x1a\n'
+assert preview[12:16] == b'IHDR' and unpack('>II', preview[16:24]) == (1200, 630)
+assert len(preview) < 100_000, len(preview)
+
+def check_preview(doc, locale):
+    alt = {'en': 'pheo.dev on a graphite background', 'ru': 'pheo.dev на графитовом фоне'}[locale]
+    for key, value in {
+        'og:image': origin + preview_path,
+        'og:image:type': 'image/png',
+        'og:image:width': '1200',
+        'og:image:height': '630',
+        'og:image:alt': alt,
+        'twitter:card': 'summary_large_image',
+        'twitter:image': origin + preview_path,
+        'twitter:image:alt': alt,
+    }.items():
+        assert doc.metadata.get(key) == [value], (doc.canonical, key)
+    assert not any(urlsplit(link).path == preview_path for link in doc.links)
 
 class Document(HTMLParser):
     def __init__(self):
@@ -137,7 +160,11 @@ for path in ROOT.rglob('*.html'):
         assert 'installRedirect' not in source, path
         assert not any(token in source for token in ('navigator.languages', 'applyLanguage', 'data-note-view', 'location.replace')), path
     else:
-        assert not doc.jsonld and not doc.metadata, path
+        assert not doc.jsonld, path
+        if relative.parts == ('index.html',):
+            check_preview(doc, 'en')
+        else:
+            assert not doc.metadata, path
         assert relative.parts == ('index.html',) or relative.parts[0] == 'notes', path
         assert doc.robots == 'noindex,follow' and doc.canonical and doc.refresh, path
         assert 'location.replace' in source and not doc.variants, path
@@ -217,8 +244,13 @@ indexable = {doc.canonical: doc for doc in docs.values()
 root_doc = docs[(ROOT / 'index.html').resolve()]
 root_alternates = {'en': origin + '/en/', 'ru': origin + '/ru/', 'x-default': origin + '/'}
 assert root_doc.alternates == root_alternates
+english_home = indexable[origin + '/en/']
+for key in ('og:title', 'og:description', 'og:url', 'og:site_name', 'og:type',
+            'og:locale', 'og:locale:alternate', 'twitter:title', 'twitter:description'):
+    assert root_doc.metadata[key] == english_home.metadata[key], key
 for canonical, doc in indexable.items():
     locale = doc.lang
+    check_preview(doc, locale)
     suffix = urlsplit(canonical).path.removeprefix('/' + locale + '/')
     equivalents = {language: origin + '/' + language + '/' + suffix
                    for language in ('en', 'ru')
@@ -236,7 +268,7 @@ for canonical, doc in indexable.items():
         'og:site_name': domain,
         'og:type': 'article' if doc.variants else 'website',
         'og:locale': {'en': 'en_GB', 'ru': 'ru_RU'}[locale],
-        'twitter:card': 'summary',
+        'twitter:card': 'summary_large_image',
         'twitter:title': doc.title,
         'twitter:description': doc.description,
     }.items():

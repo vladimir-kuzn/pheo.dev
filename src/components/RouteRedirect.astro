@@ -5,6 +5,8 @@ import { inlineModule } from '../utils/inline-script';
 import redirectSource from '../browser/redirect.ts?raw';
 import type { RedirectConfig } from '../browser/redirect.ts';
 import { absoluteUrl } from '../utils/url';
+import { translate } from '../i18n';
+import SocialImage from './SocialImage.astro';
 interface Props {
   target: string;
   russianTarget?: string;
@@ -26,6 +28,8 @@ const config: RedirectConfig = {
   homes: { en: englishHome, ru: russianHome },
 };
 const script = inlineModule(redirectSource, 'installRedirect', config);
+const t = translate(DEFAULT_LOCALE);
+const socialTitle = t.name + ' — ' + t.role;
 ---
 
 <!doctype html>
@@ -42,6 +46,16 @@ const script = inlineModule(redirectSource, 'installRedirect', config);
         <link rel="alternate" hreflang="en" href={absoluteUrl(Astro.site, englishHome)} />
         <link rel="alternate" hreflang="ru" href={absoluteUrl(Astro.site, russianHome)} />
         <link rel="alternate" hreflang="x-default" href={absoluteUrl(Astro.site, '/')} />
+        <meta property="og:title" content={socialTitle} />
+        <meta property="og:description" content={t.bio} />
+        <meta property="og:url" content={fallback} />
+        <meta property="og:site_name" content="pheo.dev" />
+        <meta property="og:type" content="website" />
+        <meta property="og:locale" content="en_GB" />
+        <meta property="og:locale:alternate" content="ru_RU" />
+        <SocialImage locale={DEFAULT_LOCALE} />
+        <meta name="twitter:title" content={socialTitle} />
+        <meta name="twitter:description" content={t.bio} />
       </>
     )}
     <noscript>
