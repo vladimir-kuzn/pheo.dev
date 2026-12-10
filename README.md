@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:4321/>. The page follows the browser's preferred supported language (English or Russian; English fallback) and OS color scheme. The header uses RU / EN text buttons and one sun/moon toggle. Selecting the browser language or system theme clears the corresponding override and resumes automatic detection. Selecting the opposite value stores a manual override locally; preferences are not sent to a server. Tooltips identify automatic preferences. With JavaScript disabled the English page remains usable and follows the OS theme.
+Open <http://localhost:4321/> for English or <http://localhost:4321/ru/> for Russian. The RU / EN links navigate to static localized pages and work without JavaScript. Explicit URLs always determine language; the former `pheo.language` localStorage value is ignored, not deleted. The theme toggle retains automatic OS and manual preferences; without JavaScript the OS theme applies. Preferences are not sent to a server.
 
 ## Build and validation
 
@@ -102,7 +102,7 @@ draft: false
 ---
 ```
 
-Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. The original remains visible when a translation is unavailable. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The RSS feed uses the original language, and RSS and sitemap use the canonical domain pheo.dev. Preview with `npm run dev`, then open a pull request targeting `main`. After all CI checks pass, the tested build is automatically deployed to GitHub Pages.
+Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. Only published language versions have article URLs; each archive links to the available original with its language indicated. The unavailable article language is shown as non-interactive text. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The legacy RSS feed retains original-language items and existing GUIDs while linking to the published original locale; the sitemap lists every actual localized route. Both use the canonical domain pheo.dev. Preview with `npm run dev`, then open a pull request targeting `main`. After all CI checks pass, the tested build is automatically deployed to GitHub Pages.
 
 ## GitHub Pages
 
@@ -115,3 +115,13 @@ Before further public updates, review whether to replace the Everstyle assets li
 ## License and security
 
 Original software code is licensed under the [MIT License](LICENSE), subject to the scope in [CONTENT-LICENSE.md](CONTENT-LICENSE.md). Personal materials, articles and branding are not licensed under MIT. Third-party materials retain their own terms. See [SECURITY.md](SECURITY.md) for private vulnerability reporting and [repository settings](docs/engineering/repository-settings.md) for the maintainer checklist.
+
+## Language URLs and legacy links
+
+English uses unprefixed paths; Russian uses `/ru/`. Astro generates static pages,
+with no language redirect and no duplicate translations in the document. The
+existing locale-prefixed Markdown heading IDs remain stable. A known historical
+Russian heading hash on an English article URL navigates to the corresponding
+Russian URL using a same-origin allowlist. Without JavaScript, use the RU link;
+HTTP cannot redirect a URL fragment because the browser does not send it to the
+server. Theme behavior is unchanged.
