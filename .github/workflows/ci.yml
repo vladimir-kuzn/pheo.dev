@@ -1,10 +1,14 @@
-name: CI
+name: CI/CD
 on:
   push:
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+# Serialize main runs (including manual runs) to prevent overlapping deployments.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('ci-{0}', github.ref) }}
+  cancel-in-progress: false
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -54,3 +58,46 @@ jobs:
           path: test-artifacts/
           if-no-files-found: ignore
           retention-days: 7
+  deploy:
+    needs: [validate, browser]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # An older queued or manually re-run commit must not replace the latest site.
+      - name: Check current main revision
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BUILD_SHA: ${{ github.sha }}
+        run: |
+          current_sha="$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_sha" = "$BUILD_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping outdated revision $BUILD_SHA (main is $current_sha)"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.revision.outputs.deploy == 'true'
+        with:
+          name: static-site
+          path: dist/
+      - uses: actions/configure-pages@v5
+        if: steps.revision.outputs.deploy == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.revision.outputs.deploy == 'true'
+        with:
+          path: dist/
+      - name: Deploy
+        id: deployment
+        if: steps.revision.outputs.deploy == 'true'
+        uses: actions/deploy-pages@v4

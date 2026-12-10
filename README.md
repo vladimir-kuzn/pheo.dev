@@ -71,10 +71,12 @@ draft: false
 ---
 ```
 
-Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. The original remains visible when a translation is unavailable. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The RSS feed uses the original language, and RSS and sitemap use the canonical domain pheo.dev. Preview with `npm run dev`, then commit and run the manual Pages deployment after CI.
+Write Markdown below the frontmatter (headings start at H2; the page supplies H1). Use fenced code blocks, tables and images; keep assets in the repository. Set `draft: true` to exclude that language version from the archive, article and feeds. For translations set `translated: true`. The original remains visible when a translation is unavailable. Reading time is estimated at 200 words/minute excluding fenced code; long notes get an automatic table of contents. The RSS feed uses the original language, and RSS and sitemap use the canonical domain pheo.dev. Preview with `npm run dev`, then commit and push to `main`. After all CI checks pass, the tested build is automatically deployed to GitHub Pages.
 
 ## GitHub Pages
 
-Deployment is manual. Configure Settings → Pages → Source → GitHub Actions when ready (requires an eligible plan for private repositories). Run Deploy Pages on the default branch. Review public contact information and domain settings before publication. No DNS or visibility changes are part of this migration.
+Configure Settings → Pages → Source → GitHub Actions (requires an eligible plan for private repositories). The CI/CD workflow (`.github/workflows/ci.yml`) builds once, validates the static output, and runs Playwright against that same artifact. Pushes to `main` deploy the tested artifact only after both jobs succeed. Pull requests and other branches run checks without publishing. Failed checks leave the deployed site unchanged. Runs on `main` are serialized; outdated revisions are skipped before deployment.
 
-Before publication, replace the Everstyle assets link with the preferred project link if available, add a real résumé, review the copy and screenshots, and consider whether the source-code link should remain visible with a private repository.
+For a manual deployment, open Actions → CI/CD → Run workflow and select `main`. Manual runs use the same validation and browser gates. DNS and repository visibility are managed separately.
+
+Before further public updates, review whether to replace the Everstyle assets link with the preferred project link if available, add a real résumé, review the copy and screenshots, and consider whether the source-code link should remain visible with a private repository.
