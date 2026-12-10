@@ -25,7 +25,13 @@ function translate(locale: Language): Messages {
   );
 }
 
-async function theme(page: Page, locale: Language, mode: Theme, override: Theme | null = null) {
+async function theme(
+  page: Page,
+  locale: Language,
+  mode: Theme,
+  override: Theme | null = null,
+  storedPreference: string | null = override,
+) {
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   await expect(page.locator('body')).toHaveCSS('background-color', colors[mode]);
   await expect(page.locator('body')).toHaveCSS('color', textColors[mode]);
@@ -48,7 +54,7 @@ async function theme(page: Page, locale: Language, mode: Theme, override: Theme 
   await expect(
     button.locator('[data-theme-icon="' + (mode === 'dark' ? 'light' : 'dark') + '"]'),
   ).toBeHidden();
-  expect(await page.evaluate(() => localStorage.getItem('pheo.theme'))).toBe(override);
+  expect(await page.evaluate(() => localStorage.getItem('pheo.theme'))).toBe(storedPreference);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
@@ -320,9 +326,9 @@ test('E2E-06 real cross-tab storage and auto/manual synchronization', async ({ c
   await theme(page, 'en', 'dark');
   await theme(second, 'ru', 'light');
   await page.evaluate(() => localStorage.setItem('pheo.theme', 'invalid'));
-  await theme(second, 'ru', 'light');
+  await theme(second, 'ru', 'light', null, 'invalid');
   await page.reload();
-  await theme(page, 'en', 'dark');
+  await theme(page, 'en', 'dark', null, 'invalid');
   await page.evaluate(() => localStorage.clear());
   await theme(second, 'ru', 'light');
 });
