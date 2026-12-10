@@ -211,3 +211,37 @@ test('raw YAML date checks reject normalization before schema validation', () =>
     /updatedAt/,
   );
 });
+
+test('SEO model respects published equivalents and real article dates', async () => {
+  const { buildSeo } = await import('../src/data/seo.ts');
+  const { scriptJson } = await import('../src/utils/script-json.ts');
+  const person = { name: 'Fixture', role: 'Engineer', github: 'https://github.com/example' };
+  const origin = new URL(SITE_ORIGIN);
+  const path = '/ru/notes/fixture/';
+  const meta = {
+    kind: 'article',
+    title: 'Fixture',
+    headline: 'Fixture </script>',
+    description: 'Text <>&',
+    publishedAt: new Date('2024-02-29'),
+    updatedAt: null,
+    tags: ['PHP'],
+  };
+  const seo = buildSeo(origin, 'ru', path, { ru: path }, meta, person);
+  assert.equal(seo.canonical, SITE_ORIGIN + path);
+  assert.deepEqual(seo.alternates, [{ language: 'ru', href: SITE_ORIGIN + path }]);
+  assert.equal(seo.xDefault, seo.canonical);
+  assert.deepEqual(seo.ogAlternates, []);
+  const article = seo.structuredData['@graph'][0];
+  assert.equal(article.datePublished, '2024-02-29');
+  assert.equal('dateModified' in article, false);
+  const encoded = scriptJson(seo.structuredData);
+  assert.ok(!/<\/script/i.test(encoded));
+  assert.deepEqual(JSON.parse(encoded), seo.structuredData);
+  assert.throws(() => buildSeo(origin, 'ru', path, { en: '/en/notes/fixture/' }, meta, person));
+  const bilingual = buildSeo(origin, 'ru', path, { en: '/en/notes/fixture/', ru: path },
+    { ...meta, updatedAt: new Date('2024-03-01') }, person);
+  assert.equal(bilingual.xDefault, SITE_ORIGIN + '/en/notes/fixture/');
+  assert.deepEqual(bilingual.ogAlternates, ['en_GB']);
+  assert.equal(bilingual.structuredData['@graph'][0].dateModified, '2024-03-01');
+});

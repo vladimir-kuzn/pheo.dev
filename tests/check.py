@@ -1,3 +1,4 @@
+import json
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
@@ -35,23 +36,46 @@ class Document(HTMLParser):
         self.canonical = None
         self.robots = None
         self.refresh = None
+        self.alternates = {}
+        self.metadata = {}
+        self.jsonld = []
+        self.ld_buffer = None
+        self.dates = []
+        self.h1_text = ''
+        self.in_h1 = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == 'script':
-            self.scripts += 1
-            if 'src' in attrs:
-                self.script_sources.append(attrs['src'])
+            if attrs.get('type') == 'application/ld+json':
+                assert 'src' not in attrs
+                self.ld_buffer = ''
+            else:
+                self.scripts += 1
+                if 'src' in attrs:
+                    self.script_sources.append(attrs['src'])
         if tag == 'html':
             self.lang = attrs.get('lang')
         if tag == 'h1':
             self.headings += 1
+            self.in_h1 = True
         if tag == 'title':
             self.in_title = True
         if tag == 'meta' and attrs.get('name') == 'description':
             self.description = attrs.get('content')
         if tag == 'link' and attrs.get('rel') == 'canonical':
+            assert self.canonical is None
             self.canonical = attrs.get('href')
+        if tag == 'link' and attrs.get('rel') == 'alternate' and 'hreflang' in attrs:
+            lang = attrs['hreflang']
+            assert lang not in self.alternates, lang
+            self.alternates[lang] = attrs['href']
+        if tag == 'meta':
+            key = attrs.get('property') or attrs.get('name')
+            if key and key.startswith(('og:', 'article:', 'twitter:')):
+                self.metadata.setdefault(key, []).append(attrs['content'])
+        if tag == 'time' and 'datetime' in attrs:
+            self.dates.append(attrs['datetime'])
         if tag == 'meta' and attrs.get('name') == 'robots':
             self.robots = attrs.get('content')
         if tag == 'meta' and attrs.get('http-equiv') == 'refresh':
@@ -74,10 +98,19 @@ class Document(HTMLParser):
     def handle_endtag(self, tag):
         if tag == 'title':
             self.in_title = False
+        if tag == 'h1':
+            self.in_h1 = False
+        if tag == 'script' and self.ld_buffer is not None:
+            self.jsonld.append(json.loads(self.ld_buffer))
+            self.ld_buffer = None
 
     def handle_data(self, data):
         if self.in_title:
             self.title += data
+        if self.in_h1:
+            self.h1_text += data
+        if self.ld_buffer is not None:
+            self.ld_buffer += data
 
 docs = {}
 for path in ROOT.rglob('*.html'):
@@ -86,9 +119,16 @@ for path in ROOT.rglob('*.html'):
     doc.feed(source)
     relative = path.relative_to(ROOT)
     locale = relative.parts[0] if relative.parts[0] in ('en', 'ru') else None
-    assert doc.headings == 1 and doc.title.strip(), path
-    assert doc.scripts == 1 and not doc.script_sources, 'Expected one inline script'
-    if locale:
+    is_error = relative.parts == ('404.html',)
+    assert doc.headings == 1 and doc.title.strip() and doc.description and doc.canonical, path
+    assert not doc.script_sources
+    assert doc.scripts == (0 if is_error else 1), path
+    if is_error:
+        assert doc.lang == 'en' and doc.robots == 'noindex,follow', path
+        assert doc.canonical == origin + '/404.html' and not doc.refresh, path
+        assert not doc.alternates and not doc.jsonld and not doc.metadata and not doc.variants, path
+        assert {'/en/', '/ru/', '/en/notes/', '/ru/notes/'} <= set(doc.links), path
+    elif locale:
         assert doc.lang == locale and doc.description, path
         assert doc.canonical == origin + '/' + relative.parent.as_posix() + '/', path
         assert doc.robots != 'noindex,follow' and doc.refresh is None, path
@@ -97,6 +137,7 @@ for path in ROOT.rglob('*.html'):
         assert 'installRedirect' not in source, path
         assert not any(token in source for token in ('navigator.languages', 'applyLanguage', 'data-note-view', 'location.replace')), path
     else:
+        assert not doc.jsonld and not doc.metadata, path
         assert relative.parts == ('index.html',) or relative.parts[0] == 'notes', path
         assert doc.robots == 'noindex,follow' and doc.canonical and doc.refresh, path
         assert 'location.replace' in source and not doc.variants, path
@@ -111,10 +152,11 @@ required = {'index.html', 'notes/index.html', 'notes/laravel-queues/index.html'}
 assert {(ROOT / prefix / route).resolve() for prefix in ('en', 'ru') for route in required} <= set(docs)
 assert {(ROOT / route).resolve() for route in required} <= set(docs)
 assert {doc.lang for doc in docs.values()} == {'en', 'ru'}
+assert (ROOT / '404.html').resolve() in docs
 for path, doc in docs.items():
     relative = path.relative_to(ROOT.resolve())
     parts = relative.parts[1:] if relative.parts[0] in ('en', 'ru') else relative.parts
-    assert parts == ('index.html',) or parts[0] == 'notes', path
+    assert parts in (('index.html',), ('404.html',)) or parts[0] == 'notes', path
     if doc.refresh:
         destination = doc.refresh.split('url=', 1)[1]
         target = (ROOT / destination.lstrip('/') / 'index.html').resolve()
@@ -150,7 +192,7 @@ for item in items:
         assert (ROOT / target.path.lstrip('/') / 'index.html').resolve() in docs, target
 sitemap = ET.parse(ROOT / 'sitemap.xml')
 urls = [node.text for node in sitemap.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
-expected = {doc.canonical for doc in docs.values() if not doc.refresh}
+expected = {doc.canonical for doc in docs.values() if not doc.refresh and doc.robots != 'noindex,follow'}
 assert set(urls) == expected and len(urls) == len(expected), urls
 for locale in ('en', 'ru'):
     feed = ET.parse(ROOT / locale / 'rss.xml')
@@ -167,4 +209,74 @@ for locale in ('en', 'ru'):
         links.append(link)
     assert len(links) == len(set(links))
     assert set(links) == {doc.canonical for doc in docs.values() if not doc.refresh and doc.lang == locale and doc.variants}
-print('OK: symmetric static routes, compatibility redirects, headings, IDs/ARIA, links, three RSS feeds and sitemap')
+
+# Validate metadata on every actual canonical HTML page. Alternate clusters
+# follow the static route inventory, never the existence of a source filename.
+indexable = {doc.canonical: doc for doc in docs.values()
+             if not doc.refresh and doc.robots != 'noindex,follow'}
+root_doc = docs[(ROOT / 'index.html').resolve()]
+root_alternates = {'en': origin + '/en/', 'ru': origin + '/ru/', 'x-default': origin + '/'}
+assert root_doc.alternates == root_alternates
+for canonical, doc in indexable.items():
+    locale = doc.lang
+    suffix = urlsplit(canonical).path.removeprefix('/' + locale + '/')
+    equivalents = {language: origin + '/' + language + '/' + suffix
+                   for language in ('en', 'ru')
+                   if origin + '/' + language + '/' + suffix in indexable}
+    xdefault = origin + '/' if not suffix else equivalents.get('en', canonical)
+    alternates = {**equivalents, 'x-default': xdefault}
+    assert doc.alternates == alternates, (canonical, doc.alternates)
+    for language, alternate in equivalents.items():
+        assert indexable[alternate].lang == language
+        assert indexable[alternate].alternates == alternates
+    for key, value in {
+        'og:title': doc.title,
+        'og:description': doc.description,
+        'og:url': canonical,
+        'og:site_name': domain,
+        'og:type': 'article' if doc.variants else 'website',
+        'og:locale': {'en': 'en_GB', 'ru': 'ru_RU'}[locale],
+        'twitter:card': 'summary',
+        'twitter:title': doc.title,
+        'twitter:description': doc.description,
+    }.items():
+        assert doc.metadata.get(key) == [value], (canonical, key, doc.metadata.get(key))
+    assert doc.metadata.get('og:locale:alternate', []) == [
+        {'en': 'en_GB', 'ru': 'ru_RU'}[language]
+        for language in equivalents if language != locale
+    ]
+    if not suffix or doc.variants:
+        assert len(doc.jsonld) == 1 and doc.jsonld[0]['@context'] == 'https://schema.org', canonical
+        graph = {node['@type']: node for node in doc.jsonld[0]['@graph']}
+        dictionary = json.loads((REPO / 'src/i18n' / (locale + '.json')).read_text())
+        page = graph['BlogPosting' if doc.variants else 'ProfilePage']
+        assert page['url'] == canonical and page['inLanguage'] == locale
+        assert page['description'] == doc.description
+        person = page['author' if doc.variants else 'mainEntity']
+        assert person['@type'] == 'Person' and person['name'] == dictionary['name']
+        assert person['url'] == origin + '/' + locale + '/'
+        assert person['sameAs'] == ['https://github.com/vladimir-kuzn']
+        if doc.variants:
+            assert set(graph) == {'BlogPosting'}
+            assert page['headline'] == doc.h1_text.strip()
+            assert page['mainEntityOfPage'] == canonical
+            assert page['datePublished'] == doc.dates[0]
+            assert doc.metadata['article:published_time'] == [doc.dates[0]]
+            assert page['keywords'] == doc.metadata.get('article:tag', [])
+            if len(doc.dates) > 1:
+                assert page['dateModified'] == doc.dates[1]
+                assert doc.metadata['article:modified_time'] == [doc.dates[1]]
+            else:
+                assert 'dateModified' not in page and 'article:modified_time' not in doc.metadata
+        else:
+            assert set(graph) == {'WebSite', 'ProfilePage'}
+            assert graph['WebSite']['url'] == origin + '/'
+            assert graph['WebSite']['inLanguage'] == ['en', 'ru']
+            assert page['name'] == doc.title and person['jobTitle'] == dictionary['role']
+    else:
+        assert not doc.jsonld, canonical
+
+assert root_doc.robots == 'noindex,follow'
+assert not any(doc.alternates for doc in docs.values() if doc.refresh and doc is not root_doc)
+
+print('OK: symmetric routes, redirects, 404, links/ARIA, RSS/sitemap, canonical, hreflang and structured metadata')
