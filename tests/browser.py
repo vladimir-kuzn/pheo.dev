@@ -128,7 +128,32 @@ def main():
                             # Notes use the same preferences and URL in both languages.
                             page.goto(base)
                             page.locator('.section-heading a').click()
-                            expect(page).to_have_url(re.compile(r'/notes/
+                            expect(page).to_have_url(base + 'notes/')
+                            expect(page.locator('.note-row').first).to_be_visible()
+                            page.locator('a[href="./laravel-queues/"]').click()
+                            expect(page).to_have_url(base + 'notes/laravel-queues/')
+                            expect(page.locator('.note-title span:visible')).to_have_text(re.compile(r'Laravel'))
+                            expect(page.locator('.note-variant:visible pre')).to_have_count(4)
+                            expect(page.locator('.note-toc:visible li')).to_have_count(5)
+                            for locale in ('ru', 'en'):
+                                page.locator(f'[data-language="{locale}"]').click()
+                                expect(page.locator('html')).to_have_attribute('lang', locale)
+                                expect(page.locator('.note-variant:visible')).to_have_attribute('lang', locale)
+                                expect(page.locator('.note-meta:visible time').first).to_have_attribute('datetime', '2024-07-29')
+                                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                                for color in ('light', 'dark'):
+                                    if page.locator('#theme-preference').get_attribute('data-mode') != color:
+                                        page.locator('#theme-preference').click()
+                                    expect(page.locator('body')).to_have_css('background-color', COLORS[color])
+                                    page.screenshot(path=ARTIFACTS / f'note-{device}-{locale}-{color}.png', full_page=True)
+                            page.locator('.note-toc:visible a').first.click()
+                            expect(page).to_have_url(re.compile(r'/notes/laravel-queues/#.+'))
+                            page.locator('.back-link').click()
+                            expect(page).to_have_url(base + 'notes/')
+                            page.locator('.brand').click()
+                            expect(page).to_have_url(base)
+                            assert not errors, errors
+                            page.close()
                     fallback = browser.new_page(locale='fr-FR', color_scheme='dark')
                     fallback.goto(base)
                     check(fallback, 'en', 'dark')
@@ -149,101 +174,7 @@ def main():
         finally:
             server.shutdown()
             thread.join()
-    print('OK: one route, desktop/mobile, EN/RU, automatic/manual themes, persistence, fallback, navigation and layout')
-
-
-if __name__ == '__main__':
-    main()
-))
-                            expect(page.locator('.note-row').first).to_be_visible()
-                            page.locator('a[href="./laravel-queues/"]').click()
-                            expect(page).to_have_url(re.compile(r'/notes/laravel-queues/
-                    fallback = browser.new_page(locale='fr-FR', color_scheme='dark')
-                    fallback.goto(base)
-                    check(fallback, 'en', 'dark')
-                    fallback.close()
-                    no_js = browser.new_page(java_script_enabled=False, color_scheme='dark')
-                    no_js.goto(base)
-                    expect(no_js.locator('html')).to_have_attribute('lang', 'en')
-                    expect(no_js.locator('h1')).to_be_visible()
-                    expect(no_js.locator('body')).to_have_css('background-color', COLORS['dark'])
-                    expect(no_js.locator('.preferences')).to_be_hidden()
-                    assert no_js.request.get(base + 'ru/').status == 404
-                    no_js.close()
-                finally:
-                    browser.close()
-        finally:
-            server.shutdown()
-            thread.join()
-    print('OK: one route, desktop/mobile, EN/RU, automatic/manual themes, persistence, fallback, navigation and layout')
-
-
-if __name__ == '__main__':
-    main()
-))
-                            expect(page.locator('.note-title span:visible')).to_have_text(re.compile(r'Laravel'))
-                            expect(page.locator('.note-variant:visible pre')).to_have_count(4)
-                            expect(page.locator('.note-toc:visible li')).to_have_count(5)
-                            for locale in ('ru', 'en'):
-                                page.locator(f'[data-language="{locale}"]').click()
-                                expect(page.locator('html')).to_have_attribute('lang', locale)
-                                expect(page.locator('.note-variant:visible')).to_have_attribute('lang', locale)
-                                expect(page.locator('.note-meta:visible time').first).to_have_attribute('datetime', '2024-07-29')
-                                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-                                for color in ('light', 'dark'):
-                                    if page.locator('#theme-preference').get_attribute('data-mode') != color:
-                                        page.locator('#theme-preference').click()
-                                    expect(page.locator('body')).to_have_css('background-color', COLORS[color])
-                                    page.screenshot(path=ARTIFACTS / f'note-{device}-{locale}-{color}.png', full_page=True)
-                            page.locator('.note-toc:visible a').first.click()
-                            expect(page).to_have_url(re.compile(r'/notes/laravel-queues/#.+'))
-                            page.locator('.back-link').click()
-                            expect(page).to_have_url(re.compile(r'/notes/
-                    fallback = browser.new_page(locale='fr-FR', color_scheme='dark')
-                    fallback.goto(base)
-                    check(fallback, 'en', 'dark')
-                    fallback.close()
-                    no_js = browser.new_page(java_script_enabled=False, color_scheme='dark')
-                    no_js.goto(base)
-                    expect(no_js.locator('html')).to_have_attribute('lang', 'en')
-                    expect(no_js.locator('h1')).to_be_visible()
-                    expect(no_js.locator('body')).to_have_css('background-color', COLORS['dark'])
-                    expect(no_js.locator('.preferences')).to_be_hidden()
-                    assert no_js.request.get(base + 'ru/').status == 404
-                    no_js.close()
-                finally:
-                    browser.close()
-        finally:
-            server.shutdown()
-            thread.join()
-    print('OK: one route, desktop/mobile, EN/RU, automatic/manual themes, persistence, fallback, navigation and layout')
-
-
-if __name__ == '__main__':
-    main()
-))
-                            page.locator('.brand').click()
-                            expect(page).to_have_url(base)
-                            assert not errors, errors
-                            page.close()
-                    fallback = browser.new_page(locale='fr-FR', color_scheme='dark')
-                    fallback.goto(base)
-                    check(fallback, 'en', 'dark')
-                    fallback.close()
-                    no_js = browser.new_page(java_script_enabled=False, color_scheme='dark')
-                    no_js.goto(base)
-                    expect(no_js.locator('html')).to_have_attribute('lang', 'en')
-                    expect(no_js.locator('h1')).to_be_visible()
-                    expect(no_js.locator('body')).to_have_css('background-color', COLORS['dark'])
-                    expect(no_js.locator('.preferences')).to_be_hidden()
-                    assert no_js.request.get(base + 'ru/').status == 404
-                    no_js.close()
-                finally:
-                    browser.close()
-        finally:
-            server.shutdown()
-            thread.join()
-    print('OK: one route, desktop/mobile, EN/RU, automatic/manual themes, persistence, fallback, navigation and layout')
+    print('OK: desktop/mobile, EN/RU, automatic/manual themes, persistence, fallback, notes, navigation and layout')
 
 
 if __name__ == '__main__':
