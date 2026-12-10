@@ -6,17 +6,17 @@ passed and been reviewed.
 
 | Existing check | New test ID / destination | Status |
 | --- | --- | --- |
-| browser.py home, theme, storage, history, language and work navigation | E2E-01 | Implemented, unverified |
-| browser.py archive, article, language, code blocks, TOC, date, back and brand links | E2E-02 | Implemented, unverified |
-| browser.py seven root language negotiation cases | E2E-03 | Implemented, unverified |
-| browser.py unavailable localStorage language/theme | E2E-04 | Implemented, unverified |
-| browser.py historical heading fragments and query | E2E-05 | Implemented, unverified |
-| browser.py actual cross-tab storage and OS changes | E2E-06 | Implemented, unverified |
-| browser.py first observable animation frame | E2E-07 | Implemented, unverified |
-| browser.py no-JS routes and social image request/decode | E2E-08 | Implemented, unverified |
-| P06 standalone 404 recovery | E2E-09 | Implemented, unverified |
+| browser.py home, theme, storage, history, language and work navigation | E2E-01 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py archive, article, language, code blocks, TOC, date, back and brand links | E2E-02 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py seven root language negotiation cases | E2E-03 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py unavailable localStorage language/theme | E2E-04 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py historical heading fragments and query | E2E-05 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py actual cross-tab storage and OS changes | E2E-06 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py first observable animation frame | E2E-07 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| browser.py no-JS routes and social image request/decode | E2E-08 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
+| P06 standalone 404 recovery | E2E-09 | Implemented; bootstrap E2E-01–09 PASS, final CI pending |
 | Python mobile is_mobile/touch context and screenshots | Dedicated visual/responsive projects | Pending; Python retained |
-| check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Implemented, unverified; original retained |
+| check.py HTML/XML/metadata/inventory and security checks | I01–I06 parse5/saxes | Bootstrap I01–I06 PASS; original retained; expanded checks pending |
 | design.py responsive, print, local overflow, touch, focus | Playwright Test design cases | Pending |
 | css_delivery.py P05 measurements | Build comparison diagnostic | Pending |
 | P03/P04/P06 isolated fixture builds | Durable fixture runner | Pending |

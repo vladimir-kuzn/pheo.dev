@@ -1,0 +1,114 @@
+name: P07 visual parity evidence
+on:
+  push:
+    branches: [refactor/p07-testing]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - run: npm install --global --ignore-scripts npm@12.2.3
+      - run: npm ci
+      - run: npm run build
+      - run: python tests/check.py
+      - run: npm run test:integration
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: p00-supplement
+          path: ${{ runner.temp }}/p00-reference
+          run-id: 48460688079
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+      - run: |
+          python -m pip install --only-binary=:all: -r tests/requirements.txt
+          python -m pip check
+          python -m playwright install --with-deps chromium
+      - name: Compare all 24 P00 visual states
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          original = Path("docs/engineering/p00_capture.py").read_text()
+          before = "response = page.goto(base + route)"
+          assert original.count(before) == 1
+          target = Path(os.environ["RUNNER_TEMP"]) / "p07-capture.py"
+          target.write_text(original.replace(before, 'response = page.goto(base + lang + "/" + route)'))
+          PY
+          python "$RUNNER_TEMP/p07-capture.py" dist "$RUNNER_TEMP/p07-visual/current"
+          python - <<'PY'
+          import base64
+          import json
+          import os
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          baseline = root / "p00-reference"
+          output = root / "p07-visual"
+          current = output / "current"
+          reference_paths = sorted(baseline.glob("*.png"))
+          assert len(reference_paths) == 24, len(reference_paths)
+          assert {p.name for p in reference_paths} == {p.name for p in current.glob("*.png")}
+          results = []
+          def url(path):
+              return "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page()
+              for reference in reference_paths:
+                  actual = current / reference.name
+                  if reference.read_bytes() == actual.read_bytes():
+                      result = {"equal": True, "changedPixels": 0, "byteIdentical": True}
+                  else:
+                      result = page.evaluate("""async ([a,b]) => {
+                        async function pixels(src) {
+                          const image = new Image();
+                          image.src = src;
+                          await image.decode();
+                          const canvas = document.createElement('canvas');
+                          canvas.width = image.width;
+                          canvas.height = image.height;
+                          const ctx = canvas.getContext('2d');
+                          ctx.drawImage(image, 0, 0);
+                          return { width: image.width, height: image.height,
+                            data: ctx.getImageData(0, 0, image.width, image.height).data };
+                        }
+                        const x = await pixels(a), y = await pixels(b);
+                        if (x.width !== y.width || x.height !== y.height) {
+                          return {equal:false, reference:[x.width,x.height], actual:[y.width,y.height]};
+                        }
+                        let changedPixels=0;
+                        for (let i=0; i<x.data.length; i+=4) {
+                          if (x.data[i] !== y.data[i] || x.data[i+1] !== y.data[i+1] ||
+                              x.data[i+2] !== y.data[i+2] || x.data[i+3] !== y.data[i+3]) changedPixels++;
+                        }
+                        return {equal:changedPixels===0, changedPixels, width:x.width, height:x.height};
+                      }""", [url(reference), url(actual)])
+                      result["byteIdentical"] = False
+                  results.append({"file": reference.name, **result})
+              browser.close()
+          (output / "visual-comparison.json").write_text(json.dumps(results, indent=2))
+          print(json.dumps(results, indent=2))
+          assert all(result["equal"] for result in results), "Visual regression: inspect actual diff; do not update baseline"
+          print("PASS: 24/24 pixel-identical baseline states")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: p07-visual
+          path: ${{ runner.temp }}/p07-visual/
+          if-no-files-found: error
+          retention-days: 90

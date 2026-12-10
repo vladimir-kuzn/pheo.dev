@@ -20,7 +20,7 @@ const notes = await getNotes();
   <div class="archive">
     <h1>{t.notes}</h1>
     <p class="archive-description">{t.archiveDescription}</p>
-    <NoteList notes={notes} locale={locale} />
+    <NoteList notes={notes} locale={locale} heading="h2" />
     <a class="feed-link" href={feedUrl(locale)}>
       RSS ↗
     </a>
