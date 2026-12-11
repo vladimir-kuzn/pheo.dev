@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, relative, resolve, sep } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
 const root = resolve('dist');
@@ -25,12 +25,7 @@ async function probe(path, filename, mime, status = 200) {
   return { path, status, mime: actualMime, sha256: actual };
 }
 
-const html = ['/', '/en/', '/ru/', '/notes/', '/notes/laravel-queues/'];
-for (const locale of ['en', 'ru']) {
-  html.push('/' + locale + '/notes/', '/' + locale + '/notes/laravel-queues/');
-}
 const entries = [
-  ...html.map((path) => [path, path.slice(1) + 'index.html', ['text/html']]),
   ...['rss.xml', 'en/rss.xml', 'ru/rss.xml', 'sitemap.xml'].map((name) => [
     '/' + name,
     name,
@@ -41,10 +36,19 @@ const entries = [
   ['/assets/social-preview.png', 'assets/social-preview.png', ['image/png']],
   ['/build-smoke-missing-' + sha + '/', '404.html', ['text/html'], 404],
 ];
-for (const filename of readdirSync(root, { recursive: true })) {
-  if (filename.endsWith('.css')) entries.push(['/' + filename, filename, ['text/css']]);
+const files = readdirSync(root, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(root, resolve(entry.parentPath, entry.name)))
+  .sort();
+for (const filename of files) {
+  const path = '/' + filename.split(sep).map(encodeURIComponent).join('/');
+  if (filename.endsWith('.html') && filename !== '404.html') {
+    const route = basename(filename) === 'index.html' ? path.slice(0, -'index.html'.length) : path;
+    entries.push([route, filename, ['text/html']]);
+  }
+  if (filename.endsWith('.css')) entries.push([path, filename, ['text/css']]);
   if (filename.endsWith('.js'))
-    entries.push(['/' + filename, filename, ['text/javascript', 'application/javascript']]);
+    entries.push([path, filename, ['text/javascript', 'application/javascript']]);
 }
 
 async function verifyRedirect(url) {
