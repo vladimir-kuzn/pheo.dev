@@ -8,6 +8,8 @@ const notes = defineCollection({
   loader: glob({
     base: './src/content/notes',
     pattern: '**/*.md',
+    // Measure public images from disk when rendering, even if the Markdown is unchanged.
+    deferRender: true,
     generateId: ({ entry, base }) => {
       const id = entry.replace(/\.md$/, '');
       parseNoteId(id);

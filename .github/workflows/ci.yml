@@ -66,6 +66,7 @@ jobs:
         timeout-minutes: 4
         run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
       - run: npm run test:e2e
+      - run: npm run test:fixtures -- --browser
       - run: npm run test:visual
       - run: npm run test:visual-mutation
       - run: npm run test:performance

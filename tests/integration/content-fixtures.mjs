@@ -15,6 +15,10 @@ import { resolve } from 'node:path';
 const repo = process.cwd();
 const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-content-fixtures-'));
 const notes = resolve(workspace, 'src/content/notes');
+const imagePath = '/assets/review%20figure.png';
+const imageUrl = imagePath + '?version=1';
+const svgPath = '/assets/diagram.svg';
+const fluidSvgPath = '/assets/fluid-diagram.svg';
 
 function run(script, args = []) {
   const result = spawnSync(process.execPath, [resolve(repo, script), ...args], {
@@ -27,7 +31,7 @@ function run(script, args = []) {
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
-function note(slug, locale, { draft = false, translated = false } = {}) {
+function note(slug, locale, { draft = false, translated = false, body } = {}) {
   const dir = resolve(notes, slug);
   mkdirSync(dir, { recursive: true });
   writeFileSync(
@@ -41,7 +45,9 @@ draft: ${draft}
 translated: ${translated}
 ---
 
-## Example
+${
+  body ??
+  `## Example
 
 See [the first heading](#example).
 
@@ -57,8 +63,63 @@ A second heading and a footnote.[^citation]
 
 ## ${locale.toUpperCase()} Example
 
+## 🚀
+
+## Heading
+
+## Heading-1
+
+## 🌙
+
 [^citation]: Local reference.
+`
+}
 `,
+  );
+}
+
+async function checkImageLayout(artifact, article) {
+  const { chromium } = await import('@playwright/test');
+  const origin = 'http://127.0.0.1:4173';
+  const pageUrl = origin + '/en/notes/fixture-image/';
+  const figureUrl = origin + imageUrl;
+  const browser = await chromium.launch();
+  const { promise: imageResponse, resolve: releaseImage } = Promise.withResolvers();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+    await page.route('**/*', async (route) => {
+      const url = route.request().url();
+      if (url === pageUrl) return route.fulfill({ contentType: 'text/html', body: article });
+      if (url === figureUrl) {
+        await imageResponse;
+        return route.fulfill({ path: resolve(artifact, 'assets/review figure.png') });
+      }
+      return route.abort();
+    });
+
+    await page.goto(pageUrl, { waitUntil: 'domcontentloaded' });
+    const image = page.getByRole('img', { name: 'Example image' });
+    const nextHeading = page.getByRole('heading', { name: 'After the image' });
+    const before = await nextHeading.boundingBox();
+    const imageBefore = await image.boundingBox();
+    assert(before && imageBefore && imageBefore.height > 100 && imageBefore.width < 390);
+    assert.equal(await image.evaluate((img) => img.naturalWidth), 0);
+    releaseImage();
+    await page.waitForLoadState('load');
+    assert.equal(await image.evaluate((img) => img.naturalWidth), 1200);
+    assert.deepEqual(await nextHeading.boundingBox(), before);
+    assert.deepEqual(await image.boundingBox(), imageBefore);
+    console.log('PASS: article reserves image space at 390px before the response');
+  } finally {
+    releaseImage();
+    await browser.close();
+  }
+}
+
+function writeDiagram(path, attributes) {
+  writeFileSync(
+    resolve(workspace, 'public' + path),
+    `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}><rect width="100%" height="100%"/></svg>`,
   );
 }
 
@@ -82,6 +143,31 @@ try {
   note('fixture-draft-translation', 'en');
   note('fixture-draft-translation', 'ru', { draft: true, translated: true });
   note('fixture-all-draft', 'ru', { draft: true });
+  cpSync(
+    resolve(workspace, 'public/assets/social-preview.png'),
+    resolve(workspace, 'public/assets/review figure.png'),
+  );
+  note('fixture-image', 'en', {
+    body: `## Start\n\n![Example image](${imageUrl})\n\n## After the image\n\nMore text.\n`,
+  });
+  writeDiagram(svgPath, 'viewBox="0 0 640 480"');
+  writeDiagram(fluidSvgPath, 'width="100%" height="100%"');
+  note('fixture-diagram', 'en', {
+    body:
+      `![Public diagram](${svgPath})\n\n![Relative diagram](./relative.svg)\n\n` +
+      `![Fluid diagram](${fluidSvgPath})\n`,
+  });
+  cpSync(resolve(workspace, 'public' + svgPath), resolve(notes, 'fixture-diagram/relative.svg'));
+  const code = 'word '.repeat(450);
+  const shortFence = '`'.repeat(3);
+  const backticks = '`'.repeat(4);
+  note('fixture-reading', 'en', {
+    body:
+      'word '.repeat(201) +
+      `\n\n~~~text\n${code}\n~~~\n\n> ~~~text\n> ${code}\n> ~~~\n\n` +
+      `${backticks}text\n${code}\n${shortFence}\n${code}\n${backticks}\n\n` +
+      `    ${code}\n\n~~~text\n${code}\n`,
+  });
 
   const built = run('node_modules/.bin/astro', ['build']);
   assert.equal(built.status, 0, built.output);
@@ -108,7 +194,57 @@ try {
         '<h2 id="' + locale + '-' + locale + '-example">' + locale.toUpperCase() + ' Example</h2>',
       ),
     );
+    const toc = article.match(/<nav class="note-toc".*?<\/nav>/s)?.[0];
+    assert(toc);
+    for (const [id, label] of [
+      [locale + '-heading-2', '🚀'],
+      [locale + '-heading', 'Heading'],
+      [locale + '-heading-1', 'Heading-1'],
+      [locale + '--1', '🌙'],
+    ]) {
+      assert(toc.includes('href="#' + id + '">' + label + '</a>'), label);
+      assert(article.includes('<h2 id="' + id + '">' + label + '</h2>'), label);
+    }
   }
+
+  const artifact = resolve(workspace, 'dist');
+  const imageArticle = readFileSync(resolve(artifact, 'en/notes/fixture-image/index.html'), 'utf8');
+  const image = imageArticle.match(/<img [^>]+>/)?.[0];
+  assert(image);
+  assert(image.includes('src="' + imageUrl + '"'));
+  assert(image.includes('alt="Example image"'));
+  assert(image.includes('width="1200"'));
+  assert(image.includes('height="630"'));
+  assert.match(imageArticle, /· 1 min read/);
+  const readingArticle = readFileSync(
+    resolve(artifact, 'en/notes/fixture-reading/index.html'),
+    'utf8',
+  );
+  assert.match(readingArticle, /· 2 min read/);
+  if (process.argv.includes('--browser')) await checkImageLayout(artifact, imageArticle);
+
+  const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');
+  const initialDiagrams = readFileSync(diagramArticle, 'utf8').match(/<img [^>]+>/g);
+  assert.equal(initialDiagrams?.length, 3);
+  for (const diagram of initialDiagrams.slice(0, 2)) {
+    assert(diagram.includes('width="640"'));
+    assert(diagram.includes('height="480"'));
+  }
+  assert(initialDiagrams[2].includes('src="' + fluidSvgPath + '"'));
+  assert.doesNotMatch(initialDiagrams[2], /\b(?:width|height)=/);
+  writeDiagram(svgPath, 'viewBox="10,  20, 960, 540"');
+  const rebuilt = run('node_modules/.bin/astro', ['build']);
+  assert.equal(rebuilt.status, 0, rebuilt.output);
+  const updatedDiagram = readFileSync(diagramArticle, 'utf8').match(/<img [^>]+>/)?.[0];
+  assert(updatedDiagram);
+  assert(updatedDiagram.includes('src="' + svgPath + '"'));
+  assert(updatedDiagram.includes('width="960"'));
+  assert(updatedDiagram.includes('height="540"'));
+  assert(
+    readFileSync(resolve(artifact, 'assets/diagram.svg'), 'utf8').includes(
+      'viewBox="10,  20, 960, 540"',
+    ),
+  );
 
   note('fixture-ambiguous', 'en');
   note('fixture-ambiguous', 'ru');
@@ -116,7 +252,7 @@ try {
   assert.notEqual(rejected.status, 0, rejected.output);
   assert.match(rejected.output, /Note fixture-ambiguous must have exactly one published original/);
 
-  console.log('PASS: isolated EN-only, RU-only, draft, escaping, anchor and ambiguous fixtures');
+  console.log('PASS: isolated locales, drafts, escaping, anchors, images and reading time');
 } finally {
   rmSync(workspace, { recursive: true, force: true });
 }
