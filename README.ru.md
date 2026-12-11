@@ -18,9 +18,7 @@ npm run dev
 ## Сборка и проверка
 
 ```sh
-npm run check
-npm run build
-python3 tests/check.py
+npm run verify:local
 npm run preview
 ```
 
@@ -36,9 +34,10 @@ npm run preview
 
 ## Качество кода
 
-Используйте указанные выше зафиксированные версии Node.js, npm и Python.
-Перед `npm run verify` активируйте виртуальное окружение Python 3.12.16,
-в котором доступна команда `python`, и установите браузеры по инструкции ниже.
+Для повседневных правок запускайте `npm run verify:local` после `npm ci`.
+Этой команде достаточно зафиксированных версий Node.js и npm. Для полного
+`npm run verify` активируйте виртуальное окружение Python 3.12.16, в котором
+доступна команда `python`, и установите браузеры по инструкции ниже.
 В CI статические и браузерные проверки разделены на две задачи с одним артефактом сборки.
 
 | Команда | Назначение |
@@ -47,8 +46,9 @@ npm run preview
 | `npm run format:check` | Проверка Prettier без изменения файлов. |
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint и actionlint. |
 | `npm run check` | Проверка типов Astro и TypeScript в режиме strictest. |
-| `npm run verify:static` | Форматирование, линтеры, типы, модульные тесты, сборка, проверка HTML/XML, мутации артефакта и изолированные сборки тестовых статей. |
-| `npm run verify` | Статическая проверка, Playwright Test, визуальная мутация и Lighthouse. Для сравнения пикселей нужно эталонное Linux-окружение. |
+| `npm run verify:local` | Форматирование, линтеры исходников, типы, модульные тесты, сборка и проверка HTML/XML. |
+| `npm run verify:static` | Локальные проверки, actionlint, проверка синтаксиса Python, мутации артефакта и изолированные сборки тестовых статей. |
+| `npm run verify` | Статическая проверка, Playwright Test, сравнение скриншотов, визуальная мутация и Lighthouse. Для сравнения пикселей нужно эталонное Linux-окружение. |
 | `npm run test:integration` / `npm run test:fixtures` | Отдельная проверка `dist/` или изолированная сборка синтетических статей. |
 | `npm run test:a11y` / `npm run test:performance` | Матрица доступности Chromium или по три замера Lighthouse на страницу из существующего `dist/`. |
 

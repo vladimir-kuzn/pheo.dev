@@ -18,9 +18,7 @@ Open <http://localhost:4321/en/> for English or <http://localhost:4321/ru/> for 
 ## Build and validation
 
 ```sh
-npm run check
-npm run build
-python3 tests/check.py
+npm run verify:local
 npm run preview
 ```
 
@@ -36,10 +34,11 @@ Review dependency updates through a PR. Keep direct versions exact, regenerate t
 
 ## Code quality
 
-Use the pinned Node.js, npm and Python versions above. Activate a Python 3.12.16
-virtual environment (with the `python` command available) and install the
-browsers below before running `npm run verify`. CI splits static and browser
-checks across two jobs that share one build artifact.
+Run `npm run verify:local` after `npm ci` for everyday changes. It uses the pinned
+Node.js and npm without requiring Python, Playwright browsers or actionlint.
+For the full `npm run verify` suite, activate a Python 3.12.16 virtual environment
+(with the `python` command available) and install the browsers below. CI splits
+static and browser checks across two jobs that share one build artifact.
 
 | Command | Purpose |
 | --- | --- |
@@ -47,8 +46,9 @@ checks across two jobs that share one build artifact.
 | `npm run format:check` | Verify Prettier formatting without writing files. |
 | `npm run lint` | ESLint (JS/TS/Astro), Stylelint, Markdownlint and actionlint. |
 | `npm run check` | Astro and TypeScript strictest typecheck. |
-| `npm run verify:static` | Format, lint, types, unit tests, build, static HTML/XML, artifact mutations and isolated content fixture builds. |
-| `npm run verify` | Static verification, Playwright Test, a visual mutation and Lighthouse. Pixel comparisons require the Linux reference environment. |
+| `npm run verify:local` | Format, source lint, types, unit tests, build and static HTML/XML validation. |
+| `npm run verify:static` | Local verification plus actionlint, Python syntax checks, artifact mutations and isolated content fixture builds. |
+| `npm run verify` | Static verification, Playwright Test, visual comparisons, a visual mutation and Lighthouse. Pixel comparisons require the Linux reference environment. |
 | `npm run test:integration` / `npm run test:fixtures` | Validate `dist/` separately or build isolated synthetic notes. |
 | `npm run test:a11y` / `npm run test:performance` | Run the Chromium accessibility matrix or the three-sample Lighthouse audits against an existing `dist/`. |
 

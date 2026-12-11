@@ -173,10 +173,17 @@ const cases = [
     },
   ],
   [
+    'extra inline script',
+    /Script count:/,
+    (root) => {
+      change(root, home, /<\/body>/, '<script>void 0</script></body>');
+    },
+  ],
+  [
     'JS budget',
     /JS budget:/,
     (root) => {
-      change(root, home, /<\/body>/, '<script>/*' + noise.slice(0, 9000) + '*/</script></body>');
+      change(root, home, /(<script>[\s\S]*?)(<\/script>)/, '$1/*' + noise.slice(0, 9000) + '*/$2');
     },
   ],
   [

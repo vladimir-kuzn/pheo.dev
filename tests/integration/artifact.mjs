@@ -167,6 +167,7 @@ function readPage(path) {
   const title = text(unique('title', () => true, 'one title')).trim();
   const description = meta('description');
   assert(title && description && text(h1).trim(), 'Empty page text: ' + path);
+  assert.equal(scripts.length, path === file('/404.html') ? 0 : 1, 'Script count: ' + path);
   const doc = {
     source,
     ids,
@@ -458,6 +459,13 @@ for (const locale of [null, ...locales]) {
     expectedItems.sort((a, b) => a.guid.localeCompare(b.guid)),
     'Feed identity: ' + prefix,
   );
+  if (!locale) {
+    const historicalItem = items.find(
+      (item) => value(item, 'guid') === canonical('/notes/laravel-queues/'),
+    );
+    assert(historicalItem, 'Missing historical RSS GUID');
+    assert.equal(value(historicalItem, 'link'), canonical('/ru/notes/laravel-queues/'));
+  }
 }
 
 // I05: static discovery metadata and JSON-LD.
