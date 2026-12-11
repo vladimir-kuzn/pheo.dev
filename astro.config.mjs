@@ -31,7 +31,6 @@ function noteAnchors({ fileURL }) {
       const slugger = new GithubSlugger();
       const prefix = locale + '-';
       const originalIds = new Set();
-      const emittedIds = new Set();
       const elements = [...markdownElements(root)];
 
       // Collect all targets before rewriting links, including forward references.
@@ -41,7 +40,6 @@ function noteAnchors({ fileURL }) {
           (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
         if (!id) continue;
         originalIds.add(String(id));
-        emittedIds.add(prefix + id);
         ctx.setProperty(node, 'id', prefix + id);
       }
 
@@ -55,7 +53,8 @@ function noteAnchors({ fileURL }) {
           } catch {
             // A literal percent in an ID may still be a valid target.
           }
-          if (originalIds.has(id) && !emittedIds.has(id)) {
+          // Source IDs take precedence over a matching generated ID in Markdown links.
+          if (originalIds.has(id)) {
             ctx.setProperty(node, 'href', '#' + prefix + fragment);
           }
         }

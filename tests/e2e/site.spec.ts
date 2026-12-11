@@ -434,3 +434,28 @@ for (const javascript of [true, false]) {
     });
   });
 }
+
+for (const path of routes) {
+  test('E2E-11 long note titles and tags reflow at 320px on /en/' + path, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    expect((await page.goto(route('en', path)))?.ok()).toBe(true);
+    const identifier = String.raw`Vendor\Package\Infrastructure\RateLimiting\DistributedRateLimiter::increment()`;
+    const selectors =
+      path === article
+        ? ['.note-title span', '.note-meta p']
+        : ['.note-row h2, .note-row h3', '.note-row p'];
+
+    for (const selector of selectors) {
+      const field = page.locator(selector).first();
+      await expect(field).toBeVisible();
+      const overflows = await field.evaluate((element, text) => {
+        const children = [...element.childNodes];
+        element.textContent = text;
+        const overflows = document.documentElement.scrollWidth > innerWidth;
+        element.replaceChildren(...children);
+        return overflows;
+      }, identifier);
+      expect.soft(overflows, selector + ' causes horizontal page overflow').toBe(false);
+    }
+  });
+}

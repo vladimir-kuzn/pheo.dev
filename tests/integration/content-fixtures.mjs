@@ -45,14 +45,17 @@ translated: ${translated}
 
 See [the first heading](#example).
 
-See [the next heading](#example-1), [the published anchor](#${locale}-example),
-[the page landmark](#main) and [the non-ASCII heading](#caf%C3%A9).
+See [the next heading](#example-1), [the published anchor](#${locale}-example-1),
+[the page landmark](#main), [the non-ASCII heading](#caf%C3%A9)
+and [the locale-named heading](#${locale}-example).
 
 ## Example
 
 A second heading and a footnote.[^citation]
 
 ## Café
+
+## ${locale.toUpperCase()} Example
 
 [^citation]: Local reference.
 `,
@@ -92,12 +95,19 @@ try {
     for (const [fragment, label] of [
       [locale + '-example', 'the first heading'],
       [locale + '-example-1', 'the next heading'],
-      [locale + '-example', 'the published anchor'],
+      [locale + '-example-1', 'the published anchor'],
       ['main', 'the page landmark'],
       [locale + '-caf%C3%A9', 'the non-ASCII heading'],
+      [locale + '-' + locale + '-example', 'the locale-named heading'],
     ]) {
       assert(article.includes('href="#' + fragment + '">' + label + '</a>'), label);
     }
+    assert(article.includes('<h2 id="' + locale + '-example">Example</h2>'));
+    assert(
+      article.includes(
+        '<h2 id="' + locale + '-' + locale + '-example">' + locale.toUpperCase() + ' Example</h2>',
+      ),
+    );
   }
 
   note('fixture-ambiguous', 'en');
