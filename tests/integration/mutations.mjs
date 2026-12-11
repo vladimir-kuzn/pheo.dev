@@ -183,7 +183,7 @@ const cases = [
     'JS budget',
     /JS budget:/,
     (root) => {
-      change(root, home, /(<script>[\s\S]*?)(<\/script>)/, '$1/*' + noise.slice(0, 9000) + '*/$2');
+      change(root, home, /(<script>[\s\S]*?)(<\/script>)/i, '$1/*' + noise.slice(0, 9000) + '*/$2');
     },
   ],
   [
