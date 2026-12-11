@@ -69,14 +69,12 @@ other platform downloads are checksum-pinned but require local confirmation.
 No lint check or verify command intentionally rewrites tracked files.
 
 For a local run in the Ubuntu 24.04 reference environment, have Bash, jq, tar and the pinned toolchain available before running the full suite.
-Use Node.js 24.24.0 for the Playwright browser installer on Ubuntu, then switch back to the project version before running the suite.
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
-nvm install 24.24.0
-nvm exec 24.24.0 node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
 nvm use
+node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
 npm run verify
 ```
 
