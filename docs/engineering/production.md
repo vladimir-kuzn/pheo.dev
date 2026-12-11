@@ -9,7 +9,7 @@ Each deployment attempt uses its own Pages archive name, such as `github-pages-2
 ## Check a release
 
 1. Open the push or manual CI/CD run for `main` and verify the `validate`, `browser`, `audit`, `deploy` and `production` outcomes. A skipped deploy does not publish anything.
-2. In `production`, verify `version.json`, the homepages, archives, article pages, previews, favicon, robots, RSS feeds, sitemap and the custom 404. The job compares GET status, MIME and SHA-256 of the live responses to the tested artifact. It checks HTTP to HTTPS and `www` to apex redirects. It makes up to six attempts, with ten seconds between them.
+2. In `production`, verify `version.json`, every HTML page from the artifact, previews, favicon, robots, RSS feeds, sitemap and the custom 404. The job compares GET status, MIME and SHA-256 of the live responses to the tested artifact. It checks HTTP to HTTPS and `www` to apex redirects. It makes up to six attempts, with ten seconds between them.
 3. Independently confirm the expected SHA with `curl -fsS -H 'Cache-Control: no-cache' 'https://pheo.dev/version.json'`. To reproduce the complete smoke check, download `static-site` from the same run into `dist/` and run the command below. Use the full `main` commit SHA shown in the deployment run.
 
 ```sh

@@ -16,41 +16,57 @@ const accessibleDark = {
   ),
 };
 
+function* markdownElements(node) {
+  if (node.type === 'element') yield node;
+  for (const child of node.children ?? []) yield* markdownElements(child);
+}
+
 // Preserve published locale-prefixed heading and Markdown reference IDs.
 function noteAnchors({ fileURL }) {
   const locale = /\/(ru|en)\.md$/.exec(fileURL?.pathname ?? '')?.[1];
   if (!locale) return null;
-  const slugger = new GithubSlugger();
   return {
     name: 'note-anchors',
-    element: {
-      filter: [],
-      visit(node, ctx) {
-        const props = node.properties ?? {};
+    before(root, ctx) {
+      const slugger = new GithubSlugger();
+      const prefix = locale + '-';
+      const originalIds = new Set();
+      const emittedIds = new Set();
+      const elements = [...markdownElements(root)];
+
+      // Collect all targets before rewriting links, including forward references.
+      for (const node of elements) {
         const id =
-          props.id ?? (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
-        if (id) ctx.setProperty(node, 'id', locale + '-' + id);
+          node.properties?.id ??
+          (/^h[1-6]$/.test(node.tagName) ? slugger.slug(ctx.textContent(node)) : null);
+        if (!id) continue;
+        originalIds.add(String(id));
+        emittedIds.add(prefix + id);
+        ctx.setProperty(node, 'id', prefix + id);
+      }
+
+      for (const node of elements) {
+        const props = node.properties ?? {};
         if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
-          ctx.setProperty(node, 'href', '#' + locale + '-' + props.href.slice(1));
+          const fragment = props.href.slice(1);
+          let id = fragment;
+          try {
+            id = decodeURIComponent(fragment);
+          } catch {
+            // A literal percent in an ID may still be a valid target.
+          }
+          if (originalIds.has(id) && !emittedIds.has(id)) {
+            ctx.setProperty(node, 'href', '#' + prefix + fragment);
+          }
         }
         for (const key of ['ariaDescribedBy', 'ariaLabelledBy']) {
-          if (typeof props[key] === 'string')
-            ctx.setProperty(
-              node,
-              key,
-              props[key]
-                .split(/\s+/)
-                .map((id) => locale + '-' + id)
-                .join(' '),
-            );
-          else if (Array.isArray(props[key]))
-            ctx.setProperty(
-              node,
-              key,
-              props[key].map((id) => locale + '-' + id),
-            );
+          const value = props[key];
+          const localize = (id) => (originalIds.has(id) ? prefix + id : id);
+          if (typeof value === 'string')
+            ctx.setProperty(node, key, value.replace(/\S+/g, localize));
+          else if (Array.isArray(value)) ctx.setProperty(node, key, value.map(localize));
         }
-      },
+      }
     },
   };
 }

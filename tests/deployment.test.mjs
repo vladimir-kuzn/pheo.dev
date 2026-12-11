@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'yaml';
 
@@ -118,6 +118,82 @@ test('the deployed source must match main at both revision checks', () => {
         assert.equal(readFileSync(output, 'utf8'), 'deploy=' + (build === current) + '\n');
       }
     }
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+});
+
+test('production smoke discovers new HTML routes from the artifact', () => {
+  const sha = 'a'.repeat(40);
+  const workspace = mkdtempSync(join(tmpdir(), 'pheo-production-smoke-'));
+  const html = {
+    '/': 'index.html',
+    '/en/notes/new-note/': 'en/notes/new-note/index.html',
+    '/notes/new-note/': 'notes/new-note/index.html',
+    '/standalone.html': 'standalone.html',
+  };
+  const missing = '/build-smoke-missing-' + sha + '/';
+  const responses = {
+    ...Object.fromEntries(
+      Object.entries(html).map(([path, filename]) => [path, [filename, 'text/html']]),
+    ),
+    [missing]: ['404.html', 'text/html', 404],
+    '/version.json': ['version.json', 'application/json'],
+    '/robots.txt': ['robots.txt', 'text/plain'],
+    '/assets/favicon.svg': ['assets/favicon.svg', 'image/svg+xml'],
+    '/assets/social-preview.png': ['assets/social-preview.png', 'image/png'],
+    ...Object.fromEntries(
+      ['rss.xml', 'en/rss.xml', 'ru/rss.xml', 'sitemap.xml'].map((name) => [
+        '/' + name,
+        [name, 'application/xml'],
+      ]),
+    ),
+  };
+  try {
+    for (const [filename] of Object.values(responses)) {
+      const path = join(workspace, 'dist', filename);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, filename === 'version.json' ? JSON.stringify({ sha }) : filename);
+    }
+
+    const stub = `
+      import { readFileSync } from 'node:fs';
+      import { mock } from 'node:test';
+      mock.method(globalThis, 'fetch', async (input) => {
+        const url = new URL(input);
+        if (url.origin !== 'https://pheo.dev') return Response.redirect('https://pheo.dev/');
+        const [file, type, status = 200] = ${JSON.stringify(responses)}[url.pathname];
+        return new Response(readFileSync('dist/' + file), {
+          status,
+          headers: { 'content-type': type },
+        });
+      });
+    `;
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--import',
+        'data:text/javascript,' + encodeURIComponent(stub),
+        resolve('tools/production-smoke.mjs'),
+      ],
+      {
+        cwd: workspace,
+        env: { ...process.env, GITHUB_SHA: sha },
+        encoding: 'utf8',
+        timeout: 5000,
+      },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    const { results } = JSON.parse(result.stdout);
+    assert.deepEqual(
+      new Map(
+        results
+          .filter((entry) => entry.mime === 'text/html')
+          .map(({ path, status }) => [path, status]),
+      ),
+      new Map([...Object.keys(html).map((path) => [path, 200]), [missing, 404]]),
+    );
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }

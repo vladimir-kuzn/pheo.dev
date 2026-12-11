@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
@@ -37,9 +45,14 @@ translated: ${translated}
 
 See [the first heading](#example).
 
+See [the next heading](#example-1), [the published anchor](#${locale}-example),
+[the page landmark](#main) and [the non-ASCII heading](#caf%C3%A9).
+
 ## Example
 
 A second heading and a footnote.[^citation]
+
+## Café
 
 [^citation]: Local reference.
 `,
@@ -71,6 +84,21 @@ try {
   assert.equal(built.status, 0, built.output);
   const validated = run('tests/integration/artifact.mjs');
   assert.equal(validated.status, 0, validated.output);
+  for (const locale of ['en', 'ru']) {
+    const article = readFileSync(
+      resolve(workspace, 'dist', locale, 'notes', 'fixture-' + locale + '-only', 'index.html'),
+      'utf8',
+    );
+    for (const [fragment, label] of [
+      [locale + '-example', 'the first heading'],
+      [locale + '-example-1', 'the next heading'],
+      [locale + '-example', 'the published anchor'],
+      ['main', 'the page landmark'],
+      [locale + '-caf%C3%A9', 'the non-ASCII heading'],
+    ]) {
+      assert(article.includes('href="#' + fragment + '">' + label + '</a>'), label);
+    }
+  }
 
   note('fixture-ambiguous', 'en');
   note('fixture-ambiguous', 'ru');
