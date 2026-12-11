@@ -71,6 +71,7 @@ jobs:
       - run: npm install --global --ignore-scripts npm@12.2.3
       - run: npm ci
       - name: Install Playwright browsers and system libraries
+        timeout-minutes: 4
         env:
           PLAYWRIGHT_INSTALLER_NODE: ${{ steps.browser-installer.outputs.node }}
         run: '"$PLAYWRIGHT_INSTALLER_NODE" node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit'
