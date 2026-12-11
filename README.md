@@ -124,7 +124,7 @@ Write Markdown below the frontmatter (headings start at H2; the page supplies H1
 
 ## GitHub Pages
 
-Configure Settings → Pages → Source → GitHub Actions (requires an eligible plan for private repositories). The CI/CD workflow (`.github/workflows/ci.yml`) builds once, validates the static output, and runs Playwright against that same artifact. Pushes to `main` deploy the tested artifact only after validation, browser tests and dependency audits succeed. Pull requests and other branches run checks without publishing. Failed checks leave the deployed site unchanged. Runs on `main` are serialized; outdated revisions are skipped before deployment.
+Configure Settings → Pages → Source → GitHub Actions (requires an eligible plan for private repositories). The CI/CD workflow (`.github/workflows/ci.yml`) builds once, validates the static output, and runs Playwright against that same artifact. Pushes to `main` deploy the tested artifact only after validation, browser tests and dependency audits succeed. Pull requests run checks without publishing. For a branch without a pull request, use Actions → CI/CD → Run workflow and select the branch. Failed checks leave the deployed site unchanged. Runs on `main` are serialized; outdated revisions are skipped before deployment.
 
 For a manual deployment, open Actions → CI/CD → Run workflow and select `main`. Manual runs use the same validation, browser and dependency-audit gates. DNS and repository visibility are managed separately.
 
