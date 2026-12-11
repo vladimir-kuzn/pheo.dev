@@ -55,15 +55,6 @@ jobs:
       - name: Verify artifact build revision
         run: |
           jq -e --arg sha "$GITHUB_SHA" '. == {sha: $sha}' dist/version.json
-      # Keep browser installation on the separate runtime verified in PR #20.
-      - name: Set up Node 24 for browser installation
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '24.24.0'
-          package-manager-cache: false
-      - name: Record browser installer runtime
-        id: browser-installer
-        run: echo "node=$(command -v node)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -72,9 +63,7 @@ jobs:
       - run: npm ci
       - name: Install Playwright browsers and system libraries
         timeout-minutes: 4
-        env:
-          PLAYWRIGHT_INSTALLER_NODE: ${{ steps.browser-installer.outputs.node }}
-        run: '"$PLAYWRIGHT_INSTALLER_NODE" node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit'
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - run: npm run test:visual
       - run: npm run test:visual-mutation
