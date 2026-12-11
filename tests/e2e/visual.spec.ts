@@ -49,6 +49,29 @@ test.beforeAll(() => {
   }
 });
 
+test('V02 revealing the theme control preserves header and main geometry', async ({ page }) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto(route('en'));
+    const button = page.locator('#theme-preference');
+    await expect(button).toBeVisible();
+    const landmarks = [
+      page.locator('.site-header'),
+      page.locator('.languages'),
+      page.getByRole('main'),
+    ];
+    const geometry = () => Promise.all(landmarks.map((landmark) => landmark.boundingBox()));
+    const initialized = await geometry();
+
+    await button.evaluate((element) => element.setAttribute('hidden', ''));
+    await expect(button).toBeHidden();
+    expect(await geometry()).toEqual(initialized);
+  }
+});
+
 for (const device of ['desktop', 'mobile'] as const) {
   for (const locale of languages) {
     for (const colorScheme of ['light', 'dark'] as const) {

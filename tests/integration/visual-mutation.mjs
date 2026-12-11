@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-visual-mutation-'));
 try {
   const artifact = resolve(workspace, 'dist');
-  cpSync('dist', artifact, { recursive: true });
+  cpSync(process.env.TEST_DIST ?? 'dist', artifact, { recursive: true });
   const home = resolve(artifact, 'en/index.html');
   const source = readFileSync(home, 'utf8');
   const style = /<style(?:\s[^>]*)?>([\s\S]*?)<\/style>/.exec(source)?.[1];
