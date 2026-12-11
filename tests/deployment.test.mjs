@@ -9,6 +9,14 @@ import { parse } from 'yaml';
 const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
 const { deploy, production } = workflow.jobs;
 
+test('only pushes to main, pull requests and manual runs trigger CI/CD', () => {
+  assert.deepEqual(workflow.on, {
+    push: { branches: ['main'] },
+    pull_request: null,
+    workflow_dispatch: null,
+  });
+});
+
 test('deployment credentials and jobs are restricted to verified main runs', () => {
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.match(workflow.concurrency.group, /refs\/heads\/main.*pages/);
