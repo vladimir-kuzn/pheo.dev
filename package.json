@@ -65,7 +65,10 @@
     }
   },
   "overrides": {
-    "css-what": "8.1.0"
+    "css-what": "8.1.0",
+    "micromark-extension-math": {
+      "katex": "0.18.2"
+    }
   },
   "allowScripts": {
     "fsevents": false
