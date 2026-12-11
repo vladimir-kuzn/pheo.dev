@@ -47,9 +47,11 @@ belongs to P09.
 
 ## Validation and delivery
 
-`npm run verify:static` runs format/lint, strict Astro type checking, pure Node
-unit tests, the static build, HTML/XML checks and isolated fixture builds.
-`npm run verify` adds the Playwright Test suite and the visual mutation check.
+`npm run verify:local` runs formatting and source lint, strict Astro type checking,
+Node unit tests, the static build and the Node artifact validator for HTML/XML.
+`npm run verify:static` also runs workflow lint, Python syntax checks, artifact
+mutations and isolated content fixture builds.
+`npm run verify` adds Playwright Test, visual comparisons, a visual mutation and Lighthouse.
 CI runs browser tests and audit in separate mandatory jobs. Production deployment is only from protected main
 after successful validate, browser and audit gates. Acceptance evidence and
 approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
@@ -104,7 +106,7 @@ loopback static server with explicit 404 and trailing-slash semantics.
 Chromium, Firefox and WebKit projects isolate browser contexts; retries are
 disabled and traces/screenshots retained on failure. Chromium and WebKit
 run mobile touch cases that observe actual touch events. Firefox runs the
-functional suite at narrow and wide viewports. The Python static validator,
-design diagnostics and CSS comparison remain available. Isolated
+functional suite at narrow and wide viewports. The Python design diagnostics
+and CSS comparison remain available. Isolated
 fixture builds and visual mutations operate on temporary files. The browser
 job checks the same artifact that deploy receives. See the [parity ledger](docs/engineering/p07-test-parity.md).
