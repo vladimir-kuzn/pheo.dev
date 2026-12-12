@@ -156,12 +156,12 @@ try {
   writeDiagram(fluidSvgPath, 'width="100%" height="100%"');
   const generatedPages = resolve(workspace, 'src/pages/generated');
   mkdirSync(generatedPages);
-  const diagramMarkup = readFileSync(resolve(workspace, 'public' + svgPath), 'utf8');
   writeFileSync(
     resolve(generatedPages, 'diagram.svg.ts'),
-    `export const GET = () => new Response(${JSON.stringify(diagramMarkup)}, {
-      headers: { 'Content-Type': 'image/svg+xml' },
-    });\n`,
+    `export const GET = () => new Response(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="100%" height="100%"/></svg>',
+      { headers: { 'Content-Type': 'image/svg+xml' } },
+    );\n`,
   );
   note('fixture-diagram', 'en', {
     body:
@@ -253,7 +253,10 @@ try {
     assert(diagram.includes('alt="' + alt + '"'));
     assert.doesNotMatch(diagram, /\b(?:width|height)=/);
   }
-  assert.equal(readFileSync(resolve(artifact, 'generated/diagram.svg'), 'utf8'), diagramMarkup);
+  assert.equal(
+    readFileSync(resolve(artifact, 'generated/diagram.svg'), 'utf8'),
+    readFileSync(resolve(artifact, 'assets/diagram.svg'), 'utf8'),
+  );
   writeDiagram(svgPath, 'viewBox="10,  20, 960, 540"');
   const rebuilt = run('node_modules/.bin/astro', ['build']);
   assert.equal(rebuilt.status, 0, rebuilt.output);
