@@ -1,9 +1,10 @@
 .intro {
   padding: 62px 0 38px;
+  overflow-wrap: anywhere;
 }
 
 :where(.intro, .archive, .note-article) > h1 {
-  font-size: clamp(36px, 6.8vw, 58px);
+  font-size: clamp(2.25rem, 6.8vw, 3.625rem);
   line-height: 1.12;
   letter-spacing: -0.055em;
   font-weight: var(--weight-emphasis);
@@ -11,7 +12,7 @@
 }
 
 .role {
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--muted);
   margin: 0 0 27px;
 }
@@ -35,7 +36,7 @@
 }
 
 .eyebrow {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 600;
@@ -50,6 +51,7 @@
   align-items: start;
   padding: 13px 0;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .project + .project {
@@ -63,7 +65,7 @@
   height: 48px;
   display: grid;
   place-items: center;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: var(--weight-emphasis);
   border-radius: var(--radius-small);
 }
@@ -130,7 +132,7 @@ article.project {
 .notes p {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 @media (max-width: 540px) {

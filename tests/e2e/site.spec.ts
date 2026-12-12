@@ -47,6 +47,7 @@ async function theme(
     '. ' +
     (mode === 'dark' ? t.switchToLight : t.switchToDark);
   await expect(button).toHaveAttribute('aria-label', label);
+  await expect(button).toHaveAccessibleName(label);
   await expect(button).toHaveAttribute('title', label);
   await expect(button).toHaveAttribute('data-mode', mode);
   await expect(button.locator('svg')).toHaveCount(2);
@@ -230,6 +231,23 @@ test.describe('mobile touch', () => {
       expect((await page.goto(route(locale)))?.ok()).toBe(true);
       await home(page, locale, 'light');
 
+      // Check the hit area, including its invisible extension, rather than the painted icon.
+      for (const control of await page.locator('.languages a, .theme-toggle').all()) {
+        expect(
+          await control.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            const dx = element.matches('button') ? 21 : 15;
+            const x = box.x + box.width / 2;
+            const y = box.y + box.height / 2;
+            return [-dx, dx].every((offsetX) =>
+              [-21, 21].every((offsetY) =>
+                element.contains(document.elementFromPoint(x + offsetX, y + offsetY)),
+              ),
+            );
+          }),
+        ).toBe(true);
+      }
+
       await page.evaluate(() => {
         document.addEventListener(
           'touchstart',
@@ -316,9 +334,9 @@ test('E2E-04 blocked storage still supports language and theme', async ({ page }
   await switchLanguage(page, 'en');
   await expect(page).toHaveURL(route('en'));
   await expect(page.locator('body')).toHaveCSS('background-color', colors.dark);
-  await page.locator('#theme-preference').click();
+  await page.locator('#theme-preference').press('Space');
   await expect(page.locator('body')).toHaveCSS('background-color', colors.light);
-  await page.locator('#theme-preference').click();
+  await page.locator('#theme-preference').press('Enter');
   await expect(page.locator('body')).toHaveCSS('background-color', colors.dark);
 });
 

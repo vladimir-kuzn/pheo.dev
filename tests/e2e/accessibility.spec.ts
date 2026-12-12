@@ -5,6 +5,17 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa']
 const pages = languages.flatMap((locale) => routes.map((path) => route(locale, path)));
 const missing = origin + '/p07-missing/';
 
+test('200% browser default text size reflows at 320 CSS pixels', async ({ context, page }) => {
+  const session = await context.newCDPSession(page);
+  await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const url of [...pages, missing]) {
+    await page.goto(url);
+    await expect(page.locator('body')).toHaveCSS('font-size', '30px');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBe(320);
+  }
+});
+
 for (const mobile of [false, true]) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe((mobile ? 'mobile' : 'desktop') + ' ' + colorScheme, () => {
