@@ -26,7 +26,7 @@ export function noteAnchors({ fileURL }) {
     before(root, ctx) {
       const slugger = new GithubSlugger();
       const prefix = locale + '-';
-      const originalIds = new Set();
+      const unprefixedIds = new Set();
       const emptyHeadings = [];
       const elements = [...markdownElements(root)];
 
@@ -35,7 +35,7 @@ export function noteAnchors({ fileURL }) {
         const heading = /^h[1-6]$/.test(node.tagName);
         const id = node.properties?.id ?? (heading ? slugger.slug(ctx.textContent(node)) : null);
         if (id) {
-          originalIds.add(String(id));
+          unprefixedIds.add(String(id));
           ctx.setProperty(node, 'id', prefix + id);
         } else if (heading) {
           emptyHeadings.push(node);
@@ -49,7 +49,8 @@ export function noteAnchors({ fileURL }) {
         do {
           id = suffix === 0 ? 'heading' : 'heading-' + suffix;
           suffix++;
-        } while (originalIds.has(id));
+        } while (unprefixedIds.has(id));
+        unprefixedIds.add(id);
         ctx.setProperty(node, 'id', prefix + id);
       }
 
@@ -63,14 +64,14 @@ export function noteAnchors({ fileURL }) {
           } catch {
             // A literal percent in an ID may still be a valid target.
           }
-          // Source IDs take precedence over a matching generated ID in Markdown links.
-          if (originalIds.has(id)) {
+          // Unprefixed IDs take precedence over matching prefixed IDs in Markdown links.
+          if (unprefixedIds.has(id)) {
             ctx.setProperty(node, 'href', '#' + prefix + fragment);
           }
         }
         for (const key of ['ariaDescribedBy', 'ariaLabelledBy']) {
           const value = props[key];
-          const localize = (id) => (originalIds.has(id) ? prefix + id : id);
+          const localize = (id) => (unprefixedIds.has(id) ? prefix + id : id);
           if (typeof value === 'string')
             ctx.setProperty(node, key, value.replace(/\S+/g, localize));
           else if (Array.isArray(value)) ctx.setProperty(node, key, value.map(localize));
@@ -120,7 +121,12 @@ function normalizeSvgViewBox(bytes) {
 }
 
 async function publicImageDimensions(path, src) {
-  const bytes = await readFile(path);
+  const bytes = await readFile(path).catch((error) => {
+    // Same-site images can be served outside the public directory.
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return undefined;
+    throw error;
+  });
+  if (!bytes) return undefined;
   try {
     return await imageMetadata(/\.svg$/i.test(path) ? normalizeSvgViewBox(bytes) : bytes, src);
   } catch (error) {

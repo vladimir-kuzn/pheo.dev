@@ -19,6 +19,7 @@ const imagePath = '/assets/review%20figure.png';
 const imageUrl = imagePath + '?version=1';
 const svgPath = '/assets/diagram.svg';
 const fluidSvgPath = '/assets/fluid-diagram.svg';
+const generatedImageUrl = 'https://pheo.dev/generated/diagram.svg';
 
 function run(script, args = []) {
   const result = spawnSync(process.execPath, [resolve(repo, script), ...args], {
@@ -52,8 +53,9 @@ ${
 See [the first heading](#example).
 
 See [the next heading](#example-1), [the published anchor](#${locale}-example-1),
-[the page landmark](#main), [the non-ASCII heading](#caf%C3%A9)
-and [the locale-named heading](#${locale}-example).
+[the page landmark](#main), [the non-ASCII heading](#caf%C3%A9),
+[the locale-named heading](#${locale}-example)
+and [the emoji heading](#heading-2).
 
 ## Example
 
@@ -152,10 +154,20 @@ try {
   });
   writeDiagram(svgPath, 'viewBox="0 0 640 480"');
   writeDiagram(fluidSvgPath, 'width="100%" height="100%"');
+  const generatedPages = resolve(workspace, 'src/pages/generated');
+  mkdirSync(generatedPages);
+  const diagramMarkup = readFileSync(resolve(workspace, 'public' + svgPath), 'utf8');
+  writeFileSync(
+    resolve(generatedPages, 'diagram.svg.ts'),
+    `export const GET = () => new Response(${JSON.stringify(diagramMarkup)}, {
+      headers: { 'Content-Type': 'image/svg+xml' },
+    });\n`,
+  );
   note('fixture-diagram', 'en', {
     body:
       `![Public diagram](${svgPath})\n\n![Relative diagram](./relative.svg)\n\n` +
-      `![Fluid diagram](${fluidSvgPath})\n`,
+      `![Fluid diagram](${fluidSvgPath})\n\n` +
+      `![Generated diagram](${generatedImageUrl})\n`,
   });
   cpSync(resolve(workspace, 'public' + svgPath), resolve(notes, 'fixture-diagram/relative.svg'));
   const code = 'word '.repeat(450);
@@ -185,6 +197,7 @@ try {
       ['main', 'the page landmark'],
       [locale + '-caf%C3%A9', 'the non-ASCII heading'],
       [locale + '-' + locale + '-example', 'the locale-named heading'],
+      [locale + '-heading-2', 'the emoji heading'],
     ]) {
       assert(article.includes('href="#' + fragment + '">' + label + '</a>'), label);
     }
@@ -225,13 +238,22 @@ try {
 
   const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');
   const initialDiagrams = readFileSync(diagramArticle, 'utf8').match(/<img [^>]+>/g);
-  assert.equal(initialDiagrams?.length, 3);
+  assert.equal(initialDiagrams?.length, 4);
   for (const diagram of initialDiagrams.slice(0, 2)) {
     assert(diagram.includes('width="640"'));
     assert(diagram.includes('height="480"'));
   }
-  assert(initialDiagrams[2].includes('src="' + fluidSvgPath + '"'));
-  assert.doesNotMatch(initialDiagrams[2], /\b(?:width|height)=/);
+  const undimensionedImages = [
+    [fluidSvgPath, 'Fluid diagram'],
+    [generatedImageUrl, 'Generated diagram'],
+  ];
+  for (const [index, [src, alt]] of undimensionedImages.entries()) {
+    const diagram = initialDiagrams[index + 2];
+    assert(diagram.includes('src="' + src + '"'));
+    assert(diagram.includes('alt="' + alt + '"'));
+    assert.doesNotMatch(diagram, /\b(?:width|height)=/);
+  }
+  assert.equal(readFileSync(resolve(artifact, 'generated/diagram.svg'), 'utf8'), diagramMarkup);
   writeDiagram(svgPath, 'viewBox="10,  20, 960, 540"');
   const rebuilt = run('node_modules/.bin/astro', ['build']);
   assert.equal(rebuilt.status, 0, rebuilt.output);
