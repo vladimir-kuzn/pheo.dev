@@ -18,5 +18,11 @@ const Tag = project.url ? 'a' : 'article';
     <p>{t[project.description]}</p>
     <p class="stack">{project.stack.join(' · ')}</p>
   </div>
-  {project.url && <span class="arrow" aria-hidden="true">↗</span>}
+  {
+    project.url && (
+      <span class="arrow" aria-hidden="true">
+        ↗
+      </span>
+    )
+  }
 </Tag>
