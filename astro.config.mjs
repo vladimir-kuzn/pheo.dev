@@ -1,7 +1,12 @@
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import githubDark from '@shikijs/themes/github-dark';
-import { noteAnchors, noteImageDimensions, noteReadingTime } from './src/build/note-markdown.mjs';
+import {
+  noteAnchors,
+  noteImageDimensions,
+  noteImageUrls,
+  noteReadingTime,
+} from './src/build/note-markdown.mjs';
 import { staticPolicy } from './src/build/static-policy.ts';
 import { SITE_ORIGIN } from './src/config/site.ts';
 
@@ -24,7 +29,8 @@ export default defineConfig({
   // Explicit static locale routes allow custom root negotiation and legacy documents.
   markdown: {
     processor: satteri({
-      mdastPlugins: [noteReadingTime],
+      features: { rawHtml: true },
+      mdastPlugins: [noteReadingTime, noteImageUrls],
       hastPlugins: [noteAnchors, noteImageDimensions],
     }),
     shikiConfig: { themes: { light: 'github-light', dark: accessibleDark }, defaultColor: false },

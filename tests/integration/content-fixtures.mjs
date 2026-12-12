@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const repo = process.cwd();
 const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-content-fixtures-'));
@@ -73,6 +74,20 @@ A second heading and a footnote.[^citation]
 
 ## 🌙
 
+See [the authored target](#custom) and [the Russian heading](#%D0%BC%D0%B8%D1%80).
+
+## Custom
+
+<h3 id="custom">Authored</h3>
+
+<h3 id="rate%25">Rate</h3>
+
+## Мир
+
+## Footnote label
+
+<span aria-labelledby="custom main" aria-details="custom">Related</span>
+
 [^citation]: Local reference.
 `
 }
@@ -123,6 +138,44 @@ function writeDiagram(path, attributes) {
     resolve(workspace, 'public' + path),
     `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}><rect width="100%" height="100%"/></svg>`,
   );
+}
+
+async function checkMarkdownDiagnostics() {
+  const { default: config } = await import(pathToFileURL(resolve(workspace, 'astro.config.mjs')));
+  const renderer = await config.markdown.processor.createRenderer({ syntaxHighlight: false });
+  const fileURL = pathToFileURL(resolve(notes, 'fixture-diagram/en.md'));
+  const render = (source) => renderer.render(source, { fileURL });
+  await assert.rejects(
+    render('<p id="same">One</p>\n\n<p id="same">Two</p>'),
+    /Duplicate ID "same".*fixture-diagram\/en\.md/,
+  );
+
+  const linked = '/assets/linked.svg';
+  symlinkSync(resolve(workspace, 'public' + svgPath), resolve(workspace, 'public' + linked));
+  assert.match((await render(`![Linked](${linked})`)).code, /width="960" height="540"/);
+  const outside = '/assets/outside.svg';
+  symlinkSync(
+    resolve(notes, 'fixture-diagram/relative.svg'),
+    resolve(workspace, 'public' + outside),
+  );
+  for (const [source, url, reason] of [
+    ['![Invalid](/assets/bad%FF.png)', '/assets/bad%FF.png', 'URI malformed'],
+    ['![Invalid][img]\n\n[img]: /assets/bad%FF.png', '/assets/bad%FF.png', 'URI malformed'],
+    ['![Invalid](/assets%2Fdiagram.svg)', '/assets%2Fdiagram.svg', 'Encoded path separator'],
+    ['![Invalid](/assets%5Cdiagram.svg)', '/assets%5Cdiagram.svg', 'Encoded path separator'],
+    [`<img alt="Outside" width="1" height="1" src="${outside}">`, outside, 'outside public/'],
+  ]) {
+    await assert.rejects(render(source), (error) => {
+      assert(error.message.includes(url), error.message);
+      assert(error.message.includes('fixture-diagram/en.md'), error.message);
+      assert(error.message.includes(reason), error.message);
+      return true;
+    });
+  }
+  const normalized = await render('![Diagram](https://pheo.dev/notes/../assets/diagram.svg)');
+  assert.match(normalized.code, /width="960" height="540"/);
+  const remote = await render('![Remote](https://example.invalid/assets/diagram.svg)');
+  assert.doesNotMatch(remote.code, /\b(?:width|height)=/);
 }
 
 try {
@@ -198,6 +251,8 @@ try {
       [locale + '-caf%C3%A9', 'the non-ASCII heading'],
       [locale + '-' + locale + '-example', 'the locale-named heading'],
       [locale + '-heading-2', 'the emoji heading'],
+      [locale + '-custom', 'the authored target'],
+      [locale + '-%D0%BC%D0%B8%D1%80', 'the Russian heading'],
     ]) {
       assert(article.includes('href="#' + fragment + '">' + label + '</a>'), label);
     }
@@ -209,15 +264,24 @@ try {
     );
     const toc = article.match(/<nav class="note-toc".*?<\/nav>/s)?.[0];
     assert(toc);
+    assert(article.includes('aria-labelledby="' + locale + '-custom main"'));
+    assert(article.includes('aria-details="' + locale + '-custom"'));
+    assert(article.includes('aria-describedby="' + locale + '-footnote-label"'));
     for (const [id, label] of [
       [locale + '-heading-2', '🚀'],
       [locale + '-heading', 'Heading'],
       [locale + '-heading-1', 'Heading-1'],
       [locale + '--1', '🌙'],
+      [locale + '-custom-1', 'Custom'],
+      [locale + '-мир', 'Мир'],
+      [locale + '-footnote-label-1', 'Footnote label'],
     ]) {
       assert(toc.includes('href="#' + id + '">' + label + '</a>'), label);
       assert(article.includes('<h2 id="' + id + '">' + label + '</h2>'), label);
     }
+    assert(article.includes('<h3 id="' + locale + '-custom">Authored</h3>'));
+    assert(toc.includes('href="#' + locale + '-custom">Authored</a>'));
+    assert(toc.includes('href="#' + locale + '-rate%2525">Rate</a>'));
   }
 
   const artifact = resolve(workspace, 'dist');
@@ -271,12 +335,21 @@ try {
     ),
   );
 
+  rmSync(resolve(artifact, 'assets/review figure.png'));
+  const missing = run('tests/integration/artifact.mjs');
+  assert.notEqual(missing.status, 0, missing.output);
+  assert(
+    missing.output.includes('Missing link: /en/notes/fixture-image/ ' + imageUrl),
+    missing.output,
+  );
+
   note('fixture-ambiguous', 'en');
   note('fixture-ambiguous', 'ru');
   const rejected = run('node_modules/.bin/astro', ['build']);
   assert.notEqual(rejected.status, 0, rejected.output);
   assert.match(rejected.output, /Note fixture-ambiguous must have exactly one published original/);
 
+  await checkMarkdownDiagnostics();
   console.log('PASS: isolated locales, drafts, escaping, anchors, images and reading time');
 } finally {
   rmSync(workspace, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageMetadata } from 'astro/assets/utils';
@@ -30,16 +30,26 @@ export function noteAnchors({ fileURL }) {
       const emptyHeadings = [];
       const elements = [...markdownElements(root)];
 
-      // Collect all targets before rewriting links, including forward references.
+      // Authored targets and footnotes own their IDs regardless of document order.
       for (const node of elements) {
-        const heading = /^h[1-6]$/.test(node.tagName);
-        const id = node.properties?.id ?? (heading ? slugger.slug(ctx.textContent(node)) : null);
-        if (id) {
-          unprefixedIds.add(String(id));
-          ctx.setProperty(node, 'id', prefix + id);
-        } else if (heading) {
+        const id = node.properties?.id;
+        if (!id) continue;
+        if (unprefixedIds.has(id)) throw new Error(`Duplicate ID "${id}" in ${fileURL.pathname}`);
+        unprefixedIds.add(id);
+        ctx.setProperty(node, 'id', prefix + id);
+      }
+
+      for (const node of elements) {
+        if (node.properties?.id || !/^h[1-6]$/.test(node.tagName)) continue;
+        const text = ctx.textContent(node);
+        let id = slugger.slug(text);
+        while (unprefixedIds.has(id)) id = slugger.slug(text);
+        if (!id) {
           emptyHeadings.push(node);
+          continue;
         }
+        unprefixedIds.add(id);
+        ctx.setProperty(node, 'id', prefix + id);
       }
 
       // Reserve existing slugs before assigning IDs to headings with no slug characters.
@@ -54,24 +64,39 @@ export function noteAnchors({ fileURL }) {
         ctx.setProperty(node, 'id', prefix + id);
       }
 
+      const localize = (id) => (unprefixedIds.has(id) ? prefix + id : id);
       for (const node of elements) {
         const props = node.properties ?? {};
         if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
-          const fragment = props.href.slice(1);
+          let fragment = props.href.slice(1);
           let id = fragment;
           try {
             id = decodeURIComponent(fragment);
           } catch {
-            // A literal percent in an ID may still be a valid target.
+            // Treat a malformed escape as part of the literal authored ID.
+            fragment = fragment.replaceAll('%', '%25');
           }
           // Unprefixed IDs take precedence over matching prefixed IDs in Markdown links.
           if (unprefixedIds.has(id)) {
             ctx.setProperty(node, 'href', '#' + prefix + fragment);
           }
         }
-        for (const key of ['ariaDescribedBy', 'ariaLabelledBy']) {
+        for (const key of [
+          'ariaActiveDescendant',
+          'ariaControls',
+          'ariaDescribedBy',
+          'ariaDetails',
+          'ariaErrorMessage',
+          'ariaFlowTo',
+          'ariaLabelledBy',
+          'ariaOwns',
+          'headers',
+          'htmlFor',
+          'list',
+          'form',
+          'itemRef',
+        ]) {
           const value = props[key];
-          const localize = (id) => (unprefixedIds.has(id) ? prefix + id : id);
           if (typeof value === 'string')
             ctx.setProperty(node, key, value.replace(/\S+/g, localize));
           else if (Array.isArray(value)) ctx.setProperty(node, key, value.map(localize));
@@ -120,19 +145,44 @@ function normalizeSvgViewBox(bytes) {
   return Buffer.from(serializeOuter(svg));
 }
 
-async function publicImageDimensions(path, src) {
-  const bytes = await readFile(path).catch((error) => {
-    // Same-site images can be served outside the public directory.
-    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') return undefined;
-    throw error;
-  });
-  if (!bytes) return undefined;
+function imageError(fileURL, src, cause) {
+  return new Error(`Image "${src}" in ${fileURL.pathname}: ${cause.message}`, { cause });
+}
+
+function checkImageEncoding(src, fileURL) {
   try {
+    decodeURI(src);
+  } catch (error) {
+    throw imageError(fileURL, src, error);
+  }
+}
+
+// Astro decodes inline Markdown image URLs during collection, before the HTML visitors.
+export function noteImageUrls({ fileURL }) {
+  if (!noteLocale(fileURL)) return null;
+  return {
+    name: 'note-image-urls',
+    image(node) {
+      checkImageEncoding(node.url, fileURL);
+    },
+  };
+}
+
+async function publicImageDimensions(url, src, fileURL, alreadySized) {
+  try {
+    if (/%2f|%5c/i.test(url.pathname)) throw new Error('Encoded path separator');
+    const path = await realpath(resolve(publicDir, '.' + decodeURIComponent(url.pathname)));
+    const fromPublic = relative(await realpath(publicDir), path);
+    if (fromPublic === '..' || fromPublic.startsWith('..' + sep) || isAbsolute(fromPublic))
+      throw new Error('Image resolves outside public/');
+    if (alreadySized) return undefined;
+    const bytes = await readFile(path);
     return await imageMetadata(/\.svg$/i.test(path) ? normalizeSvgViewBox(bytes) : bytes, src);
   } catch (error) {
-    if (error?.name !== 'NoImageMetadata') throw error;
-    // Some valid images do not expose intrinsic dimensions.
-    return undefined;
+    // Generated same-site routes can be absent here. Artifact validation checks their output.
+    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || error?.name === 'NoImageMetadata')
+      return undefined;
+    throw imageError(fileURL, src, error);
   }
 }
 
@@ -144,20 +194,19 @@ export function noteImageDimensions({ fileURL }) {
       filter: ['img'],
       async visit(node, ctx) {
         const { src, width: declaredWidth, height: declaredHeight } = node.properties ?? {};
-        if (typeof src !== 'string' || (declaredWidth && declaredHeight)) return;
+        if (typeof src !== 'string') return;
+        // Reference-style and HTML images reach this visitor without an MDAST image node.
+        checkImageEncoding(src, fileURL);
         // Astro handles relative image imports. Only measure same-site public assets here.
         if (!src.startsWith('/') && !URL.canParse(src)) return;
         const url = URL.parse(src, SITE_ORIGIN);
         if (url?.origin !== SITE_ORIGIN) return;
-        const path = resolve(publicDir, '.' + decodeURIComponent(url.pathname));
-        const relativePath = relative(publicDir, path);
-        if (
-          relativePath === '..' ||
-          relativePath.startsWith('..' + sep) ||
-          isAbsolute(relativePath)
-        )
-          return;
-        const dimensions = await publicImageDimensions(path, src);
+        const dimensions = await publicImageDimensions(
+          url,
+          src,
+          fileURL,
+          declaredWidth && declaredHeight,
+        );
         if (!dimensions) return;
         const { width, height } = dimensions;
         if (![width, height].every((value) => Number.isFinite(value) && value > 0)) return;
