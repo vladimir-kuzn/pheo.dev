@@ -6,9 +6,10 @@ interface Props {
   t: Messages;
 }
 const { project, t } = Astro.props;
+const Tag = project.url ? 'a' : 'article';
 ---
 
-<a class="project" href={project.url}>
+<Tag class="project" href={project.url}>
   <span class:list={['mark', project.theme]} aria-hidden="true">
     {project.mark}
   </span>
@@ -17,7 +18,9 @@ const { project, t } = Astro.props;
     <p>{t[project.description]}</p>
     <p class="stack">{project.stack.join(' · ')}</p>
   </div>
-  <span class="arrow" aria-hidden="true">
-    ↗
-  </span>
-</a>
+  {project.url && (
+    <span class="arrow" aria-hidden="true">
+      ↗
+    </span>
+  )}
+</Tag>

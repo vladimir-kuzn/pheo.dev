@@ -7,7 +7,7 @@ Historical commits are not separately supported.
 
 Use [GitHub private vulnerability reporting](https://github.com/vladimir-kuzn/pheo.dev/security/advisories/new)
 if it is enabled. Otherwise contact the maintainer privately at
-[vladimir@pheo.dev](mailto:vladimir@pheo.dev), the public contact address listed
+[work@pheo.dev](mailto:work@pheo.dev), the public contact address listed
 on the site. Include the affected revision or URL, impact, and minimal steps to
 reproduce the issue. Do not post secrets, credentials, private data or an
 unfixed exploit in a public issue or pull request. Avoid testing against other

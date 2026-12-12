@@ -78,6 +78,25 @@
   color: #635475;
 }
 
+.rent {
+  background: #23364d;
+  color: #aec9ee;
+}
+
+.webhooks {
+  background: #4b3829;
+  color: #edc09a;
+}
+
+.pheo {
+  background: #333;
+  color: #eee;
+}
+
+article.project {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
 .project h3,
 .skill h3 {
   margin: 0;

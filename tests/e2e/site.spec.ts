@@ -67,6 +67,34 @@ async function home(page: Page, locale: Language, mode: Theme, override: Theme |
     'href',
     'mailto:' + site.email,
   );
+  const cards = page.locator('#work .project');
+  await expect(cards).toHaveCount(5);
+  await expect(cards.locator('h3')).toHaveText([
+    'FreshCraft',
+    'Rent In Hand',
+    'Everstyle',
+    'Server Webhooks',
+    'pheo.dev',
+  ]);
+  const links = [
+    ['FreshCraft', 'https://freshcraft.org/', t.freshcraft],
+    ['Rent In Hand', 'https://rentinhand.ru/', t.rentInHand],
+    ['Server Webhooks', 'https://modrinth.com/project/qdAcOGwb', t.serverWebhooks],
+    ['pheo.dev', site.source, t.pheo],
+  ] as const;
+  for (const [name, url, description] of links) {
+    const card = page.locator('#work a.project').filter({
+      has: page.getByRole('heading', { name, exact: true }),
+    });
+    await expect(card).toHaveAttribute('href', url);
+    await expect(card.locator('.arrow')).toHaveCount(1);
+    await expect(card.locator('p').first()).toHaveText(description);
+  }
+  const everstyle = page.locator('#work article.project');
+  await expect(everstyle.getByRole('heading')).toHaveText('Everstyle');
+  await expect(everstyle.locator('p').first()).toHaveText(t.everstyle);
+  await expect(everstyle.locator('a, .arrow')).toHaveCount(0);
+  await expect(everstyle).not.toHaveAttribute('href', /.+/);
   const group = page.locator('#language-preference');
   await expect(group).toHaveAttribute('aria-label', t.language);
   await expect(group.locator('a')).toHaveCount(2);
