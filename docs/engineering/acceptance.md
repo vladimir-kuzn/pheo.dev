@@ -1,6 +1,8 @@
 # Engineering acceptance — P00
 
-Status: **ACCEPTED / merged (external production HTTP and owner-network checks documented)**. P01 in progress; P02–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
+For the 2026-12-12 quality standard, see the [Q00 baseline](#q00--final-quality-standard-baseline-2026-12-12).
+
+Historical P00 status: **ACCEPTED / merged (external production HTTP and owner-network checks documented)**. P01 in progress; P02–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
 
 ## Source and CI
 
@@ -466,3 +468,55 @@ P00 generated three HTML documents in one bilingual scheme. The current build em
 | P10-A05 | PASS | Bilingual setup and update instructions, architecture, license boundaries, reporting and release/revert runbook are current. |
 | P10-A06 | PASS | Measured comparisons, limitations and the owner-authorized continuation are recorded. The T16 exception and its closure are documented. |
 | P10-A07 | PASS | The owner accepted the technically verified release in [PR #15](https://github.com/vladimir-kuzn/pheo.dev/pull/15). The subsequent real-device checks closed T16. |
+
+## Q00 — Final quality standard baseline (2026-12-12)
+
+The audit revision and fetched `main` were both [d5c938636efeb45a235a3effd4c6752b696691e4](https://github.com/vladimir-kuzn/pheo.dev/commit/d5c938636efeb45a235a3effd4c6752b696691e4). Before Q00, GitHub listed only the main branch and no open PRs. Two older detached local worktrees had clean status. There is no intervening revision to credit against tasks 01–36. The P00–P10 sections above describe the earlier engineering standard.
+
+### Baseline revision, build and deployment
+
+- The public [Protect main ruleset](https://github.com/vladimir-kuzn/pheo.dev/rules/29163059) showed active enforcement on the default branch, a PR with resolved conversations, squash only, zero required approvals, linear history, blocked deletion and force pushes, and strict up-to-date `validate`, `browser`, `audit` checks from GitHub Actions. Its public response did not enumerate bypass actors. The [earlier owner and API evidence](#p01-administrative-acceptance--2026-12-10) identifies which administrative settings will need fresh verification in Q09.
+- [Main CI/CD run 48923245260](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260) passed all five jobs on Ubuntu 24.04. Approximate execution times from first to last timestamped log entry, excluding queue and runner allocation, were [validate 54 s](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/job/150467323779), [audit 22 s](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/job/150467324064), [browser 349 s](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/job/150467653795), [deploy 19 s](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/job/150469633172) and [production 11 s](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/job/150469775249).
+- CI used Node 26.15.0, npm 12.2.3 and Python 3.12.16. `npm ci` and `npm run verify:static` covered the nested local checks, workflow lint, 15 passing unit tests, artifact validation, 19 rejected mutations and isolated fixture builds. The separate browser job ran `test:e2e` (125 passed, two Firefox mobile-emulation skips), `test:fixtures -- --browser`, `test:visual` (25 passed), `test:visual-mutation` (expected image difference detected) and `test:performance`. These jobs split the work of `npm run verify` and test the uploaded build.
+- The [manifest](../../package.json) pins all 23 direct development dependencies. The [lockfile](../../package-lock.json) records the resolved tree. Overrides pin `css-what` to 8.1.0 and `katex` under `micromark-extension-math` to 0.18.2. Strict npm lifecycle approval is enabled and the optional `fsevents` script is denied. The [audit artifact](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/artifacts/16594790090) reported zero npm findings at all severities and zero for both [Python requirements](../../tests/requirements.txt).
+- The downloaded [static-site ZIP](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/artifacts/16594083988) matched GitHub's SHA-256 `482ce2dce0333bf507e1eb6ba99b7578ebc511daa23aa112d3855d77a4116596`. A clean detached checkout on macOS 27.2.1 arm64, using the same Node/npm, `npm ci` and `GITHUB_SHA=$(git rev-parse HEAD) npm run build`, reproduced all 18 paths and their contents (196,363 raw bytes). The checkout stayed clean. The SHA-256 of the UTF-8 manifest was `d83c414839156d5debd451af837692c7972b74d9a4bc3355f9211ad1751981e1`; each line is the lowercase file SHA-256, two spaces, POSIX path relative to `dist/`, and LF, sorted by path. Python was not needed for this rebuild. The two clean builds in the same environment specified by Q09 remain a separate check.
+- With the downloaded artifact as `dist/` and the full baseline SHA in `GITHUB_SHA`, a fresh `node tools/production-smoke.mjs` passed against pheo.dev. It checked the published revision, response bytes, MIME types, recovery page and both redirects. Q00 changes only this ledger. Later PRs have their own release identities.
+
+### Public contracts and visual references
+
+The ten HTML documents comprise the six canonical locale pages in the measurements below, the root selector, legacy archive and article, and the bilingual 404. The three feeds are the original-language feed at `/rss.xml` with stable GUIDs and the EN/RU feeds at their locale roots. Sitemap, robots, version, favicon and social preview complete the 18 files. Article heading ID sequences (five headings with IDs per locale) have SHA-256 `a667e9ab8e466531d1d7d567dc0c4f9e54277adba19a8ce77ab2a6ca0548ebde` (EN) and `a711ebf9f3b408bb1b6003c4b4d1ea840419153348519cd36ae363bb53c9aa64` (RU), over DOM-order IDs joined with LF, no trailing LF.
+
+Explicit locale URLs select their language directly. The root tries saved preference, supported browser languages, then English. Scripted redirects carry the query and fragment, including the legacy mapping for RU article anchors. Static fallback and ordinary locale links work with JS disabled. The theme starts in system mode, applies the stored preference before paint, listens for system and storage changes, and allows a per-document override when storage is blocked. Drafts and absent translations follow the [routing agreement](p03-routing-amendment.md) and the [content model](../../src/data/note-model.ts).
+
+The [visual manifest](../../tests/visual/reference-manifest.json) identifies 24 Linux reference images across page, locale, viewport and theme. Four dark article states use the [approved contrast corrections](../../tests/visual/approved). The baseline run's [browser artifact](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48923245260/artifacts/16594269692) includes the mutation evidence and desktop Lighthouse JSON; its downloaded ZIP matched `686747cf060ad363cd0c695da0ed8d4b1468c010c5f0cf7602c199925b8849ab`. Site and browser archives expire on December 19, 2026; the audit archive expires on January 11, 2027. Git retains the fixtures, references and build inputs.
+
+### Desktop lab and delivery sizes
+
+The CI summary contains three cold navigations per route with Lighthouse 13.7.0, Chromium 159, simulated desktop (40 ms RTT, 10,240 Kbps, 1× CPU). Each sample recorded two unique request URLs, the document and local favicon. Performance, accessibility, best practices and SEO all scored 100 on the six routes. Median CLS and TBT were zero throughout. HTML and initial gzip bytes use the existing Node level-9 calculation. Initial bytes include the favicon once. Inline CSS and executable JS are shown separately for comparison and are already included in HTML. Wire transfer and field Web Vitals require other measurements.
+
+| Route | HTML gzip B | Inline CSS gzip B | Inline JS gzip B | Initial gzip B | Median LCP ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `/en/` | 6,103 | 2,564 | 1,307 | 6,281 | 211.14 |
+| `/en/notes/` | 5,383 | 2,564 | 1,307 | 5,561 | 207.71 |
+| `/en/notes/laravel-queues/` | 8,503 | 2,564 | 1,307 | 8,681 | 211.78 |
+| `/ru/` | 6,528 | 2,564 | 1,380 | 6,706 | 210.75 |
+| `/ru/notes/` | 5,636 | 2,564 | 1,380 | 5,814 | 208.73 |
+| `/ru/notes/laravel-queues/` | 9,602 | 2,564 | 1,380 | 9,780 | 213.25 |
+
+### Mobile lab baseline
+
+The RU home and article represent the larger home document and the largest content page. Each had three fresh Lighthouse CLI runs against the verified CI artifact served by `tests/support/static-server.mjs` on loopback. On macOS arm64, Playwright Chromium 159 and Lighthouse 13.7.0 used the mobile preset, 412 × 823 CSS px at DPR 1.75, simulated 150 ms RTT, 1,638.4 Kbps and 4× CPU slowdown. All six reports had the expected final URL, two successful local requests, zero runtime errors or warnings, 100 in all four tracked categories, CLS 0 and TBT 0 ms.
+
+| Route | Three LCP samples (ms, run order) | Median LCP (ms) |
+| --- | --- | ---: |
+| `/ru/` | 773.15, 761.68, 755.63 | 761.68 |
+| `/ru/notes/laravel-queues/` | 763.85, 758.61, 757.57 | 758.61 |
+
+To repeat the observation, point `TEST_DIST` at the unzipped site when starting the static server. Use the same CLI invocation and Playwright `CHROME_PATH` as [the desktop collector](../../tests/integration/performance.mjs), replacing its config path with a temporary module such as the following in the repository's ignored `.cache/` directory. This retains the project's HTTP robots gatherer and selects the pinned Lighthouse default mobile settings. The measurements are local lab observations. The mobile CI matrix and thresholds are evaluated in Q03.
+
+```js
+import { defaultConfig } from 'lighthouse';
+import config from '../tests/integration/lighthouse.config.mjs';
+
+export default { ...config, settings: defaultConfig.settings };
+```
