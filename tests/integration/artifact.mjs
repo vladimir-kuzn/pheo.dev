@@ -119,6 +119,9 @@ function readPage(path) {
           'aria-controls',
           'aria-owns',
           'aria-activedescendant',
+          'aria-details',
+          'aria-errormessage',
+          'aria-flowto',
         ].includes(key)
       )
         references.push(...a[key].split(/\s+/).filter(Boolean));
@@ -376,9 +379,11 @@ for (const [route, doc] of pages) {
     if (url.origin !== origin) continue;
     const decoded = decodeURIComponent(url.pathname);
     let target = file(decoded);
-    if (statSync(target).isDirectory()) target = resolve(target, 'index.html');
+    if (statSync(target, { throwIfNoEntry: false })?.isDirectory())
+      target = resolve(target, 'index.html');
     assert(
-      !relative(root, target).startsWith('..') && statSync(target).isFile(),
+      !relative(root, target).startsWith('..') &&
+        statSync(target, { throwIfNoEntry: false })?.isFile(),
       'Missing link: ' + route + ' ' + link,
     );
     if (url.hash)

@@ -520,3 +520,18 @@ import config from '../tests/integration/lighthouse.config.mjs';
 
 export default { ...config, settings: defaultConfig.settings };
 ```
+
+Q00 was accepted through [PR #31](https://github.com/vladimir-kuzn/pheo.dev/pull/31). All five jobs in the [main release](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/48931408077) passed for `2795272f60868837c3b13f2a68c477b25414f63b`. The downloaded site differed from the baseline only in `version.json`. A separate production smoke run matched the published SHA, 17 additional responses and two redirects.
+
+## Q01 — Markdown correctness
+
+Base: [accepted Q00 release](https://github.com/vladimir-kuzn/pheo.dev/commit/2795272f60868837c3b13f2a68c477b25414f63b). Both fixes and their regression tests are in [the implementation commit](https://github.com/vladimir-kuzn/pheo.dev/commit/fddbe29e7da95b9cbea6622fb74dc10fd5477a32) on `quality/q01-markdown-correctness`.
+
+| Task | Baseline finding and decision | Verification | Task status |
+| --- | --- | --- | --- |
+| 01 · Markdown anchors | A “Footnote label” heading claimed the same ID as the footnote section. The new fixture failed the existing duplicate-ID validator on the base. Reserve explicit targets before allocating heading slugs with GithubSlugger. Use Sätteri's structured HTML option so authored IDs participate too. Astro collects the resulting heading IDs for the TOC. | EN and RU fixture builds check forward and encoded links, repeated headings, emoji, Cyrillic, authored IDs, footnote IDREFs, page landmarks and a literal percent in a TOC target. Duplicate authored IDs fail with the article path. The validator rejects a truly empty heading. | `FIXED_VERIFIED` locally |
+| 02 · Image paths | Malformed URL encoding gave a bare `URIError`. Inline Markdown could fail in Astro's collector before the dimension visitor saw the URL. Add source-aware diagnostics at both processing points. Check the real public file path before reading metadata. | Fixtures exercise inline and reference images, encoded separators, same-origin path normalization, contained and out-of-directory symlinks, relative imports, generated routes, a missing final asset, and SVG viewBox changes. The Chromium fixture still reserves the same space before and after the image response. | `FIXED_VERIFIED` locally |
+
+On macOS arm64 with Node 26.15.0 and npm 12.2.3, `npm run verify:local` passed. With the base SHA supplied to both builds, `diff -qr` found all 18 output files identical to the downloaded Q00 CI site, including both articles and their TOCs. `npm run test:mutations` rejected 20 mutations. `npm run test:fixtures -- --browser` passed. `npm run test:e2e` passed 125 scenarios with the two existing Firefox touch-emulation skips. The PR and subsequent main workflow provide the revision-specific Linux, visual, audit and deployment results.
+
+The public image check applies to note metadata in a trusted, stable checkout. Astro owns relative imports. A missing public source can denote a generated route, so the final artifact validator checks that the target exists and reports the referring page and URL. External runtime resources remain subject to the existing artifact and browser gates.

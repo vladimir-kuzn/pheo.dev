@@ -90,6 +90,11 @@ const cases = [
     },
   ],
   [
+    'empty heading',
+    /Empty heading/,
+    (root) => change(root, note, /<\/body>/, '<h2 id="en-heading"></h2></body>'),
+  ],
+  [
     'invalid heading hierarchy',
     /Skipped heading level/,
     (root) => {
