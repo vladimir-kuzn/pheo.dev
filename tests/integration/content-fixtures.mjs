@@ -140,6 +140,62 @@ function writeDiagram(path, attributes) {
   );
 }
 
+async function checkScrollRegions(artifact) {
+  const { chromium, firefox, webkit, expect } = await import('@playwright/test');
+  const url = 'http://127.0.0.1:4173/en/notes/fixture-scroll/';
+  const body = readFileSync(resolve(artifact, 'en/notes/fixture-scroll/index.html'));
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    try {
+      for (const javaScriptEnabled of [false, true]) {
+        const page = await browser.newPage({
+          javaScriptEnabled,
+          viewport: { width: 320, height: 800 },
+        });
+        await page.route('**/*', (r) =>
+          r.request().url() === url ? r.fulfill({ contentType: 'text/html', body }) : r.abort(),
+        );
+        await page.goto(url);
+        const code = page.getByRole('group', { name: 'Code example 1' });
+        const table = page.getByRole('group', { name: 'Table 1' });
+        await expect(table.getByRole('table')).toHaveCSS('display', 'table');
+        await expect(table.getByRole('columnheader')).toHaveCount(12);
+        await expect(table.getByRole('cell')).toHaveCount(12);
+        await page.getByRole('link', { name: 'Start here' }).focus();
+        for (const region of [code, table]) {
+          await page.keyboard.press('Tab');
+          await expect(region).toBeFocused();
+          await expect(region).toHaveCSS('outline-style', 'solid');
+          await page.keyboard.down('ArrowRight');
+          const label = await region.getAttribute('aria-label');
+          await expect
+            .poll(() => region.evaluate((n) => n.scrollLeft), {
+              message: engine.name() + ' JS=' + javaScriptEnabled + ' scroll ' + label,
+            })
+            .toBeGreaterThan(0);
+          await page.keyboard.up('ArrowRight');
+          assert.equal(await page.evaluate(() => globalThis.scrollX), 0);
+        }
+        if (javaScriptEnabled) {
+          await page.setViewportSize({ width: 1280, height: 800 });
+          for (const region of [code, table]) {
+            await expect(region).not.toHaveAttribute('tabindex');
+            assert(await region.evaluate((n) => n.scrollWidth <= n.clientWidth));
+          }
+          await page.setViewportSize({ width: 320, height: 800 });
+          for (const region of [code, table]) await expect(region).toHaveAttribute('tabindex', '0');
+        }
+        await page.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  console.log(
+    'PASS: keyboard scrolling and native table roles in three engines, with and without JS',
+  );
+}
+
 async function checkMarkdownDiagnostics() {
   const { default: config } = await import(pathToFileURL(resolve(workspace, 'astro.config.mjs')));
   const renderer = await config.markdown.processor.createRenderer({ syntaxHighlight: false });
@@ -198,6 +254,13 @@ try {
   note('fixture-draft-translation', 'en');
   note('fixture-draft-translation', 'ru', { draft: true, translated: true });
   note('fixture-all-draft', 'ru', { draft: true });
+  note('fixture-scroll', 'en', {
+    body: [
+      '[Start here](#main)',
+      '~~~text\n' + '1234567890'.repeat(7) + '\n~~~',
+      ['| Col '.repeat(12) + '|', '| --- '.repeat(12) + '|', '| 100 '.repeat(12) + '|'].join('\n'),
+    ].join('\n\n'),
+  });
   cpSync(
     resolve(workspace, 'public/assets/social-preview.png'),
     resolve(workspace, 'public/assets/review figure.png'),
@@ -298,7 +361,10 @@ try {
     'utf8',
   );
   assert.match(readingArticle, /· 2 min read/);
-  if (process.argv.includes('--browser')) await checkImageLayout(artifact, imageArticle);
+  if (process.argv.includes('--browser')) {
+    await checkImageLayout(artifact, imageArticle);
+    await checkScrollRegions(artifact);
+  }
 
   const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');
   const initialDiagrams = readFileSync(diagramArticle, 'utf8').match(/<img [^>]+>/g);

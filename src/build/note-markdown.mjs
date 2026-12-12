@@ -5,6 +5,7 @@ import { imageMetadata } from 'astro/assets/utils';
 import GithubSlugger from 'github-slugger';
 import { parseFragment, serializeOuter } from 'parse5';
 import { SITE_ORIGIN } from '../config/site.ts';
+import { translate } from '../i18n/index.ts';
 
 const publicDir = fileURLToPath(new URL('../../public/', import.meta.url));
 
@@ -122,6 +123,41 @@ export function noteReadingTime({ fileURL }) {
     },
     after(_root, ctx) {
       ctx.data.astro.frontmatter.readingMinutes = Math.max(1, Math.ceil(words / 200));
+    },
+  };
+}
+
+export function noteScrollRegions({ fileURL }) {
+  const locale = noteLocale(fileURL);
+  if (!locale) return null;
+  const labels = translate(locale);
+  return {
+    name: 'note-scroll-regions',
+    after(root, ctx) {
+      let examples = 0;
+      let tables = 0;
+      for (const node of markdownElements(root)) {
+        if (node.tagName === 'table') {
+          ctx.wrapNode(node, {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+              className: ['table-scroll'],
+              role: 'group',
+              ariaLabel: labels.table + ' ' + ++tables,
+              tabIndex: 0,
+            },
+            children: [],
+          });
+        } else if (node.tagName === 'pre') {
+          if (node.properties?.tabindex === undefined && node.properties?.tabIndex === undefined)
+            ctx.setProperty(node, 'tabIndex', 0);
+          if (!node.properties?.role) ctx.setProperty(node, 'role', 'group');
+          examples++;
+          if (!node.properties?.ariaLabel && !node.properties?.ariaLabelledBy)
+            ctx.setProperty(node, 'ariaLabel', labels.codeExample + ' ' + examples);
+        }
+      }
     },
   };
 }
