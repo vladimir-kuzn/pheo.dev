@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDate, readingMinutes, type Note } from '../data/notes';
+import { formatDate, type Note } from '../data/notes';
 import { locales, translate, type Locale } from '../i18n';
 import { noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
 interface Props {
@@ -12,7 +12,9 @@ const { note, locale } = Astro.props;
 const entry = note.versions[locale];
 if (!entry) throw new Error('Missing published version: ' + note.slug + '/' + locale);
 const t = translate(locale);
-const { Content, headings } = await render(entry);
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const readingMinutes: unknown = remarkPluginFrontmatter.readingMinutes;
+if (typeof readingMinutes !== 'number') throw new Error('Missing reading time: ' + entry.id);
 const links: LanguageLinks = {};
 for (const language of locales) {
   if (note.versions[language]) links[language] = noteUrl(language, note.slug);
@@ -45,7 +47,7 @@ for (const language of locales) {
       </time>
       <span>
         {' '}
-        · {readingMinutes(entry)} {t.readingTime}
+        · {readingMinutes} {t.readingTime}
       </span>
       {entry.data.updatedAt && (
         <span>

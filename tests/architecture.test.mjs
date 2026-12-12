@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  groupNotes,
-  original,
-  version,
-  formatDate,
-  readingMinutes,
-  parseNoteId,
-} from '../src/data/note-model.ts';
+import { groupNotes, original, version, formatDate, parseNoteId } from '../src/data/note-model.ts';
 import { homeUrl, noteUrl, legacyNoteUrl } from '../src/i18n/routes.ts';
 import { absoluteUrl } from '../src/utils/url.ts';
 import { xml } from '../src/utils/xml.ts';
@@ -17,9 +10,8 @@ import { selectLanguage, redirectTarget } from '../src/browser/redirect.ts';
 import { inlineModule } from '../src/utils/inline-script.ts';
 import { isDateOnly, noteSchema, validateRawDates } from '../src/data/note-schema.ts';
 
-const entry = (id, overrides = {}, body = '') => ({
+const entry = (id, overrides = {}) => ({
   id,
-  body,
   data: {
     title: 'Fixture',
     description: 'Fixture description',
@@ -84,15 +76,8 @@ test('published originals and locale selection are deterministic', () => {
   assert.deepEqual(parseNoteId('laravel-queues/ru'), { slug: 'laravel-queues', locale: 'ru' });
 });
 
-test('dates, reading time and paths preserve public contracts', () => {
+test('dates and paths preserve public contracts', () => {
   assert.equal(formatDate(new Date('2024-07-29T00:00:00Z'), 'en'), '29 Jul 2024');
-  assert.equal(readingMinutes(entry('x/en', {}, 'word '.repeat(201))), 2);
-  assert.equal(
-    readingMinutes(
-      entry('x/en', {}, '\x60\x60\x60php\n' + 'word '.repeat(1000) + '\n\x60\x60\x60'),
-    ),
-    1,
-  );
   assert.equal(homeUrl('en'), '/en/');
   assert.equal(noteUrl('ru', 'laravel-queues'), '/ru/notes/laravel-queues/');
   assert.equal(legacyNoteUrl('laravel-queues'), '/notes/laravel-queues/');

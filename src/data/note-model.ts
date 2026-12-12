@@ -13,7 +13,6 @@ export interface NoteEntryData {
 export interface NoteEntryLike {
   id: string;
   data: NoteEntryData;
-  body?: string | undefined;
 }
 
 export interface GroupedNote<T extends NoteEntryLike> {
@@ -94,9 +93,4 @@ export function formatDate(value: Date, locale: Locale): string {
     dateStyle: 'medium',
     timeZone: 'UTC',
   }).format(value);
-}
-
-export function readingMinutes(entry: NoteEntryLike): number {
-  const text = (entry.body ?? '').replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, ' ');
-  return Math.max(1, Math.ceil((text.match(/[\p{L}\p{N}]+/gu) ?? []).length / 200));
 }
