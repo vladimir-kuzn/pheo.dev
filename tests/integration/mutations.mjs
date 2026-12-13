@@ -199,7 +199,7 @@ const cases = [
   [
     'archive JS budget',
     /JS budget: \/en\/notes\//,
-    (root) => change(root, 'en/notes/index.html', /<script>/, '<script>/*' + noise + '*/'),
+    (root) => change(root, 'en/notes/index.html', /<script>/i, '$&/*' + noise + '*/'),
   ],
   ...[note, 'en/notes/index.html'].map((path) => [
     'shell budget ' + path,
