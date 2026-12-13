@@ -20,9 +20,17 @@ GITHUB_SHA='replace-with-full-main-sha' node tools/production-smoke.mjs
 
 Open a revert PR targeting current `main`. Review the diff and wait for the required `validate`, `browser` and `audit` checks. Squash-merge through the normal protection rules. Confirm that the new run deploys, that `version.json` reports the revert SHA, and that the `production` smoke confirms the reverted behavior. Reverting creates a freshly verified artifact. An old workflow rerun is not a rollback path.
 
+## Script and resource policy
+
+[Browser entries](../../src/build/browser-entries.ts) assemble the theme, language, article scrolling and redirect code from reviewed modules. During a static build they record the expected bytes per route before HTML serialization. Astro loads the renderer and integration in separate module bundles in the same Node process. The [registry](../../src/build/script-registry.ts) exists for one build and stays out of the artifact. A missing registration or unmatched route fails the build. Keep the 404 script-free.
+
+The [policy generator](../../src/build/static-policy.ts) checks the emitted script against that independent record before granting a SHA-256 hash. JSON-LD is an [HTML data block](https://html.spec.whatwg.org/multipage/scripting.html#data-block). Its JSON must parse and pass the artifact metadata checks. It gets no execution permission. Keep script configuration and structured data in the raw text context via `scriptJson()`. Review both theme variants and code samples when updating Shiki. Only the supported generated style declarations receive attribute hashes.
+
+Treat repository Markdown, raw HTML, templates, CSS, dependencies and build code as reviewed inputs. The build rejects unexpected resource markup, handlers, remote image sources and unsupported links. Ordinary HTTP, HTTPS and mail links can leave the site when activated. Check external destinations during review. The browser suite observes page requests, redirects and CSP violations during internal navigation, reading and preference changes. It never follows outbound links as a user. These checks cover accidental changes. They cannot sanitize arbitrary submissions or defend against a compromised build that can replace both output and policy.
+
 ## Hosting and access checks
 
-The HTML build emits a hash-based meta CSP before the first resource and a `no-referrer` meta policy. The inline style attribute directive permits only the generated hashes. The browser checks record unexpected CSP violations. HSTS, response-level permission policy and frame embedding controls require HTTP headers. Meta CSP cannot express frame-ancestor restrictions. See the [CSP directive reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy).
+The HTML build emits a hash-based meta CSP before the first resource and a `no-referrer` meta policy. [Meta delivery](https://www.w3.org/TR/CSP3/#meta-element) cannot enforce `frame-ancestors`. HSTS, Permissions-Policy and frame embedding controls require HTTP response headers. Check actual GET responses on a home, an article and an unknown route after hosting changes. GitHub Pages controls those headers. Changing delivery infrastructure requires owner approval.
 
 For the real-network protocol, turn off VPN and proxy. On both home broadband and mobile data, load the English or Russian home and article, confirm the HTTPS lock and follow navigation. Record the date, network type, routes and result. An exact IP or location is unnecessary. Record unavailable networks separately. DNS, GitHub administration and device evidence are tracked in the [acceptance ledger](acceptance.md).
 

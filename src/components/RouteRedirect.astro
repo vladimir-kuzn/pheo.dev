@@ -1,8 +1,7 @@
 ---
 import { homeUrl } from '../i18n/routes';
 import { DEFAULT_LOCALE, locales, preferences } from '../config/site.ts';
-import { inlineModule } from '../utils/inline-script';
-import redirectSource from '../browser/redirect.ts?raw';
+import { redirectScript } from '../build/browser-entries';
 import type { RedirectConfig } from '../browser/redirect.ts';
 import { absoluteUrl } from '../utils/url';
 import { translate } from '../i18n';
@@ -27,7 +26,7 @@ const config: RedirectConfig = {
   fallback: DEFAULT_LOCALE,
   homes: { en: englishHome, ru: russianHome },
 };
-const script = inlineModule(redirectSource, 'installRedirect', config);
+const script = redirectScript(Astro.url.pathname, config);
 const t = translate(DEFAULT_LOCALE);
 const socialTitle = t.name + ' — ' + t.role;
 ---
