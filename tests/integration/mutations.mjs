@@ -50,6 +50,18 @@ const cases = [
     (root) => change(root, home, /<\/style>/, 'h1{color:#e50045}</style>'),
   ],
   [
+    'JSON-LD granted execution permission',
+    /CSP script-src mismatch/,
+    (root) => {
+      const data = readFileSync(join(root, home), 'utf8').match(
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/i,
+      );
+      assert(data);
+      const hash = createHash('sha256').update(data[1]).digest('base64');
+      change(root, home, /script-src /, "$&'sha256-" + hash + "' ");
+    },
+  ],
+  [
     'unexpected artifact',
     /Unexpected production artifact/,
     (root) => {

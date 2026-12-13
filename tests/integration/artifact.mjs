@@ -138,7 +138,7 @@ function readPage(path) {
       if (key && /^(og:|article:|twitter:)/.test(key)) (metadata[key] ??= []).push(a.content);
     }
     if (n.tagName === 'script') {
-      assert(!a.src, 'Unexpected external script: ' + path);
+      assert(!('src' in a), 'Unexpected external script: ' + path);
       if (a.type === 'application/ld+json') jsonld.push(JSON.parse(text(n)));
       else scripts.push(text(n));
     }
@@ -196,7 +196,6 @@ function readPage(path) {
     policyIndex: all.findIndex((node) => attrs(node)['http-equiv'] === 'Content-Security-Policy'),
     firstResource: all.findIndex((node) => ['link', 'script', 'style'].includes(node.tagName)),
     referrer: meta('referrer'),
-    inlineScripts: find('script').map(text),
     inlineStyles: find('style').map(text),
     styleAttributes: all.flatMap((node) =>
       node.attrs.filter((attr) => attr.name === 'style').map((attr) => attr.value),
@@ -616,6 +615,8 @@ for (const [route, page] of pages) {
       return [name, new Set(sources)];
     }),
   );
+  assert.equal(directives.size, 9, 'Unexpected CSP directives: ' + route);
+  assert.equal(page.policy.split('; ').length, directives.size, 'Repeated CSP directive: ' + route);
   for (const directive of [
     'default-src',
     'base-uri',
@@ -631,7 +632,7 @@ for (const [route, page] of pages) {
   }
   assert.deepEqual(directives.get('img-src'), new Set(["'self'"]));
   for (const [directive, values] of [
-    ['script-src', page.inlineScripts],
+    ['script-src', page.scripts],
     ['style-src', page.inlineStyles],
     ['style-src-attr', page.styleAttributes],
   ]) {

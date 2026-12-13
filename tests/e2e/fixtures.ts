@@ -43,6 +43,11 @@ export async function guard(context: BrowserContext, failures: string[]): Promis
       console.error('pheo-csp:' + event.effectiveDirective + ' ' + event.blockedURI);
     });
   });
+  // Routes intercept the initial request only. Observe redirect hops as well.
+  context.on('request', (request) => {
+    if (new URL(request.url()).origin !== origin)
+      failures.push('unexpected external request: ' + request.url());
+  });
   context.on('requestfailed', (request) => {
     failures.push('requestfailed: ' + request.url() + ' ' + request.failure()?.errorText);
   });
@@ -56,7 +61,6 @@ export async function guard(context: BrowserContext, failures: string[]): Promis
   });
   await context.route('**/*', async (request) => {
     if (new URL(request.request().url()).origin !== origin) {
-      failures.push('unexpected external request: ' + request.request().url());
       await request.abort();
     } else {
       await request.continue();

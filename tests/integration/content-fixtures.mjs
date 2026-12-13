@@ -409,6 +409,15 @@ try {
     missing.output,
   );
 
+  note('fixture-script', 'en', { body: '<script>void 0</script>' });
+  const unapproved = run('node_modules/.bin/astro', ['build']);
+  assert.notEqual(unapproved.status, 0, unapproved.output);
+  assert.match(
+    unapproved.output,
+    /CSP \/en\/notes\/fixture-script\/: Unexpected script attributes or placement/,
+  );
+  rmSync(resolve(notes, 'fixture-script'), { recursive: true });
+
   note('fixture-ambiguous', 'en');
   note('fixture-ambiguous', 'ru');
   const rejected = run('node_modules/.bin/astro', ['build']);

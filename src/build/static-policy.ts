@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, glob } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_ORIGIN } from '../config/site.ts';
+import { buildScripts } from './script-registry.ts';
 import type { AstroIntegration } from 'astro';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
@@ -24,14 +26,136 @@ function sources(values: string[]): string {
   return hashes.size ? [...hashes].sort().join(' ') : "'none'";
 }
 
-function protect(source: string): string {
-  const all = elements(parse(source, { sourceCodeLocationInfo: true }));
+function localResource(value: string): boolean {
+  const url = URL.parse(value, SITE_ORIGIN);
+  return Boolean(
+    value.trim() &&
+    url &&
+    url.protocol === 'https:' &&
+    url.origin === SITE_ORIGIN &&
+    !url.username &&
+    !url.password,
+  );
+}
+
+function checkResource(node: Element): void {
+  const tag = node.tagName;
+  const attrs = Object.fromEntries(node.attrs.map(({ name, value }) => [name, value]));
+  if (
+    [
+      'base',
+      'iframe',
+      'object',
+      'embed',
+      'template',
+      'form',
+      'audio',
+      'video',
+      'source',
+      'track',
+    ].includes(tag)
+  )
+    throw new Error('Unexpected resource element: ' + tag);
+  if (tag === 'link' && !['icon', 'alternate', 'canonical'].includes(attrs.rel ?? ''))
+    throw new Error('Unsupported link relation');
+  if (tag === 'meta' && 'http-equiv' in attrs) {
+    const target = attrs.content?.match(/^0;url=(.+)$/)?.[1];
+    if (
+      node.parentNode?.nodeName !== 'noscript' ||
+      attrs['http-equiv'] !== 'refresh' ||
+      !target ||
+      !localResource(target)
+    )
+      throw new Error('Unexpected HTTP metadata');
+  }
+  if ('style' in attrs) {
+    // Shiki emits theme variables on code spans and a scrolling pre element.
+    const declarations = attrs.style
+      .split(';')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (
+      !['pre', 'span'].includes(tag) ||
+      !declarations.every(
+        (item) =>
+          (tag === 'pre' && item === 'overflow-x: auto') ||
+          /^--shiki-(light|dark)(-bg|-font-style|-font-weight|-text-decoration)?:\s*(#[a-f\d]{3,8}|italic|bold|underline|normal|none)$/i.test(
+            item,
+          ),
+      )
+    )
+      throw new Error('Unexpected style attribute');
+  }
+  for (const { name, value } of node.attrs) {
+    if (name.startsWith('on')) throw new Error('Inline event handler: ' + name);
+    if (
+      [
+        'srcset',
+        'imagesrcset',
+        'ping',
+        'poster',
+        'background',
+        'srcdoc',
+        'action',
+        'formaction',
+        'attributionsrc',
+      ].includes(name)
+    )
+      throw new Error('Unexpected resource attribute: ' + name);
+    if (name === 'src' && (tag !== 'img' || !localResource(value)))
+      throw new Error('Unexpected source on ' + tag);
+    if (name === 'href') {
+      if (tag === 'a') {
+        const url = URL.parse(value, SITE_ORIGIN);
+        if (
+          !url ||
+          !['https:', 'http:', 'mailto:'].includes(url.protocol) ||
+          url.username ||
+          url.password
+        )
+          throw new Error('Unsupported navigation URL');
+      } else if (tag !== 'link' || !localResource(value))
+        throw new Error('Unexpected resource link');
+    }
+  }
+  if (tag === 'style') {
+    if (node.parentNode?.nodeName !== 'head') throw new Error('Unexpected style placement');
+    // Reviewed stylesheets are self-contained. Catch accidental fetches before deployment.
+    if (/@import|(?:url|image-set|src)\s*\(/i.test(inlineText(node)))
+      throw new Error('Unexpected stylesheet resource');
+  }
+}
+
+export function protect(source: string, expected: string | undefined): string {
+  const all = elements(parse(source, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   const charset = all.find(
     (node) => node.tagName === 'meta' && node.attrs.some((attr) => attr.name === 'charset'),
   );
   const insertion = charset?.sourceCodeLocation?.endOffset;
-  if (insertion === undefined) throw new Error('Missing HTML charset before CSP');
-  const scripts = all.filter((node) => node.tagName === 'script').map(inlineText);
+  if (insertion === undefined || charset?.parentNode?.nodeName !== 'head')
+    throw new Error('Missing HTML charset before CSP');
+  const scripts: string[] = [];
+  for (const node of all) {
+    checkResource(node);
+    if (
+      ['script', 'style', 'link', 'img', 'noscript'].includes(node.tagName) &&
+      (node.sourceCodeLocation?.startOffset ?? 0) < insertion
+    )
+      throw new Error('Resource before CSP');
+    if (node.tagName !== 'script') continue;
+    const type = node.attrs.find((a) => a.name === 'type')?.value;
+    if (node.attrs.some((a) => a.name !== 'type') || node.parentNode?.nodeName !== 'head')
+      throw new Error('Unexpected script attributes or placement');
+    const body = inlineText(node);
+    if (type === 'application/ld+json') {
+      JSON.parse(body);
+      continue;
+    }
+    if (type !== undefined || expected === undefined || body !== expected || scripts.length)
+      throw new Error('Unexpected executable script');
+    scripts.push(body);
+  }
+  if (expected !== undefined && !scripts.length) throw new Error('Missing approved script');
   const styles = all.filter((node) => node.tagName === 'style').map(inlineText);
   const attributes = all.flatMap((node) =>
     node.attrs.filter((attr) => attr.name === 'style').map((attr) => attr.value),
@@ -56,12 +180,29 @@ export function staticPolicy(): AstroIntegration {
   return {
     name: 'pheo-static-policy',
     hooks: {
+      'astro:build:start': () => {
+        buildScripts.current = new Map();
+      },
       'astro:build:done': async ({ dir }) => {
+        const entries = buildScripts.current;
+        delete buildScripts.current;
+        if (!entries) throw new Error('Missing browser script registry');
         const output = fileURLToPath(dir);
         for await (const file of glob('**/*.html', { cwd: output })) {
           const path = resolve(output, file);
-          await writeFile(path, protect(await readFile(path, 'utf8')));
+          const route = '/' + file.replaceAll('\\', '/').replace(/index\.html$/, '');
+          try {
+            const expected = entries.get(route);
+            if (route !== '/404.html' && !expected) throw new Error('Missing script registration');
+            if (route === '/404.html' && expected) throw new Error('Script on static 404');
+            await writeFile(path, protect(await readFile(path, 'utf8'), expected));
+            entries.delete(route);
+          } catch (error) {
+            throw new Error('CSP ' + route + ': ' + (error as Error).message, { cause: error });
+          }
         }
+        if (entries.size)
+          throw new Error('Unmatched script routes: ' + [...entries.keys()].join(', '));
       },
     },
   };

@@ -1,15 +1,11 @@
 ---
 import type { Locale } from '../config/site.ts';
-import { locales, preferences, themeConfig } from '../config/site.ts';
+import { themeConfig } from '../config/site.ts';
 import { translate } from '../i18n';
 import { feedUrl, type LanguageLinks } from '../i18n/routes';
 import type { PageMeta } from '../data/seo';
 import SEO from './SEO.astro';
-import { inlineModule } from '../utils/inline-script';
-import themeSource from '../browser/theme.ts?raw';
-import languageSource from '../browser/language-links.ts?raw';
-import scrollSource from '../browser/note-scroll.ts?raw';
-import type { ThemeLabels } from '../browser/theme.ts';
+import { documentScript } from '../build/browser-entries';
 
 interface Props {
   locale: Locale;
@@ -19,27 +15,13 @@ interface Props {
 }
 const { locale, meta, canonicalPath, links } = Astro.props;
 const t = translate(locale);
-const labels: ThemeLabels = {
-  themeDark: t.themeDark,
-  themeLight: t.themeLight,
-  automaticPreference: t.automaticPreference,
-  switchToLight: t.switchToLight,
-  switchToDark: t.switchToDark,
-};
 const sharedColors =
   ':root{--theme-bg-light:' +
   themeConfig.colors.light +
   ';--theme-bg-dark:' +
   themeConfig.colors.dark +
   '}';
-const script =
-  inlineModule(themeSource, 'installTheme', {
-    key: preferences.themeKey,
-    theme: themeConfig,
-    labels,
-  }) +
-  inlineModule(languageSource, 'rememberLanguageLinks', { key: preferences.languageKey, locales }) +
-  (meta.kind === 'article' ? inlineModule(scrollSource, 'installNoteScroll', {}) : '');
+const script = documentScript(canonicalPath, locale, meta.kind === 'article');
 ---
 
 <meta charset="utf-8" />
