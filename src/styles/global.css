@@ -33,13 +33,14 @@ a:focus-visible {
 .skip {
   position: absolute;
   left: 12px;
-  top: -100px;
+  bottom: 100%;
   background: var(--bg);
   padding: 8px;
 }
 
 .skip:focus {
   top: 10px;
+  bottom: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {

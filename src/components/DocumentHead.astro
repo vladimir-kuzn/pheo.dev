@@ -8,6 +8,7 @@ import SEO from './SEO.astro';
 import { inlineModule } from '../utils/inline-script';
 import themeSource from '../browser/theme.ts?raw';
 import languageSource from '../browser/language-links.ts?raw';
+import scrollSource from '../browser/note-scroll.ts?raw';
 import type { ThemeLabels } from '../browser/theme.ts';
 
 interface Props {
@@ -37,7 +38,8 @@ const script =
     theme: themeConfig,
     labels,
   }) +
-  inlineModule(languageSource, 'rememberLanguageLinks', { key: preferences.languageKey, locales });
+  inlineModule(languageSource, 'rememberLanguageLinks', { key: preferences.languageKey, locales }) +
+  (meta.kind === 'article' ? inlineModule(scrollSource, 'installNoteScroll', {}) : '');
 ---
 
 <meta charset="utf-8" />

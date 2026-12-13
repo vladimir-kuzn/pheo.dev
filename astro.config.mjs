@@ -6,6 +6,7 @@ import {
   noteImageDimensions,
   noteImageUrls,
   noteReadingTime,
+  noteScrollRegions,
 } from './src/build/note-markdown.mjs';
 import { staticPolicy } from './src/build/static-policy.ts';
 import { SITE_ORIGIN } from './src/config/site.ts';
@@ -31,7 +32,7 @@ export default defineConfig({
     processor: satteri({
       features: { rawHtml: true },
       mdastPlugins: [noteReadingTime, noteImageUrls],
-      hastPlugins: [noteAnchors, noteImageDimensions],
+      hastPlugins: [noteAnchors, noteImageDimensions, noteScrollRegions],
     }),
     shikiConfig: { themes: { light: 'github-light', dark: accessibleDark }, defaultColor: false },
   },

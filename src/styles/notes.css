@@ -51,6 +51,7 @@
 .archive,
 .note-article {
   padding: 42px 0 48px;
+  overflow-wrap: anywhere;
 }
 
 .archive-description {
@@ -69,16 +70,14 @@
 }
 
 .note-title {
-  font-size: clamp(29px, 5.2vw, 44px);
+  font-size: clamp(1.8125rem, 5.2vw, 2.75rem);
   letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
 }
 
 .note-meta {
   color: var(--muted);
   font-size: var(--text-small);
   margin: 12px 0 26px;
-  overflow-wrap: anywhere;
 }
 
 .note-meta p {
@@ -131,18 +130,17 @@
 .prose {
   font-size: var(--text-body);
   line-height: 1.8;
-  overflow-wrap: anywhere;
 }
 
 .prose h2 {
-  font-size: 23px;
+  font-size: 1.4375rem;
   margin: 32px 0 12px;
   letter-spacing: -0.025em;
   line-height: 1.35;
 }
 
 .prose h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
   margin: 24px 0 10px;
 }
 
@@ -175,12 +173,14 @@
   height: auto;
 }
 
-.prose table {
-  display: block;
+.prose .table-scroll {
   max-width: 100%;
   overflow-x: auto;
-  border-collapse: collapse;
   margin: 16px 0;
+}
+
+.prose table {
+  border-collapse: collapse;
 }
 
 .prose th,
@@ -209,6 +209,12 @@
   border: var(--border-width) solid var(--line);
   line-height: 1.6;
   margin: 16px 0 24px;
+}
+
+.prose pre:focus-visible,
+.prose .table-scroll:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
 }
 
 .prose pre code {

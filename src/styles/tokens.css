@@ -9,12 +9,12 @@
   --dark-accent: #d4d4d4;
 
   /* Shared roles, not an exhaustive scale of one-off values. */
-  --shell-width: 760px;
+  --shell-width: 47.5rem;
   --shell-gutter: 32px;
   --shell-gutter-narrow: 22px;
-  --text-body: 15px;
-  --text-small: 13px;
-  --text-caption: 12px;
+  --text-body: 0.9375rem;
+  --text-small: 0.8125rem;
+  --text-caption: 0.75rem;
   --weight-emphasis: 650;
   --border-width: 1px;
   --radius-small: 4px;

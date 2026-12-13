@@ -1,5 +1,5 @@
-import en from './en.json';
-import ru from './ru.json';
+import en from './en.json' with { type: 'json' };
+import ru from './ru.json' with { type: 'json' };
 
 import type { Locale } from '../config/site.ts';
 export { locales, type Locale } from '../config/site.ts';

@@ -120,6 +120,22 @@
     width: 32px;
     height: 32px;
   }
+
+  .languages a,
+  .preferences .theme-toggle {
+    position: relative;
+  }
+
+  .languages a::before,
+  .preferences .theme-toggle::before {
+    content: '';
+    position: absolute;
+    inset: -6px -4px;
+  }
+
+  .preferences .theme-toggle::before {
+    inset-inline: -6px;
+  }
 }
 
 .site-footer {
