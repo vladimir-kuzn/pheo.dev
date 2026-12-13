@@ -25,3 +25,26 @@ Open a revert PR targeting current `main`. Review the diff and wait for the requ
 The HTML build emits a hash-based meta CSP before the first resource and a `no-referrer` meta policy. The inline style attribute directive permits only the generated hashes. The browser checks record unexpected CSP violations. HSTS, response-level permission policy and frame embedding controls require HTTP headers. Meta CSP cannot express frame-ancestor restrictions. See the [CSP directive reference](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy).
 
 For the real-network protocol, turn off VPN and proxy. On both home broadband and mobile data, load the English or Russian home and article, confirm the HTTPS lock and follow navigation. Record the date, network type, routes and result. An exact IP or location is unnecessary. Record unavailable networks separately. DNS, GitHub administration and device evidence are tracked in the [acceptance ledger](acceptance.md).
+
+## Performance budgets
+
+Run `npm run test:performance` against the verified `dist/` with the pinned Playwright Chromium installed and port 4173 free. CI uses the downloaded build. Lighthouse 13.7.0 starts a fresh Chromium per navigation. The [collector](../../tests/integration/performance.mjs) verifies simulated throttling, form factor, final URL and successful same-origin requests. It writes individual reports and `test-artifacts/lighthouse/summary.json` in the browser artifact.
+
+| Profile | Routes | CSS pixels, DPR | RTT, throughput, CPU slowdown | LCP | TBT |
+| --- | --- | --- | --- | ---: | ---: |
+| Desktop | EN and RU home, archive and Laravel queues article | 1350 × 940, 1 | 40 ms, 10240 Kbps, 1× | ≤ 1500 ms | ≤ 50 ms |
+| Mobile | RU home and Laravel queues article | 412 × 823, 1.75 | 150 ms, 1638.4 Kbps, 4× | ≤ 2500 ms | ≤ 100 ms |
+
+The [Q00 baseline](acceptance.md#mobile-lab-baseline) picked the larger localized home and article. They exercise the shared layout, project grid, code highlighting and article script. Keeping all six desktop routes and adding those two on mobile costs 24 runs instead of 36. Revisit this selection if the heaviest routes or the archive layout change.
+
+For each row and route, take the median of three samples for Performance (≥ 95), LCP, CLS (≤ 0.01) and TBT. Check Accessibility and SEO (both 100), Best Practices (≥ 95) and byte limits on **every** sample. A passing Performance score cannot compensate for a failed metric. The [budget tests](../../tests/performance.test.mjs) exercise exact boundaries and regressions.
+
+### Delivery sizes
+
+All gzip figures are local level-9 estimates in bytes (1 KiB = 1024 bytes). The summary counts each requested URL once plus the favicon if omitted by Chromium. Inline CSS and executable JS are part of the HTML. Their separate measurements do not increase the initial sum. The social preview is metadata only.
+
+- Home retains its 15 KiB HTML and 30 KiB initial gzip limits. The [artifact check](../../tests/integration/artifact.mjs) covers every published route, including articles outside the lab matrix. Inline stylesheets have 4 KiB and executable JS has 3 KiB per page, compared with about 2.7 KiB and up to 1.6 KiB on the Q02 release.
+- Archive and article HTML is reported in full. Limit the surrounding document to 12 KiB gzip, retaining the tags and excluding only the inner `.note-list` or `.prose` markup using HTML source offsets. The largest measured shell was 6874 bytes. This leaves room for metadata and navigation while listings and prose can grow.
+- On measured archives and articles, initial resources other than HTML have 128 KiB gzip in total. At the mobile profile's throughput that represents about 640 ms of payload before latency. The current favicon costs 178 bytes. Track all standalone asset bytes once across the build, including lazy images. A single image above 256 KiB raw needs optimization or a reviewed budget change even if deferred. The stricter existing preview check (under 100000 bytes) still applies.
+
+Check actual production separately after verifying the published SHA. Use [CrUX](https://developer.chrome.com/docs/crux/api) for field LCP, CLS and INP if available. Record the scope and collection window. Synthetic TBT measures main-thread blocking in the lab and cannot establish field INP. See the [acceptance ledger](acceptance.md) for measurements and data availability.

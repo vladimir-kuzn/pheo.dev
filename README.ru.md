@@ -50,7 +50,7 @@ npm run preview
 | `npm run verify:static` | Локальные проверки, actionlint, проверка синтаксиса Python, мутации артефакта и изолированные сборки тестовых статей. |
 | `npm run verify` | Статическая проверка, Playwright Test, сравнение скриншотов, визуальная мутация и Lighthouse. Для сравнения пикселей нужно эталонное Linux-окружение. |
 | `npm run test:integration` / `npm run test:fixtures` | Отдельная проверка `dist/` или изолированная сборка синтетических статей. |
-| `npm run test:a11y` / `npm run test:performance` | Матрица доступности Chromium или по три замера Lighthouse на страницу из существующего `dist/`. |
+| `npm run test:a11y` / `npm run test:performance` | Матрица доступности Chromium или по три [замера Lighthouse на маршрут и профиль](docs/engineering/production.md#performance-budgets) для готового `dist/` (шесть маршрутов на компьютере, два на мобильном устройстве в эмуляции). |
 
 Для локального запуска браузерных проверок используйте инструкцию ниже.
 Prettier намеренно не переписывает Markdown

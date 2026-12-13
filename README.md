@@ -50,7 +50,7 @@ static and browser checks across two jobs that share one build artifact.
 | `npm run verify:static` | Local verification plus actionlint, Python syntax checks, artifact mutations and isolated content fixture builds. |
 | `npm run verify` | Static verification, Playwright Test, visual comparisons, a visual mutation and Lighthouse. Pixel comparisons require the Linux reference environment. |
 | `npm run test:integration` / `npm run test:fixtures` | Validate `dist/` separately or build isolated synthetic notes. |
-| `npm run test:a11y` / `npm run test:performance` | Run the Chromium accessibility matrix or the three-sample Lighthouse audits against an existing `dist/`. |
+| `npm run test:a11y` / `npm run test:performance` | Run the Chromium accessibility matrix or three [Lighthouse samples per profile and route](docs/engineering/production.md#performance-budgets) against an existing `dist/` (six desktop routes, two mobile). |
 
 Follow the browser instructions below to run the browser checks locally.
 Prettier deliberately does not rewrite

@@ -80,6 +80,7 @@ function readPage(path) {
   const parseErrors = [];
   const tree = parse(source, {
     scriptingEnabled: false,
+    sourceCodeLocationInfo: true,
     onParseError: (e) => parseErrors.push(e.code),
   });
   assert.deepEqual(parseErrors, [], 'HTML parse errors: ' + path);
@@ -187,6 +188,8 @@ function readPage(path) {
     canonical: attrs(unique('link', (a) => a.rel === 'canonical', 'one canonical')).href,
     robots: meta('robots', true),
     refresh: meta('refresh', true),
+    prose: all.find((n) => classHas(n, 'prose'))?.sourceCodeLocation,
+    noteList: all.find((n) => classHas(n, 'note-list'))?.sourceCodeLocation,
     variants: all.filter((n) => classHas(n, 'note-variant')).map((n) => attrs(n).lang),
     dates: find('time', (a) => 'datetime' in a).map((n) => attrs(n).datetime),
     policy: meta('content-security-policy'),
@@ -567,15 +570,38 @@ for (const [route, doc] of indexable) {
   } else assert.equal(doc.jsonld.length, 0);
 }
 
-// I06: home budgets. Runtime network inventory is independently tested by E2E.
-for (const locale of locales) {
-  const doc = pages.get('/' + locale + '/');
-  const htmlSize = gzip(doc.source);
-  const jsSize = gzip(doc.scripts.join('\n'));
-  assert(htmlSize <= 15 * 1024, 'HTML budget: ' + locale);
-  assert(jsSize <= 3 * 1024, 'JS budget: ' + locale);
-  console.log(JSON.stringify({ locale, htmlGzip: htmlSize, jsGzip: jsSize }));
+// I06: measure every published page, including articles outside the Lighthouse sample.
+for (const [route, doc] of indexable) {
+  const home = route === '/' + doc.lang + '/';
+  const content = home ? null : doc.variants.length ? doc.prose : doc.noteList;
+  // Remove only the variable inner markup, retaining the exact emitted shell bytes.
+  const shell = content
+    ? doc.source.slice(0, content.startTag.endOffset) + doc.source.slice(content.endTag.startOffset)
+    : doc.source;
+  const htmlGzip = gzip(doc.source);
+  const shellGzip = home ? htmlGzip : gzip(shell);
+  const jsGzip = gzip(doc.scripts.join('\n'));
+  const cssGzip = gzip(doc.inlineStyles.join('\n'));
+  console.log(JSON.stringify({ route, htmlGzip, shellGzip, jsGzip, cssGzip }));
+  assert(jsGzip <= 3 * 1024, 'JS budget: ' + route);
+  assert(cssGzip <= 4 * 1024, 'CSS budget: ' + route);
+  if (home) assert(htmlGzip <= 15 * 1024, 'HTML budget: ' + route);
+  else assert(shellGzip <= 12 * 1024, 'HTML shell budget: ' + route);
 }
+
+// Count files once across the artifact, including metadata images and lazy assets.
+const image = /\.(?:svg|png|webp|jpe?g|ico)$/i;
+const assets = files.filter((path) => image.test(path) || /\.(?:css|woff2?)$/i.test(path));
+let assetBytes = 0;
+for (const path of assets) {
+  const bytes = statSync(path).size;
+  if (image.test(path)) {
+    assert(bytes <= 256 * 1024, 'Image budget: ' + relative(root, path) + ' ' + bytes);
+  }
+  assetBytes += bytes;
+}
+console.log(JSON.stringify({ assetFiles: assets.length, assetBytes }));
+
 // I07: the policy is in force before resources are parsed and authorizes exact inline bytes.
 const hashes = (values) =>
   new Set(

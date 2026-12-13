@@ -192,6 +192,26 @@ const cases = [
     },
   ],
   [
+    'article CSS budget',
+    /CSS budget: \/en\/notes\/laravel-queues\//,
+    (root) => change(root, note, /<\/style>/, '/*' + noise + '*/</style>'),
+  ],
+  [
+    'archive JS budget',
+    /JS budget: \/en\/notes\//,
+    (root) => change(root, 'en/notes/index.html', /<script>/i, '$&/*' + noise + '*/'),
+  ],
+  ...[note, 'en/notes/index.html'].map((path) => [
+    'shell budget ' + path,
+    /HTML shell budget:/,
+    (root) => change(root, path, /<\/body>/, '<!--' + noise + '--></body>'),
+  ]),
+  [
+    'image budget',
+    /Image budget: large.png/,
+    (root) => writeFileSync(join(root, 'large.png'), Buffer.alloc(256 * 1024 + 1)),
+  ],
+  [
     'HTML budget',
     /HTML budget:/,
     (root) => {
@@ -220,6 +240,14 @@ try {
       rmSync(copy, { recursive: true, force: true });
     }
   }
+  // The same bytes must remain permissible inside the article or the growing archive.
+  const expanded = join(workspace, 'expanded');
+  cpSync(source, expanded, { recursive: true });
+  change(expanded, note, /<div class="prose">/, '$&<p>' + noise + '</p>');
+  change(expanded, 'en/notes/index.html', /<div class="note-list">/, '$&<p>' + noise + '</p>');
+  const accepted = check(expanded);
+  assert.equal(accepted.status, 0, accepted.output);
+
   const final = check(source);
   assert.equal(final.status, 0, final.output);
   console.log(
