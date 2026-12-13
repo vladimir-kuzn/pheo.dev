@@ -1,5 +1,9 @@
 import { defaultConfig, desktopConfig } from 'lighthouse';
 import RobotsTxt from 'lighthouse/core/gather/gatherers/seo/robots-txt.js';
+import { profiles } from './performance-budget.mjs';
+
+const device = process.env.LIGHTHOUSE_FORM_FACTOR ?? 'desktop';
+const preset = device === 'mobile' ? defaultConfig.settings : desktopConfig.settings;
 
 // Robots crawlers fetch independently of the document's CSP. Supply the actual
 // HTTP response to Lighthouse's existing audits through the same artifact.
@@ -18,7 +22,11 @@ class RobotsHttp extends RobotsTxt {
 
 export default {
   ...defaultConfig,
-  settings: { ...defaultConfig.settings, ...desktopConfig.settings },
+  settings: {
+    ...defaultConfig.settings,
+    ...preset,
+    throttling: { ...preset.throttling, ...profiles[device] },
+  },
   artifacts: defaultConfig.artifacts.map((artifact) =>
     artifact.id === 'RobotsTxt'
       ? { ...artifact, gatherer: { implementation: RobotsHttp } }
