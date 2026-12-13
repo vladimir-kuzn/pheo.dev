@@ -482,14 +482,16 @@ for (const javascript of [true, false]) {
 }
 
 for (const path of routes) {
-  test('E2E-11 long note titles and tags reflow at 320px on /en/' + path, async ({ page }) => {
+  test('E2E-11 long note text reflows at 320px on /en/' + path, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
     expect((await page.goto(route('en', path)))?.ok()).toBe(true);
     const identifier = String.raw`Vendor\Package\Infrastructure\RateLimiting\DistributedRateLimiter::increment()`;
     const selectors =
       path === article
-        ? ['.note-title span', '.note-meta p']
+        ? ['.note-title span', '.note-meta p', '.note-toc a']
         : ['.note-row h2, .note-row h3', '.note-row p'];
+
+    if (path === 'notes/') selectors.push('.archive h1');
 
     for (const selector of selectors) {
       const field = page.locator(selector).first();

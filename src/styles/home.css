@@ -127,6 +127,7 @@ article.project {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 22px 30px;
+  overflow-wrap: anywhere;
 }
 
 .notes p {
@@ -150,7 +151,7 @@ article.project {
   }
 }
 
-@media (max-width: 330px) {
+@media (max-width: 20.625em) {
   .skills {
     grid-template-columns: 1fr;
   }

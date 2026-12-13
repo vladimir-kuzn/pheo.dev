@@ -25,11 +25,16 @@ there is no application server, client framework, database or remote runtime.
 
 ## Browser boundaries
 
-Canonical pages run only the compiled theme and language-link modules.
+Localized pages run the compiled theme and language-link modules.
 The theme controller applies its initial state inline before paint and
 listens for user interaction, OS changes and storage events. The system
 theme remains usable without JavaScript. A language-link click may store
 a preference; the URL alone determines the document's language.
+
+On articles, the Markdown build names code blocks and table wrappers and
+makes them keyboard accessible without JavaScript. Tables keep their native
+layout. An article-only resize observer keeps regions in the tab order
+only while they overflow horizontally.
 
 Root and unprefixed legacy documents use a separate typed redirect module.
 Targets are build-generated same-origin paths; known legacy fragments are

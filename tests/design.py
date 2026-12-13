@@ -172,12 +172,19 @@ def main():
                         cell.textContent = 'Длинная колонка';
                         cell.style.whiteSpace = 'nowrap';
                     }
-                    prose.append(p, pre, table);
+                    // Match the native table and scroll container emitted by noteScrollRegions.
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'table-scroll';
+                    wrapper.append(table);
+                    prose.append(p, pre, wrapper);
                 }""")
-                for selector in ('#fixture-code', '#fixture-table'):
-                    assert page.locator(selector).evaluate(
-                        "(el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'"
-                    ), selector
+                expect(page.locator('#fixture-table')).to_have_css('display', 'table')
+                for selector in ('#fixture-code', '.table-scroll:has(#fixture-table)'):
+                    assert page.locator(selector).evaluate("""el => {
+                        el.scrollLeft = 20;
+                        return el.scrollWidth > el.clientWidth &&
+                            getComputedStyle(el).overflowX === 'auto' && el.scrollLeft > 0;
+                    }"""), selector
                 assert no_overflow(page)['document'] <= 320
                 page.goto(base + 'ru/')
                 for selector in ('#theme-preference', '#language-preference a'):

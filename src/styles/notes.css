@@ -51,6 +51,7 @@
 .archive,
 .note-article {
   padding: 42px 0 48px;
+  overflow-wrap: anywhere;
 }
 
 .archive-description {
@@ -71,14 +72,12 @@
 .note-title {
   font-size: clamp(1.8125rem, 5.2vw, 2.75rem);
   letter-spacing: -0.04em;
-  overflow-wrap: anywhere;
 }
 
 .note-meta {
   color: var(--muted);
   font-size: var(--text-small);
   margin: 12px 0 26px;
-  overflow-wrap: anywhere;
 }
 
 .note-meta p {
@@ -131,7 +130,6 @@
 .prose {
   font-size: var(--text-body);
   line-height: 1.8;
-  overflow-wrap: anywhere;
 }
 
 .prose h2 {
