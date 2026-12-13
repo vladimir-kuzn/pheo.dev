@@ -75,6 +75,43 @@ const children = (node, name, uri = '') =>
 const child = (node, name, uri = '') => one(children(node, name, uri), 'XML child: ' + name);
 const value = (node, name, uri = '') => child(node, name, uri).text;
 
+function decodeLink(value, from, link) {
+  try {
+    return decodeURIComponent(value);
+  } catch (cause) {
+    throw new Error('Malformed URL encoding: ' + from + ' ' + link, { cause });
+  }
+}
+
+function containingTable(cell) {
+  let parent = cell.parentNode;
+  while (parent && parent.tagName !== 'table') parent = parent.parentNode;
+  return parent;
+}
+
+function checkContents(all, prose, locale, path) {
+  const headings = nodes(prose).filter((node) => /^h[1-6]$/.test(node.tagName));
+  // The navigation heading must not mask a missing H2 in the article itself.
+  if (headings.length) assert.equal(headings[0].tagName, 'h2', 'Article must start at H2: ' + path);
+  for (const heading of headings)
+    assert(attrs(heading).id?.startsWith(locale + '-'), 'Missing localized heading ID: ' + path);
+
+  const toc = all.filter((node) => node.tagName === 'nav' && classHas(node, 'note-toc'));
+  assert.equal(toc.length, headings.length >= 4 ? 1 : 0, 'Table of contents count: ' + path);
+  if (!toc.length) return;
+  const expected = headings
+    .filter((node) => ['h2', 'h3'].includes(node.tagName))
+    .map((node) => [attrs(node).id, text(node).trim()]);
+  const entries = nodes(toc[0])
+    .filter((node) => node.tagName === 'a')
+    .map((node) => {
+      const { href } = attrs(node);
+      assert(href?.startsWith('#'), 'Expected local contents link: ' + path);
+      return [decodeLink(href.slice(1), path, href), text(node).trim()];
+    });
+  assert.deepEqual(entries, expected, 'Table of contents mismatch: ' + path);
+}
+
 function readPage(path) {
   const source = read(path);
   const parseErrors = [];
@@ -95,6 +132,7 @@ function readPage(path) {
   };
   const ids = new Set();
   const references = [];
+  const headers = new Map(find('th', (a) => 'id' in a).map((n) => [attrs(n).id, n]));
   const links = [];
   const languages = [];
   const alternates = {};
@@ -127,6 +165,15 @@ function readPage(path) {
       )
         references.push(...a[key].split(/\s+/).filter(Boolean));
       if (['href', 'src'].includes(key)) links.push(a[key]);
+    }
+    if (['th', 'td'].includes(n.tagName) && 'headers' in a) {
+      for (const id of a.headers.trim().split(/\s+/)) {
+        const header = headers.get(id);
+        assert(
+          header && header !== n && containingTable(header) === containingTable(n),
+          'Invalid table header: ' + path + ' ' + id,
+        );
+      }
     }
     if (n.tagName === 'a' && locales.includes(a.hreflang)) languages.push([a.href, a.hreflang]);
     if (n.tagName === 'link' && a.rel === 'alternate' && a.hreflang) {
@@ -172,6 +219,16 @@ function readPage(path) {
   const description = meta('description');
   assert(title && description && text(h1).trim(), 'Empty page text: ' + path);
   assert.equal(scripts.length, path === file('/404.html') ? 0 : 1, 'Script count: ' + path);
+  const lang = attrs(unique('html', () => true, 'one html')).lang;
+  const variants = all.filter((n) => classHas(n, 'note-variant')).map((n) => attrs(n).lang);
+  const section = (name) =>
+    one(
+      all.filter((n) => classHas(n, name)),
+      path + ': ' + name,
+    );
+  const prose = variants.length ? section('prose') : undefined;
+  if (prose) checkContents(all, prose, lang, path);
+  const metadataNodes = prose ? nodes(section('note-meta')) : [];
   const doc = {
     source,
     ids,
@@ -184,14 +241,14 @@ function readPage(path) {
     title,
     description,
     h1: text(h1).trim(),
-    lang: attrs(unique('html', () => true, 'one html')).lang,
+    lang,
     canonical: attrs(unique('link', (a) => a.rel === 'canonical', 'one canonical')).href,
     robots: meta('robots', true),
     refresh: meta('refresh', true),
-    prose: all.find((n) => classHas(n, 'prose'))?.sourceCodeLocation,
+    prose: prose?.sourceCodeLocation,
     noteList: all.find((n) => classHas(n, 'note-list'))?.sourceCodeLocation,
-    variants: all.filter((n) => classHas(n, 'note-variant')).map((n) => attrs(n).lang),
-    dates: find('time', (a) => 'datetime' in a).map((n) => attrs(n).datetime),
+    variants,
+    dates: metadataNodes.filter((n) => n.tagName === 'time').map((n) => attrs(n).datetime),
     policy: meta('content-security-policy'),
     policyIndex: all.findIndex((node) => attrs(node)['http-equiv'] === 'Content-Security-Policy'),
     firstResource: all.findIndex((node) => ['link', 'script', 'style'].includes(node.tagName)),
@@ -295,12 +352,15 @@ for (const path of walk(resolve(repo, 'src/content/notes')).filter((p) => p.ends
   const [slug, filename] = relative(resolve(repo, 'src/content/notes'), path).split(sep);
   const locale = filename.replace(/\.md$/, '');
   assert(locales.includes(locale));
-  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(read(path));
+  const frontmatter = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(read(path));
   assert(frontmatter, 'Missing frontmatter: ' + path);
-  const doc = parseDocument(frontmatter[1], { schema: 'core' });
+  const doc = parseDocument(frontmatter[1], { schema: 'core', merge: true });
   assert.deepEqual(doc.errors, []);
   const data = doc.toJS();
   if (data.draft) continue;
+  data.title = data.title.trim();
+  data.description = data.description.trim();
+  data.tags = (data.tags ?? []).map((tag) => tag.trim().normalize('NFC'));
   expected.add('/' + locale + '/notes/' + slug + '/');
   expected.add('/notes/' + slug + '/');
   (published.get(slug) ?? published.set(slug, []).get(slug)).push({ locale, data });
@@ -379,7 +439,7 @@ for (const [route, doc] of pages) {
   for (const link of doc.links) {
     const url = new URL(link, canonical(route));
     if (url.origin !== origin) continue;
-    const decoded = decodeURIComponent(url.pathname);
+    const decoded = decodeLink(url.pathname, route, link);
     let target = file(decoded);
     if (statSync(target, { throwIfNoEntry: false })?.isDirectory())
       target = resolve(target, 'index.html');
@@ -390,7 +450,7 @@ for (const [route, doc] of pages) {
     );
     if (url.hash)
       assert(
-        pages.get(decoded)?.ids.has(decodeURIComponent(url.hash.slice(1))),
+        pages.get(decoded)?.ids.has(decodeLink(url.hash.slice(1), route, link)),
         'Broken fragment: ' + route + ' ' + link,
       );
   }
@@ -451,6 +511,9 @@ for (const locale of [null, ...locales]) {
       {
         link: canonical('/' + v.locale + '/notes/' + slug + '/'),
         guid: canonical((locale ? '/' + locale : '') + '/notes/' + slug + '/'),
+        title: v.data.title,
+        description: v.data.description,
+        tags: v.data.tags,
         date: new Date(v.data.publishedAt + 'T00:00:00Z').toUTCString(),
       },
     ];
@@ -460,6 +523,9 @@ for (const locale of [null, ...locales]) {
       .map((item) => ({
         link: value(item, 'link'),
         guid: value(item, 'guid'),
+        title: value(item, 'title'),
+        description: value(item, 'description'),
+        tags: children(item, 'category').map((tag) => tag.text),
         date: value(item, 'pubDate'),
       }))
       .sort((a, b) => a.guid.localeCompare(b.guid)),
@@ -548,6 +614,16 @@ for (const [route, doc] of indexable) {
     assert.equal(person.url, canonical('/' + locale + '/'));
     assert.deepEqual(person.sameAs, ['https://github.com/vladimir-kuzn']);
     if (article) {
+      const slug = suffix.split('/')[1];
+      const { data } = published.get(slug).find((v) => v.locale === locale);
+      assert.equal(doc.h1, data.title, 'Article title: ' + route);
+      assert.equal(doc.description, data.description, 'Article description: ' + route);
+      assert.deepEqual(
+        doc.dates,
+        [data.publishedAt, data.updatedAt].filter(Boolean),
+        'Article dates: ' + route,
+      );
+      assert.deepEqual(page.keywords, data.tags, 'Article tags: ' + route);
       assert.deepEqual(Object.keys(graph), ['BlogPosting']);
       assert.equal(page.headline, doc.h1);
       assert.equal(page.mainEntityOfPage, doc.canonical);

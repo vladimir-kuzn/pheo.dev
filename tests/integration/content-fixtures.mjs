@@ -33,7 +33,7 @@ function run(script, args = []) {
   return { status: result.status, output: result.stdout + result.stderr };
 }
 
-function note(slug, locale, { draft = false, translated = false, body } = {}) {
+function note(slug, locale, { draft = false, translated = false, updatedAt = null, body } = {}) {
   const dir = resolve(notes, slug);
   mkdirSync(dir, { recursive: true });
   writeFileSync(
@@ -42,7 +42,7 @@ function note(slug, locale, { draft = false, translated = false, body } = {}) {
 title: 'Synthetic & "quoted" <title>'
 description: 'Synthetic & "quoted" <summary>'
 publishedAt: 2024-02-29
-tags: [Fixture]
+${updatedAt ? 'updatedAt: ' + updatedAt + '\n' : ''}tags: [" Fixture ", "Cafe\u0301"]
 draft: ${draft}
 translated: ${translated}
 ---
@@ -206,6 +206,21 @@ async function checkMarkdownDiagnostics() {
     /Duplicate ID "same".*fixture-diagram\/en\.md/,
   );
 
+  for (const [source, reason] of [
+    ['<p id="">Empty</p>', /Invalid ID ""/],
+    ['<h2 id="two words">Title</h2>', /Invalid ID "two words"/],
+    ['<img alt="Diagram">', /Missing image source/],
+    ['<img src="/assets/diagram.svg">', /requires descriptive alt/],
+    ['![ ](/assets/diagram.svg)', /requires descriptive alt/],
+    ['<img src="/assets/diagram.svg" alt="  ">', /requires descriptive alt/],
+  ]) {
+    await assert.rejects(render(source), (error) => {
+      assert.match(error.message, reason);
+      assert.match(error.message, /fixture-diagram\/en\.md/);
+      return true;
+    });
+  }
+
   const linked = '/assets/linked.svg';
   symlinkSync(resolve(workspace, 'public' + svgPath), resolve(workspace, 'public' + linked));
   assert.match((await render(`![Linked](${linked})`)).code, /width="960" height="540"/);
@@ -279,6 +294,35 @@ try {
       { headers: { 'Content-Type': 'image/svg+xml' } },
     );\n`,
   );
+  const lintDecoration = (label) => {
+    note('fixture-decoration', 'en', {
+      body: `![${label}](/assets/diagram.svg)\n\n![Diagram](/assets/diagram.svg)`,
+    });
+    return run('node_modules/.bin/markdownlint', [
+      '--config',
+      resolve(repo, '.markdownlint.json'),
+      'src/content/notes/fixture-decoration/en.md',
+    ]);
+  };
+  const unlabeled = lintDecoration('');
+  assert.notEqual(unlabeled.status, 0);
+  assert.match(unlabeled.output, /MD045/);
+  const linted = lintDecoration('<!-- decorative -->');
+  assert.equal(linted.status, 0, linted.output);
+  note('fixture-outline', 'en', {
+    updatedAt: '2024-03-01',
+    body: [
+      '## A & **B** `inline` [Link](#main)',
+      '### Résumé',
+      '#### Detail',
+      '##### Example',
+      '![](/assets/diagram.svg)',
+      '<time datetime="2000-01-01">A historical date</time>',
+      '<table><tr><th id="region">Region</th><th id="year">Year</th></tr>' +
+        '<tr><td headers="region">North</td><td headers="year">2026</td></tr></table>',
+      '[Other article](/ru/notes/laravel-queues/#ru-основные-компоненты)',
+    ].join('\n\n'),
+  });
   note('fixture-diagram', 'en', {
     body:
       `![Public diagram](${svgPath})\n\n![Relative diagram](./relative.svg)\n\n` +
@@ -348,6 +392,18 @@ try {
   }
 
   const artifact = resolve(workspace, 'dist');
+  const decoration = readFileSync(
+    resolve(artifact, 'en/notes/fixture-decoration/index.html'),
+    'utf8',
+  );
+  assert.match(decoration, /<img [^>]*alt=""/);
+  assert.match(decoration, /<img [^>]*alt="Diagram"/);
+  assert.doesNotMatch(decoration, /decorative/);
+  const outline = readFileSync(resolve(artifact, 'en/notes/fixture-outline/index.html'), 'utf8');
+  assert.match(outline, /<img [^>]*alt=""/);
+  assert.match(outline, /<td headers="en-region">North/);
+  assert.match(outline, /<td headers="en-year">2026/);
+  assert.match(outline, /<time datetime="2024-03-01">/);
   const imageArticle = readFileSync(resolve(artifact, 'en/notes/fixture-image/index.html'), 'utf8');
   const image = imageArticle.match(/<img [^>]+>/)?.[0];
   assert(image);
@@ -417,6 +473,12 @@ try {
     /CSP \/en\/notes\/fixture-script\/: Unexpected script attributes or placement/,
   );
   rmSync(resolve(notes, 'fixture-script'), { recursive: true });
+
+  note('fixture-scheme', 'en', { body: '[Not a web page](data:,text)' });
+  const scheme = run('node_modules/.bin/astro', ['build']);
+  assert.notEqual(scheme.status, 0, scheme.output);
+  assert.match(scheme.output, /CSP \/en\/notes\/fixture-scheme\/: Unsupported navigation URL/);
+  rmSync(resolve(notes, 'fixture-scheme'), { recursive: true });
 
   note('fixture-ambiguous', 'en');
   note('fixture-ambiguous', 'ru');

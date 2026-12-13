@@ -34,7 +34,9 @@ export function noteAnchors({ fileURL }) {
       // Authored targets and footnotes own their IDs regardless of document order.
       for (const node of elements) {
         const id = node.properties?.id;
-        if (!id) continue;
+        if (id === undefined) continue;
+        if (typeof id !== 'string' || !id || /[\t\n\f\r ]/.test(id))
+          throw new Error(`Invalid ID "${id}" in ${fileURL.pathname}`);
         if (unprefixedIds.has(id)) throw new Error(`Duplicate ID "${id}" in ${fileURL.pathname}`);
         unprefixedIds.add(id);
         ctx.setProperty(node, 'id', prefix + id);
@@ -229,8 +231,15 @@ export function noteImageDimensions({ fileURL }) {
     element: {
       filter: ['img'],
       async visit(node, ctx) {
-        const { src, width: declaredWidth, height: declaredHeight } = node.properties ?? {};
-        if (typeof src !== 'string') return;
+        const { src, alt, width: declaredWidth, height: declaredHeight } = node.properties ?? {};
+        if (typeof src !== 'string' || !src.trim())
+          throw new Error(`Missing image source in ${fileURL.pathname}`);
+        if (typeof alt !== 'string' || (alt !== '' && !alt.trim()))
+          throw new Error(
+            `Image "${src}" in ${fileURL.pathname} requires descriptive alt text or alt="" for decoration`,
+          );
+        // Require an explicit author decision for decoration without disabling MD045.
+        if (alt === '<!-- decorative -->') ctx.setProperty(node, 'alt', '');
         // Reference-style and HTML images reach this visitor without an MDAST image node.
         checkImageEncoding(src, fileURL);
         // Astro handles relative image imports. Only measure same-site public assets here.
