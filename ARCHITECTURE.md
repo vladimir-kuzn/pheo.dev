@@ -12,7 +12,12 @@ there is no application server, client framework, database or remote runtime.
   Markdown and frontmatter. A narrow raw-date check uses the already locked
   YAML parser without timestamp coercion to reject invalid calendar dates.
   The schema rejects unknown fields, non-boolean flags, empty strings,
-  duplicate normalized tags and invalid date ordering.
+  duplicate normalized tags and invalid date ordering. The synchronous
+  `generateId` callback receives parsed data and needs the original YAML
+  to distinguish calendar dates from normalized timestamps.
+- `src/build/note-markdown.ts` uses Satteri's plugin and tree types. The
+  Astro configuration is checked with `@ts-check`. Both go through
+  `npm run check` with the same strict TypeScript settings as the site.
 - `src/data/note-model.ts` groups and orders entries without Astro runtime
   imports. A published group has exactly one published original, with
   translations sharing the date. Draft-only groups are excluded; missing
@@ -42,13 +47,15 @@ allowlisted. The root resolves saved locale, supported browser languages,
 then EN. Explicit locale URLs never negotiate. No-JS HTML redirects remain
 available, with the documented legacy fragment limitations.
 
-The build compiles the self-contained TypeScript browser entries using the
-existing pinned TypeScript compiler; runtime imports are forbidden and
-configuration JSON is escaped for inline script context. The compiler,
-content model, YAML parser and Astro build code are not browser dependencies.
-Shared background colors are generated from theme configuration; CSS
-continues to implement automatic/manual theme styling. Full CSP review
-belongs to P09.
+The build compiles the self-contained browser entries with the pinned
+TypeScript compiler. After type erasure and CommonJS transformation, a
+tree walk rejects runtime imports and reserves the identifier `require`.
+A local wrapper invokes the selected export with HTML-safe JSON. A classic
+inline script runs before parsing resumes, even when the response arrives
+in chunks. The compiler, content model, YAML parser and Astro build code
+stay out of the browser. The [script policy](docs/engineering/production.md#script-and-resource-policy)
+checks the final bytes before allowing execution. Shared background colors
+come from theme configuration. CSS implements automatic and manual themes.
 
 ## Validation and delivery
 

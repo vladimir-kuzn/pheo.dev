@@ -17,11 +17,11 @@ export function noteUrl(locale: Locale, slug: string): string {
   return `${notesUrl(locale)}${slug}/`;
 }
 
-export function homeLinks(): LanguageLinks {
+export function homeLinks(): Record<Locale, string> {
   return { en: homeUrl('en'), ru: homeUrl('ru') };
 }
 
-export function archiveLinks(): LanguageLinks {
+export function archiveLinks(): Record<Locale, string> {
   return { en: notesUrl('en'), ru: notesUrl('ru') };
 }
 

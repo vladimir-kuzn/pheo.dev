@@ -1,3 +1,4 @@
+// @ts-check
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import githubDark from '@shikijs/themes/github-dark';
@@ -7,15 +8,16 @@ import {
   noteImageUrls,
   noteReadingTime,
   noteScrollRegions,
-} from './src/build/note-markdown.mjs';
+} from './src/build/note-markdown.ts';
 import { staticPolicy } from './src/build/static-policy.ts';
 import { SITE_ORIGIN } from './src/config/site.ts';
 
 // Keep the existing syntax palette with a WCAG AA comment color on #24292e.
+if (!githubDark.tokenColors) throw new Error('Missing GitHub Dark token colors');
 const accessibleDark = {
   ...githubDark,
   name: 'github-dark-accessible-comments',
-  tokenColors: githubDark.tokenColors?.map((token) =>
+  tokenColors: githubDark.tokenColors.map((token) =>
     token.scope?.includes('comment') && token.settings.foreground === '#6a737d'
       ? { ...token, settings: { ...token.settings, foreground: '#8b949e' } }
       : token,

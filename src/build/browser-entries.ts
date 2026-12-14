@@ -5,7 +5,8 @@ import themeSource from '../browser/theme.ts?raw';
 import languageSource from '../browser/language-links.ts?raw';
 import scrollSource from '../browser/note-scroll.ts?raw';
 import redirectSource from '../browser/redirect.ts?raw';
-import type { ThemeLabels } from '../browser/theme';
+import type { rememberLanguageLinks } from '../browser/language-links';
+import type { installTheme, ThemeLabels } from '../browser/theme';
 import type { RedirectConfig } from '../browser/redirect';
 import { buildScripts } from './script-registry';
 
@@ -29,11 +30,11 @@ export function documentScript(route: string, locale: Locale, article: boolean):
       key: preferences.themeKey,
       theme: themeConfig,
       labels,
-    }) +
+    } satisfies Parameters<typeof installTheme>[0]) +
       inlineModule(languageSource, 'rememberLanguageLinks', {
         key: preferences.languageKey,
         locales,
-      }) +
+      } satisfies Parameters<typeof rememberLanguageLinks>[0]) +
       (article ? inlineModule(scrollSource, 'installNoteScroll', {}) : ''),
   );
 }
