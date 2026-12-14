@@ -822,3 +822,32 @@ No exclusions. Across different commits only `version.json` changed. At a fixed 
 ### Local verification
 
 `npm run verify:static` passed with zero Astro diagnostics, 23 unit cases and 34 rejected artifact mutations. Full browser fixtures passed. `npm run test:e2e` passed 138 cases with two existing Firefox touch skips. The standalone visual mutation reported the expected difference and attachments locally. Only the Linux reference job can establish the clean pixel baseline and the combined visual result.
+
+### Q09 release evidence
+
+[PR #41](https://github.com/vladimir-kuzn/pheo.dev/pull/41) passed [CI](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49365675252) and [CodeQL](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49365664923) on `2d9acf5`. Two further clean builds of this revision matched on all 18 files. Each sorted manifest had SHA-256 `020175025242b32919e829a7589fc605d039f3e85e59678e695ec3c3f526c2fe`. Linux recorded 138 browser passes, two existing Firefox skips, 25 visual passes and rejection of the mutation. All eight Lighthouse medians scored 100 in each category with zero CLS and TBT.
+
+Compared with the Q08 PR above, the Q09 browser job took 437 s vs 501 s. Content fixtures took 7 vs 20 s and both visual checks together took 11 vs 18 s. Browser installation took 53 s, E2E 100 s, Lighthouse 241 s, validate 70 s and audit 22 s. The removed builds explain part of the difference. Other steps varied on the hosted runners.
+
+The checked tree matched squash [d3423d3](https://github.com/vladimir-kuzn/pheo.dev/commit/d3423d314ca78f4f35b6a9327b021584806c5f60). The downloaded [main ZIP](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49367680212/artifacts/16796522901) matched the upload SHA-256 `48ee69b6f92d00da32b93cbd784d1db54937bef077465ef53975a58f303f022a`. All 18 files matched a clean local build with that SHA.
+
+All five [main jobs](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49367680212) passed. Validation took 53 s, audit 18 s and the browser job 435 s. Browser, deploy and production logs confirmed the same download digest. Content and visual steps took 7 and 11 s respectively. Linux repeated the 138 browser passes, two skips, 25 visual passes and mutation rejection. Mobile TBT medians were 52 ms on the home and 0 ms on the article. A separate GET of `version.json` and `node tools/production-smoke.mjs` against the extracted ZIP verified the full published SHA, 17 other HTTP responses and two 301 redirects.
+
+## Q10 — Documentation and developer experience
+
+Base `d3423d3`, branch `quality/q10-docs`. [Documentation](https://github.com/vladimir-kuzn/pheo.dev/commit/d67cfc8403f4389f911430249edf886fe468a7c0), [server instructions](https://github.com/vladimir-kuzn/pheo.dev/commit/349fea7569c0f82cad664175f2d29839e252e865) and [virtual environment fix](https://github.com/vladimir-kuzn/pheo.dev/commit/6dd451f54324af65d8f6df0cc2abbb6f9374756d). Checks on macOS arm64 with Node 26.15.0, npm 12.2.3 and Python 3.12.16.
+
+### 27 · Acceptance history · FIXED_VERIFIED
+
+The 165,470-byte ledger opened with the historical P00 status. Keep the archive at its original path so existing links and exceptions survive. The [engineering index](README.md) separates live contracts and remaining checks from the dated evidence. The Q05 link to the former Markdown visitor now targets the actual file at that release.
+
+Compare headings before and after with github-slugger, including duplicate suffixes. All 69 previous anchors remain. Parse the repository guides and PR template with Markdown It, resolve local links against Git paths with exact case, check heading targets and compare current npm commands to package scripts. All 156 local references across 12 documents passed, including 54 fragment links. The 15 distinct current npm scripts exist. The eleven distinct GitHub file links resolved via the contents API, including older workflow revisions absent from the local clone. The historical visual tree exists in Git. Expiring Actions artifacts have separate retention limits.
+
+### 28 · Quick start · FIXED_VERIFIED
+
+The [English](../../README.md) and [Russian](../../README.ru.md) guides went from 166 and 173 lines to 56 each. They share the same setup commands and destinations apart from the language switch. Moved detailed instructions to [architecture](../../ARCHITECTURE.md), [release verification](production.md) and [repository settings](repository-settings.md). The PR template distinguishes the checked revision from the later main release.
+
+- In a fresh clone run `npm ci`, `npm run dev`, `npm run verify:local` and `npm run preview`. Both servers returned HTTP 200 for both locale roots with the expected language. Preview bodies matched the built files byte for byte. Verified background shutdown with `npm run dev -- stop` and `npm run preview -- stop`.
+- Build temporary notes from both frontmatter examples. Run `npm run build` and `npm run test:integration` with EN alone, a published RU translation, then a draft RU translation. All three passed. The draft had no localized page or RU feed item. Remove the temporary notes after the check.
+- In another clean clone, creating `.venv` as documented made ESLint flag two references to `self` in pip's bundled worker. The [regression test](../../tests/tooling.test.mjs) failed before the fix. Restrict the exclusion to installed packages under the root virtual environment. The same worker still fails in `tools/`. ESLint checked all 80 previous project files and the new test. No tracked file lost coverage. Installing the pinned Python maintenance packages and Chromium also passed, followed by `pip check`, `npm run lint:eslint` and `npm run check`.
+- In that environment `npm run verify:static` passed with zero diagnostics, 24 unit cases and 34 rejected artifact mutations. `npm run test:e2e` passed 138 cases with two existing Firefox touch skips. At the base build SHA, all 18 files matched the downloaded main artifact. No tracked changes remained in either clone. Exact Linux visual checks and Lighthouse run in CI.

@@ -9,7 +9,7 @@
 - [ ] Preserved public URLs, content, design, accessibility and security, or linked the approved change.
 - [ ] Reviewed dependencies, install scripts, permissions, lockfiles and notices where applicable.
 - [ ] Recorded local checks, regression coverage and any skipped or manual checks below.
-- [ ] Required `validate`, `browser` and `audit` checks pass on this revision.
+- [ ] Required `validate`, `browser` and `audit` jobs and all other applicable checks, including CodeQL, pass on this revision.
 
 ## Evidence, risks and rollback
 
