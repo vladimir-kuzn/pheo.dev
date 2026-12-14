@@ -50,6 +50,8 @@ npm run preview
 | `npm run verify:static` | Локальные проверки, actionlint, проверка синтаксиса Python, мутации артефакта и изолированные сборки тестовых статей. |
 | `npm run verify` | Статическая проверка, Playwright Test, сравнение скриншотов, визуальная мутация и Lighthouse. Для сравнения пикселей нужно эталонное Linux-окружение. |
 | `npm run test:integration` / `npm run test:fixtures` | Отдельная проверка `dist/` или изолированная сборка синтетических статей. |
+| `npm run test:unit` | Все модульные тесты из `tests/*.test.mjs`. Для отдельной проверки модели и схемы заметок выполните `node --test tests/content.test.mjs`. |
+| `npm run test:design` | Проверки дизайна в Chromium из набора `test:e2e` для готового `dist/`. Отчёты об адаптивности, фокусе и сенсорных элементах, снимки и PDF сохраняются в `test-artifacts/design/`. |
 | `npm run test:a11y` / `npm run test:performance` | Матрица доступности Chromium или по три [замера Lighthouse на маршрут и профиль](docs/engineering/production.md#performance-budgets) для готового `dist/` (шесть маршрутов на компьютере, два на мобильном устройстве в эмуляции). |
 
 Для локального запуска браузерных проверок используйте инструкцию ниже.
@@ -85,7 +87,7 @@ npm run verify
 ```sh
 npx --no-install playwright install chromium firefox webkit
 npm run build
-npm run test:e2e -- --project=chromium --project=firefox --project=webkit
+npm run test:e2e
 ```
 
 На Ubuntu используйте приведённую выше команду, чтобы установить системные

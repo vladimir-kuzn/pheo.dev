@@ -50,6 +50,8 @@ static and browser checks across two jobs that share one build artifact.
 | `npm run verify:static` | Local verification plus actionlint, Python syntax checks, artifact mutations and isolated content fixture builds. |
 | `npm run verify` | Static verification, Playwright Test, visual comparisons, a visual mutation and Lighthouse. Pixel comparisons require the Linux reference environment. |
 | `npm run test:integration` / `npm run test:fixtures` | Validate `dist/` separately or build isolated synthetic notes. |
+| `npm run test:unit` | Run all top-level `tests/*.test.mjs` suites. Use `node --test tests/content.test.mjs` for the note model and schema alone. |
+| `npm run test:design` | Run the Chromium design subset of `test:e2e` against `dist/`. Inspect responsive, focus, touch, screenshot and print reports in `test-artifacts/design/`. |
 | `npm run test:a11y` / `npm run test:performance` | Run the Chromium accessibility matrix or three [Lighthouse samples per profile and route](docs/engineering/production.md#performance-budgets) against an existing `dist/` (six desktop routes, two mobile). |
 
 Follow the browser instructions below to run the browser checks locally.
@@ -83,7 +85,7 @@ npm run verify
 ```sh
 npx --no-install playwright install chromium firefox webkit
 npm run build
-npm run test:e2e -- --project=chromium --project=firefox --project=webkit
+npm run test:e2e
 ```
 
 On Ubuntu use the installation command above to include system libraries.
