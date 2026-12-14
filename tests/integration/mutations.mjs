@@ -114,6 +114,58 @@ const cases = [
     },
   ],
   [
+    'navigation heading hides initial H3',
+    /Article must start at H2/,
+    (root) =>
+      change(
+        root,
+        note,
+        /<h2 id="en-core-components">Core components<\/h2>/,
+        '<h3 id="en-core-components">Core components</h3>',
+      ),
+  ],
+  [
+    'contents link points at another existing heading',
+    /Table of contents mismatch/,
+    (root) => change(root, note, /href="#en-core-components"/, 'href="#en-1-jobs"'),
+  ],
+  [
+    'wrong contents label',
+    /Table of contents mismatch/,
+    (root) => change(root, note, /href="#en-core-components">/, '$&Other '),
+  ],
+  [
+    'missing table of contents',
+    /Table of contents count/,
+    (root) => change(root, note, /<nav class="note-toc"/, '<nav class="missing"'),
+  ],
+  [
+    'table header points to another table',
+    /Invalid table header/,
+    (root) =>
+      change(
+        root,
+        note,
+        /<div class="prose">/,
+        '$&<table><tr><th id="en-col">Col</th></tr></table><table><tr><td headers="en-col">1</td></tr></table>',
+      ),
+  ],
+  [
+    'malformed internal fragment',
+    /Malformed URL encoding: \/en\/notes\/laravel-queues\/ #bad%FF/,
+    (root) => change(root, note, /<\/body>/, '<a href="#bad%FF">Broken</a></body>'),
+  ],
+  [
+    'consistent HTML dates disagree with frontmatter',
+    /Article dates:/,
+    (root) => change(root, note, /2024-07-29/g, '2024-07-28'),
+  ],
+  [
+    'feed heading drifts from its source',
+    /Feed identity:/,
+    (root) => change(root, 'en/rss.xml', /<item><title>/, '$&Other '),
+  ],
+  [
     'missing fragment',
     /Broken fragment/,
     (root) => {
