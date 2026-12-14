@@ -1,5 +1,5 @@
 ---
-import { themeConfig } from '../config/site';
+import { themeBackgroundsCss, themeConfig } from '../config/site';
 import { homeUrl, notesUrl } from '../i18n/routes';
 import { absoluteUrl } from '../utils/url';
 import '../styles/tokens.css';
@@ -7,13 +7,6 @@ import '../styles/global.css';
 import '../styles/layout.css';
 import '../styles/home.css';
 import '../styles/print.css';
-
-const colors =
-  ':root{--theme-bg-light:' +
-  themeConfig.colors.light +
-  ';--theme-bg-dark:' +
-  themeConfig.colors.dark +
-  '}';
 ---
 
 <!doctype html>
@@ -27,7 +20,7 @@ const colors =
     <title>404 — pheo.dev</title>
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={absoluteUrl(Astro.site, '/404.html')} />
-    <style is:inline set:html={colors}></style>
+    <style is:inline set:html={themeBackgroundsCss}></style>
   </head>
   <body>
     <div class="shell">

@@ -91,8 +91,7 @@
 .note-toc {
   display: block;
   color: var(--muted);
-  border-top: var(--border-width) solid var(--line);
-  border-bottom: var(--border-width) solid var(--line);
+  border-block: var(--border-width) solid var(--line);
   padding: 14px 0;
   margin: 0 0 25px;
   font-size: var(--text-small);
@@ -116,7 +115,7 @@
 }
 
 .note-toc .toc-sub {
-  padding-left: var(--space-inline);
+  padding-inline-start: var(--space-inline);
 }
 
 .note-toc a {
@@ -150,8 +149,7 @@
   margin: 0 0 16px;
 }
 
-.note-row p,
-.notes .note-row p {
+.note-row p {
   font-size: var(--text-caption);
   color: var(--muted);
   margin: 0;
@@ -163,8 +161,8 @@
 
 .prose blockquote {
   margin: 16px 0;
-  padding-left: var(--space-inline);
-  border-left: 2px solid var(--line);
+  padding-inline-start: var(--space-inline);
+  border-inline-start: 2px solid var(--line);
   color: var(--muted);
 }
 
@@ -173,9 +171,13 @@
   height: auto;
 }
 
+.prose pre,
 .prose .table-scroll {
   max-width: 100%;
   overflow-x: auto;
+}
+
+.prose .table-scroll {
   margin: 16px 0;
 }
 
@@ -187,7 +189,7 @@
 .prose td {
   border: var(--border-width) solid var(--line);
   padding: 6px 12px;
-  text-align: left;
+  text-align: start;
 }
 
 .prose code {
@@ -202,8 +204,6 @@
 }
 
 .prose pre {
-  max-width: 100%;
-  overflow-x: auto;
   padding: var(--space-inline);
   border-radius: var(--radius-small);
   border: var(--border-width) solid var(--line);
@@ -233,6 +233,7 @@
   }
 }
 
+/* Print uses the light palette. Only screens opt into dark highlighting. */
 .prose .astro-code,
 .prose .astro-code span {
   color: var(--shiki-light);

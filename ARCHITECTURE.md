@@ -81,16 +81,20 @@ components do not inherit unrelated layout rules. Print runs last and
 selects readable light palette/code styles even in dark mode. No CSS
 framework, new runtime dependency or cascade layers are introduced.
 
-The inline stylesheet mode is retained based on P05 measurements: cold
-home HTML/resources gzip estimate 5374 bytes inline versus 5515 external
-(with an extra stylesheet request); three-page navigation with a cached
-shared stylesheet is 17617 versus 13028 bytes. Actual P04/P05 CSS gzip
-sizes were 2293/2526 bytes. These are local artifact/cache observations,
-not production latency or real-user measurements. Reevaluate bundling
-against P08 performance and P09 CSP rather than relying on this estimate
-alone. Run `python tests/design.py` against a built site using the pinned
-Playwright environment; `tests/css_delivery.py` compares two isolated
-builds. The acceptance ledger links the reproducible CI evidence.
+Keep Astro's inline stylesheets. On the Q07 artifact the EN home costs
+6705 gzip bytes for HTML and CSS. Astro's external mode costs 7224 bytes
+and two extra requests. Combining the two files in order costs 6795 bytes
+and one extra request. Over home → archive → article with warm CSS the
+totals are 20961, 16401 and 15928 bytes respectively. External styles save
+bytes on repeated navigation. Inline wins on each cold route, avoids a
+render-blocking fetch and preserves the existing hash-only stylesheet
+policy. Revisit if the CSS grows or repeated navigation warrants the trade.
+
+Run `python tests/design.py` against a built site and
+`python tests/css_delivery.py INLINE_DIR EXTERNAL_DIR OUTPUT.json` for
+the isolated comparison. See the [Q07 ledger](docs/engineering/acceptance.md#q07--css-simplification)
+for the fixture, cache assumptions and limitations. Local transfer estimates
+do not establish real-user latency.
 
 ## Discovery metadata
 
