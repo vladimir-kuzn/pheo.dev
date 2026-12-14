@@ -43,12 +43,13 @@ class CacheHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-def metrics(root):
+def metrics(root, *, external):
     pages, seen = [], set()
     for route in ROUTES:
         raw = (root / route / 'index.html').read_bytes()
         parser = Styles()
         parser.feed(raw.decode())
+        assert bool(parser.links) == external, (route, parser.links)
         css = {href: (root / urlsplit(href).path.lstrip('/')).read_bytes() for href in parser.links}
         pages.append({
             'route': route, 'htmlBytes': len(raw), 'htmlGzip': len(gzip.compress(raw, mtime=0)),
@@ -70,15 +71,29 @@ def metrics(root):
                 for _ in range(3):
                     context = browser.new_context()
                     page = context.new_page()
+                    page.add_init_script("""window.violations = [];
+                        addEventListener('securitypolicyviolation', event =>
+                            window.violations.push(event.violatedDirective))""")
+                    cached = set()
                     for route, data in zip(ROUTES, pages):
                         assert page.goto(base + route).ok
                         sample = page.evaluate("""() => ({
+                            violations: window.violations,
+                            shell: getComputedStyle(document.querySelector('.shell')).maxWidth,
                             navigation: performance.getEntriesByType('navigation')[0].transferSize,
                             css: performance.getEntriesByType('resource')
                                 .filter(r => r.name.endsWith('.css'))
                                 .map(r => ({url: r.name, transfer: r.transferSize})),
                             domContentLoaded: performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd,
                         })""")
+                        assert not sample['violations'], (route, sample)
+                        assert sample['shell'] != 'none', (route, sample)
+                        assert page.evaluate("Array.from(document.styleSheets).every(sheet => sheet.cssRules.length)"), route
+                        fetched = {urlsplit(item['url']).path: item['transfer'] for item in sample['css']}
+                        assert set(fetched) == set(data['cssLinks']), (route, sample)
+                        for href, transfer in fetched.items():
+                            assert (transfer == 0) == (href in cached), (route, href, transfer)
+                        cached.update(fetched)
                         data.setdefault('localHttpSamples', []).append(sample)
                     context.close()
                 browser.close()
@@ -91,7 +106,7 @@ def metrics(root):
 
 if __name__ == '__main__':
     inline, external, output = map(Path, sys.argv[1:])
-    result = {'inline': metrics(inline), 'external': metrics(external),
+    result = {'inline': metrics(inline, external=False), 'external': metrics(external, external=True),
               'limitations': 'gzip estimates; local HTTP is uncompressed, CSS cache is synthetic max-age=3600; timings not production measurements'}
     output.write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))

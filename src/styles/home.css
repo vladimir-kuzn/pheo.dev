@@ -130,7 +130,7 @@ article.project {
   overflow-wrap: anywhere;
 }
 
-.notes p {
+.notes > p {
   margin: 0;
   color: var(--muted);
   font-size: 0.875rem;
@@ -138,8 +138,7 @@ article.project {
 
 @media (max-width: 540px) {
   .intro {
-    padding-top: 43px;
-    padding-bottom: 30px;
+    padding-block: 43px 30px;
   }
 
   .skills {

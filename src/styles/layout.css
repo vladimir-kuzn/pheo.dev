@@ -1,7 +1,7 @@
 .shell {
   max-width: var(--shell-width);
   margin: auto;
-  padding: 0 var(--shell-gutter);
+  padding-inline: var(--shell-gutter);
 }
 
 .site-header {
@@ -67,8 +67,6 @@
   align-items: center;
   justify-content: center;
   min-height: 24px;
-  text-underline-offset: 0.24em;
-  text-decoration-thickness: 1px;
 }
 
 .site-nav a:hover {
@@ -150,7 +148,7 @@
 
 @media (max-width: 540px) {
   .shell {
-    padding: 0 var(--shell-gutter-narrow);
+    padding-inline: var(--shell-gutter-narrow);
   }
 
   .site-header {
@@ -162,7 +160,6 @@
 
   .site-nav {
     gap: 13px;
-    flex-wrap: wrap;
   }
 
   .site-footer {

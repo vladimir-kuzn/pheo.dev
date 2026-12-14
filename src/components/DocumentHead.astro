@@ -1,6 +1,6 @@
 ---
 import type { Locale } from '../config/site.ts';
-import { themeConfig } from '../config/site.ts';
+import { themeBackgroundsCss, themeConfig } from '../config/site.ts';
 import { translate } from '../i18n';
 import { feedUrl, type LanguageLinks } from '../i18n/routes';
 import type { PageMeta } from '../data/seo';
@@ -15,12 +15,6 @@ interface Props {
 }
 const { locale, meta, canonicalPath, links } = Astro.props;
 const t = translate(locale);
-const sharedColors =
-  ':root{--theme-bg-light:' +
-  themeConfig.colors.light +
-  ';--theme-bg-dark:' +
-  themeConfig.colors.dark +
-  '}';
 const script = documentScript(canonicalPath, locale, meta.kind === 'article');
 ---
 
@@ -30,5 +24,5 @@ const script = documentScript(canonicalPath, locale, meta.kind === 'article');
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <SEO locale={locale} meta={meta} canonicalPath={canonicalPath} links={links} />
 <link rel="alternate" type="application/rss+xml" title={t.notes} href={feedUrl(locale)} />
-<style is:inline set:html={sharedColors}></style>
+<style is:inline set:html={themeBackgroundsCss}></style>
 <script is:inline set:html={script}></script>

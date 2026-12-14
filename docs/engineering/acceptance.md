@@ -677,3 +677,41 @@ A plain Vite Oxc transform preserved ES exports. Retain the current single build
 On 2026-12-14 using the Q03 toolchain, `npm ci` reported zero vulnerabilities. The direct development pin on `satteri` 0.11.7 declares the type import. `npm ls satteri` shows the existing processor sharing that version. All 595 resolved lockfile entries compared equal after excluding the root manifest. No runtime package added.
 
 `npm run verify:static` passed with zero Astro diagnostics, 22 unit tests, 34 rejected mutations and content fixtures. `npm run test:fixtures -- --browser` passed. `npm run test:e2e` passed 133 cases with the two existing Firefox touch skips. With `GITHUB_SHA` fixed at the base SHA, `diff -qr` matched all 18 artifact files, including all CSP hashes. Executable JS remained 1307–1608 gzip bytes on localized content pages.
+
+[PR #38](https://github.com/vladimir-kuzn/pheo.dev/pull/38) passed [CI](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49298231539) and CodeQL on `74a0094`. The checked tree matched squash [2ca2648](https://github.com/vladimir-kuzn/pheo.dev/commit/2ca2648d03f52ef405e49988f2968d5714c0e7d0). All five [main jobs](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49300200760) passed. Both runs recorded 133 browser passes, two existing Firefox touch skips, 25 visual passes and rejection of the visual mutation. The eight release Lighthouse profiles scored 100 across all four categories with zero CLS. Mobile LCP medians were 762 and 915 ms with TBT of 4 and 0 ms. GitHub reported SHA-256 `c6476aaa1fa74cdaf62c8970bb358be46fe732cb28a8d45a1c3bc33e9adce3bb` for the [static site archive](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49300200760/artifacts/16760255831). A fresh version GET and independent `node tools/production-smoke.mjs` confirmed the published revision, 17 further responses and two redirects against the Q06 build.
+
+## Q07 — CSS simplification
+
+Base [2ca2648](https://github.com/vladimir-kuzn/pheo.dev/commit/2ca2648d03f52ef405e49988f2968d5714c0e7d0), branch `quality/q07-css`, [implementation](https://github.com/vladimir-kuzn/pheo.dev/commit/428c64c3c863e74768d7229ec229ac7ec28894a6). The following results cover the local artifact. PR CI and release are separate gates.
+
+| Task | Finding and decision | Evidence |
+| --- | --- | --- |
+| 17 · Duplication | `FIXED_VERIFIED` · Share the root background declaration between the document head and 404. Scope the empty notes style to its direct child. Share overflow rules, use the global link metrics and remove the repeated mobile wrap declaration. The print palette already sets the body and muted roles. Dark Shiki rules only target screens, so light highlighting also covers print. | [Styles](../../src/styles) and [E2E-14](../../tests/e2e/site.spec.ts) cover the result. Keep explicit system and manual conditions. They respond to different inputs and Shiki values resolve on individual tokens. Combining them through extra variables or script state would complicate the cascade or the no-JS path. Preserve print root specificity against both dark selectors. |
+| 23 · Delivery | `NO_CHANGE_VERIFIED` · Keep inline for all three cold routes and the existing hash-only style policy. Cached external CSS wins on repeated navigation. No production usage distribution was assumed. | [Delivery diagnostic](../../tests/css_delivery.py) now checks the chosen mode, CSP, applied shell styles, parsed sheets, requests and actual cache hits. A control without the external style permission failed with two stylesheet violations. See the measurements below. |
+| 30 · Logical properties | `FIXED_VERIFIED` · Use inline gutters, block spacing and borders, start-side indentation and quote rules, and start-aligned table cells. Keep physical icon geometry, touch targets and skip-link placement. | [Home](../../src/styles/home.css), [layout](../../src/styles/layout.css) and [notes](../../src/styles/notes.css) preserve EN and RU behavior. No new writing-mode or RTL contract. |
+
+### Delivery measurements
+
+Build with the same lockfile and base `GITHUB_SHA`. In a disposable copy only, use Astro 7.4.14 with `inlineStylesheets: 'never'`, allow the stylesheet link relation for local resources and include `'self'` alongside the existing inline hashes in `style-src`. For the single-file control join both emitted CSS files in link order with one newline and use one link to `/_astro/site.<first eight SHA-256 hex digits>.css`. Keep the 55-byte theme rule inline in all cases. No external fixture or policy change ships.
+
+Run `python tests/css_delivery.py dist EXTERNAL_DIR OUTPUT.json` with Python 3.12.16 and Playwright 1.65.3. Each row uses three fresh Chromium contexts navigating EN home → archive → Laravel article over local uncompressed HTTP. The byte columns estimate HTML plus CSS using separate level-9 gzip streams, excluding headers and unrelated assets. Each cold column starts empty. The sequence caches stylesheets for 3600 seconds. Chromium recorded positive CSS transfers on the first page and zero transfer for each reused stylesheet.
+
+| Build and mode | Cold home | Cold archive | Cold article | Sequence | Extra cold CSS requests |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Q06 inline | 6765 | 5522 | 8844 | 21131 | 0 |
+| Q06 external | 7336 | 6089 | 9413 | 16512 | 2 |
+| Q07 inline | 6705 | 5465 | 8791 | 20961 | 0 |
+| Q07 external | 7224 | 5976 | 9303 | 16401 | 2 |
+| Q07 combined control | 6795 | 5550 | 8875 | 15928 | 1 |
+
+Q07 inline CSS fell from 10343 to 9751 uncompressed bytes per localized page. Median local DOMContentLoaded values for home, archive and article were 4.6/3.8/9.5 ms inline, 4.6/3.8/9.4 ms external and 4.7/3.7/9.2 ms combined. These short loopback samples cannot predict field latency. Real cache lifetime, connection setup and navigation mix affect the trade-off.
+
+### Local verification
+
+On 2026-12-14 with the Q03 toolchain, `npm run verify:static` passed with zero Astro diagnostics, 22 unit tests and 34 rejected artifact mutations. `npm run test:fixtures -- --browser` passed. `npm run test:e2e` passed 136 cases with the two existing Firefox touch skips. Across the 18 files built with the same SHA, 11 were byte-identical. Only the stylesheet body and its sorted CSP hash changed in six localized pages and the 404.
+
+Both runs of `python tests/design.py` passed 144 responsive and text resize states, 352 focus observations in 24 conditions including forced colors, local overflow, touch and print checks. All 24 PNGs matched byte for byte. Core Graphics rendered identical pixels at 1.5× across all 72 pages of 24 paired PDFs. This compares emulated media on macOS arm64. Linux snapshots remain unchanged.
+
+E2E-14 checks the page palette, hidden chrome, every highlighted block and styled token, and restoration of the dark screen after printing. Switching both Shiki media guards from `screen` to `all` in an isolated project caused the light-palette comparison to fail in Chromium, Firefox and WebKit. An independent computed-style probe reproduced the dark printed background for manual dark in all three engines and system dark in Chromium and WebKit. Both modes printed white code backgrounds on the base and candidate in every engine.
+
+A separate no-JS probe compared all seven styled pages at 320 and 1440 px in light and dark on Chromium, Firefox and WebKit, plus forced colors in Chromium. Geometry, colors and visible text decorations matched across 112 page pairs. On an inactive language link the removed thickness declaration changes a computed value while the underline is absent. Hover restores the same visible decoration in both builds.

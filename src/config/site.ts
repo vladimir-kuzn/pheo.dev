@@ -17,6 +17,8 @@ export const themeConfig = {
   colors: { light: '#fafafa', dark: '#141414' },
 } as const;
 
+export const themeBackgroundsCss = `:root{--theme-bg-light:${themeConfig.colors.light};--theme-bg-dark:${themeConfig.colors.dark}}`;
+
 export type Theme = keyof typeof themeConfig.colors;
 export type ThemePreference = Theme | 'auto';
 

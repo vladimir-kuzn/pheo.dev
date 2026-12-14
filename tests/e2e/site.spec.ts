@@ -571,3 +571,37 @@ test('E2E-13 the network guard distinguishes a link from an automatic request', 
     await page.context().close();
   }
 });
+
+test('E2E-14 print keeps light code and paper colors under both dark theme paths', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(route('en', article));
+  const code = page.locator('pre.astro-code');
+  const palette = () =>
+    page.locator('pre.astro-code, pre.astro-code span[style]').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        return [style.color, style.backgroundColor];
+      }),
+    );
+  const light = await palette();
+  expect(light.length).toBeGreaterThan(await code.count());
+  expect(light[0]).toEqual(['rgb(36, 41, 46)', 'rgb(255, 255, 255)']);
+
+  for (const system of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: system });
+    if (system === 'light') await page.locator('#theme-preference').click();
+    await expect(code.first()).toHaveCSS('background-color', 'rgb(36, 41, 46)');
+    const dark = await palette();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(page.locator('.note-meta')).toHaveCSS('color', 'rgb(68, 68, 68)');
+    await expect(page.locator('.site-header')).toBeHidden();
+    await expect(page.locator('.site-footer')).toBeHidden();
+    expect(await palette()).toEqual(light);
+    await page.emulateMedia({ media: 'screen' });
+    expect(await palette()).toEqual(dark);
+  }
+});
