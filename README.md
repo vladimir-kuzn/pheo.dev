@@ -13,12 +13,14 @@ npm ci
 npm run dev
 ```
 
-Open [English](http://localhost:4321/en/) or [Russian](http://localhost:4321/ru/). Stop the server with Ctrl+C. Run `npm run verify:local` before opening a PR, then `npm run preview` to inspect the built site.
+Open [English](http://localhost:4321/en/) or [Russian](http://localhost:4321/ru/). Stop a foreground server with Ctrl+C. Run `npm run verify:local` before opening a PR, then `npm run preview` to inspect the built site.
+
+If Astro starts in the background, use `npm run dev -- stop` or `npm run preview -- stop` in the same checkout.
 
 | Command | What it checks or produces |
 | --- | --- |
 | `npm run build` | Static files in `dist/` |
-| `npm run verify:local` | Formatting, source lint, types, unit tests, build and HTML/XML checks |
+| `npm run verify:local` | Formatting checks, source lint, types, unit tests, build and HTML/XML checks |
 | `npm run test:e2e` | Functional, accessibility and design tests on an existing build |
 | `npm run verify` | Full local suite including static checks, browser tests, visual comparisons and Lighthouse |
 
@@ -32,7 +34,7 @@ See [verification setup](ARCHITECTURE.md#validation-and-delivery) for Python, br
 
 ## Publishing notes
 
-Create `src/content/notes/<slug>/en.md` or `ru.md` using a lowercase kebab-case slug. Start with this frontmatter and add Markdown below it.
+Create `src/content/notes/<slug>/en.md` or `ru.md` using a slug of lowercase ASCII letters and digits with hyphens between words. Start with this frontmatter and add Markdown below it.
 
 ```yaml
 ---

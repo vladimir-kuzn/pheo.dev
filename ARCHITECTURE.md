@@ -47,7 +47,7 @@ Keep images local. Reference a file in `public/assets/` as
 `![Description in the article language](/assets/example.png)`. Reserve
 `![<!-- decorative -->](/assets/ornament.svg)` for decoration. The renderer
 turns this marker into an empty alternative. Review the meaning of each
-description in context. A missing or blank label fails validation.
+description in context. Markdownlint flags empty Markdown labels. The build catches missing or whitespace-only alternatives.
 
 Drafts have no public routes or feed entries. Archives link to the original
 and show its language when a translation is unavailable. The article's
@@ -127,7 +127,8 @@ initial fixture build, delayed-image and scroll checks. Use
 `npm run test:fixtures -- --browser` for both parts in a standalone run.
 `npm run test:visual -- --with-mutation` builds the fixed content once,
 runs the normal visual suite and runs the deliberate mutation on a copy.
-Neither fixture is published.
+Use `npm run test:visual` or `npm run test:visual-mutation` to debug each
+step separately. Neither fixture is published.
 
 ## Style ownership
 
