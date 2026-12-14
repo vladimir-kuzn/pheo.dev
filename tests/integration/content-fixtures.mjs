@@ -13,6 +13,11 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+const mode = process.argv[2];
+assert(
+  process.argv.length <= 3 && [undefined, '--browser', '--browser-only'].includes(mode),
+  'Expected no arguments, --browser or --browser-only',
+);
 const repo = process.cwd();
 const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-content-fixtures-'));
 const notes = resolve(workspace, 'src/content/notes');
@@ -249,7 +254,7 @@ async function checkMarkdownDiagnostics() {
   assert.doesNotMatch(remote.code, /\b(?:width|height)=/);
 }
 
-try {
+async function checkFixtures() {
   for (const file of [
     'src',
     'public',
@@ -417,9 +422,11 @@ try {
     'utf8',
   );
   assert.match(readingArticle, /· 2 min read/);
-  if (process.argv.includes('--browser')) {
+  if (mode === '--browser' || mode === '--browser-only') {
     await checkImageLayout(artifact, imageArticle);
     await checkScrollRegions(artifact);
+    // The required static gate already ran the rebuild and rejection cases.
+    if (mode === '--browser-only') return;
   }
 
   const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');
@@ -488,6 +495,10 @@ try {
 
   await checkMarkdownDiagnostics();
   console.log('PASS: isolated locales, drafts, escaping, anchors, images and reading time');
+}
+
+try {
+  await checkFixtures();
 } finally {
   rmSync(workspace, { recursive: true, force: true });
 }

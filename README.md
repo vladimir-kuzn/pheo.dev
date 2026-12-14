@@ -8,6 +8,8 @@ Minimal bilingual personal developer website built with Astro, TypeScript and na
 
 The reproducible toolchain is Node.js 26.15.0 (`.nvmrc`), npm 12.2.3 and Python 3.12.16 for tests. Use those versions locally and in CI. If needed, install the pinned npm with `npm install --global --ignore-scripts npm@12.2.3`.
 
+The manifest accepts Node.js 26.15.0 or later and npm 12.x. The versions above are the tested CI pins. The minimum pair, Node.js 26.15.0 with npm 12.0.0, also passes local verification.
+
 ```sh
 npm ci
 npm run dev
