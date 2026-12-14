@@ -4,6 +4,11 @@ import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
+const mode = process.argv[2];
+assert(
+  process.argv.length <= 3 && [undefined, '--mutation', '--with-mutation'].includes(mode),
+  'Expected no arguments, --mutation or --with-mutation',
+);
 const repo = process.cwd();
 const fixture = resolve(repo, 'tests/fixtures/visual');
 const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-visual-fixture-'));
@@ -44,9 +49,16 @@ try {
   }
 
   assert.equal(run('node_modules/astro/bin/astro.mjs', ['build'], workspace), 0);
-  process.exitCode = process.argv.includes('--mutation')
-    ? run('tests/integration/visual-mutation.mjs', [], repo)
-    : run('node_modules/@playwright/test/cli.js', ['test', '--project=visual'], repo);
+  if (mode !== '--mutation') {
+    assert.equal(
+      run('node_modules/@playwright/test/cli.js', ['test', '--project=visual'], repo),
+      0,
+    );
+  }
+  // The mutation runner copies the pristine fixture before editing it.
+  if (mode === '--mutation' || mode === '--with-mutation') {
+    assert.equal(run('tests/integration/visual-mutation.mjs', [], repo), 0);
+  }
 } finally {
   rmSync(workspace, { recursive: true, force: true });
 }

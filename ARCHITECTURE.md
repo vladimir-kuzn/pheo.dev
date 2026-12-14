@@ -68,6 +68,14 @@ CI runs browser tests and audit in separate mandatory jobs. Production deploymen
 after successful validate, browser and audit gates. Acceptance evidence and
 approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
 
+The static gate runs the full isolated content suite. The browser job
+depends on it and uses `npm run test:fixtures -- --browser-only` for the
+initial fixture build, delayed-image and scroll checks. Use
+`npm run test:fixtures -- --browser` for both parts in a standalone run.
+`npm run test:visual -- --with-mutation` builds the fixed content once,
+runs the normal visual suite and runs the deliberate mutation on a copy.
+Neither fixture is published.
+
 ## Style ownership
 
 The global stylesheet imports follow a deliberate order: tokens, global

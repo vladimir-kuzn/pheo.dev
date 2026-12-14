@@ -758,3 +758,62 @@ Keep independent checks where their failure modes differ. Browser default font s
 ### Local gate
 
 `npm run verify:static` passed with zero Astro diagnostics. `tsc --noEmit` and `npm run test:fixtures -- --browser` passed. `npm run test:e2e` passed 138 cases with two skips and no retries or flaky results. Comparison of the old and new Playwright reports by project, suite and title found only the two added design cases. With `GITHUB_SHA` fixed to the base revision, `diff -qr` matched all 18 build files. The comparison covers browser emulation on macOS arm64. No physical device or external review is claimed.
+
+[PR #40](https://github.com/vladimir-kuzn/pheo.dev/pull/40) passed [CI](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49306317032) and CodeQL at `01454d3`. The checked tree matched squash [fcf6942](https://github.com/vladimir-kuzn/pheo.dev/commit/fcf6942635f38b47fddcadde0a4a3baef258e75e). All five [release jobs](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49308765236) passed. Both runs recorded 138 browser passes including the two design cases, two existing Firefox touch skips, 25 visual passes and rejection of the visual mutation. The desktop and mobile performance checks passed with mobile TBT medians of 21 and 22 ms on main. GitHub reported SHA-256 `a58fbe4a035ff314b71e36ff2a23fc09ddf68718e442fb9653eccc2446eb80fa` for the [static site archive](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49308765236/artifacts/16760514339). A fresh version GET and `node tools/production-smoke.mjs` confirmed the published squash SHA, 17 other responses and two 301 redirects against a clean build.
+
+## Q09 — CI/CD and dependencies
+
+Base [fcf6942](https://github.com/vladimir-kuzn/pheo.dev/commit/fcf6942635f38b47fddcadde0a4a3baef258e75e), branch `quality/q09-ci`, [implementation](https://github.com/vladimir-kuzn/pheo.dev/commit/6e7aa11dbf81e148e4287d5ef710f93432de5caf). Evidence collected on 2026-12-14. Task outcomes below describe the local checks and read-only configuration review. Linux timings, exact visual comparisons and release checks require the corresponding CI runs.
+
+### 24 · CI work · FIXED_VERIFIED
+
+Job and step durations in seconds from GitHub Actions timestamps, excluding queue time. The PR and release had identical Git trees.
+
+| Run | Validate | Audit | Browser | Browser install | E2E | Content fixtures | Visual + mutation | Lighthouse | Deploy | Production |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Q08 PR](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49306317032) | 51 | 30 | 501 | 47 | 132 | 20 | 13 + 5 | 256 | skipped | skipped |
+| [Q08 main](https://github.com/vladimir-kuzn/pheo.dev/actions/runs/49308765236) | 63 | 24 | 431 | 45 | 100 | 14 | 9 + 3 | 242 | 23 | 16 |
+
+The [content runner](../../tests/integration/content-fixtures.mjs) previously repeated four Astro rebuilds in browser CI after the mandatory static suite. The browser step still builds the initial isolated project and checks the delayed image and keyboard scroll regions. Static validation keeps the SVG rebuild, missing asset, script, link scheme, ambiguous original and Markdown diagnostics. Standalone `--browser` still runs both parts. Three local runs before and after took 12.260/9.177/8.718 and 5.577/5.092/5.082 seconds. The median fell by 4.085 s. This measures the fixture command on macOS arm64. Runner variation precludes projecting that saving onto the whole CI job.
+
+The [visual runner](../../tests/integration/visual-fixture.mjs) builds once for the ordinary comparisons and passes that same fixture to the existing mutation runner, which copies it before editing. Both standalone commands remain available. A new [workflow test](../../tests/deployment.test.mjs) failed on four isolated changes that removed the static fixture gate, job dependency or mutation flag, or allowed the visual command to fail. Unknown mode arguments fail before setup.
+
+Keep every Lighthouse sample and run measurements sequentially to avoid load interference. The two npm installs each took 5–9 s. No cache was added for these short steps. Browser installation includes OS packages. Reusing browser binaries would still require those packages and introduce executable cache provenance and invalidation work. Retain explicit cache settings, pinned actions, least privilege, artifact and revision checks, deployment guards and independent production verification.
+
+### 25 · Dependencies · NO_CHANGE_VERIFIED
+
+All 24 direct development pins matched the lockfile. All 595 non-root entries had registry URLs and integrity values. `npm ls --depth=0`, `npm ci`, `npm install-scripts ls` and `npm audit --json` passed with zero unreviewed scripts and zero findings. Python 3.12.16 with Playwright 1.65.3 requires greenlet, pinned to 3.5.6. `pip check` passed. A clean pip-audit 2.10.1 environment ran the CI strict requirements audit with zero findings. The audit tool recommends full package hashes. The two pins do not authenticate individual wheels.
+
+| Consumer | Direct dependencies |
+| --- | --- |
+| Astro CLI, config, Markdown processor, visitors and themes | `astro`, `@astrojs/check`, `@astrojs/markdown-satteri`, `satteri`, `@shikijs/themes`, `github-slugger` |
+| Build policy, markup, raw dates, XML and workflow tests | `parse5`, `yaml`, `saxes` |
+| Type checking, inline compiler, Node APIs | `typescript`, `@types/node` |
+| ESLint config and CLI | `eslint`, `@eslint/js`, `globals`, `typescript-eslint`, `eslint-plugin-astro` |
+| CSS, Markdown and formatting | `stylelint`, `stylelint-config-standard`, `markdownlint-cli`, `prettier`, `prettier-plugin-astro` |
+| Browser, accessibility and performance suites | `@playwright/test`, `@axe-core/playwright`, `lighthouse` |
+
+In separate copies remove one override at a time, run `npm install --package-lock-only --ignore-scripts --no-audit` and audit the resulting lockfile without installing the affected packages. SVGO 4.1.0 and css-select 6.0.0 request `^7.0.0`, resolving css-what 7.0.0. Three moderate advisories cover [selector delimiters](https://github.com/advisories/GHSA-4x64-245j-54h4), [parsing](https://github.com/advisories/GHSA-2xp8-p559-r942) and [serialization](https://github.com/advisories/GHSA-9j36-46c5-8qff). The first patched version is 8.1.0. Markdownlint uses micromark-extension-math 3.1.0, whose `^0.16.0` range resolved KaTeX 0.16.47. Its [low-severity advisory](https://github.com/advisories/GHSA-238p-pmpm-9mq7) is fixed in 0.18.2. Keep both overrides until upstream ranges admit patched versions. The out-of-range pins need compatibility retesting on upgrade.
+
+### 26 · Toolchain · NO_CHANGE_VERIFIED
+
+The manifest floor and `.nvmrc` agree on Node.js 26.15.0. CI pins npm 12.2.3 within the declared 12.x range. A separate clean install with minimum npm 12.0.0 passed `verify:local` on the base and implementation SHAs and produced identical files to npm 12.2.3 for each SHA. Direct TypeScript imports in Node tests, filesystem globbing in the build, sorted copies in performance tests and recursive directory entries in production smoke ran on the declared Node minimum. An isolated local package with an unapproved install script failed with `ESTRICTALLOWSCRIPTS` before writing its sentinel under both npm versions. Keep the existing floor and CI pair. No additional runtime matrix was inferred.
+
+### 29 · Reproducibility · NO_CHANGE_VERIFIED
+
+For each SHA extract `git archive` twice into separate empty directories. Use `TZ=UTC`, `ASTRO_TELEMETRY_DISABLED=1`, the full commit in `GITHUB_SHA` and the same pinned Node/npm on macOS arm64. Run `npm ci`, `npm run build`, `npm run test:integration` independently. In each `dist/`, sort the relative `find . -type f` paths with `LC_ALL=C`, write one `shasum -a 256` record per path and compare the lists. The lockfile SHA-256 was `d621bd6f7e185d88db1d7e3e5acc59e531188257fbc65aa0e6d25e5f303c0f0b`.
+
+| Revision | Matching files | SHA-256 of each sorted manifest |
+| --- | ---: | --- |
+| `fcf6942` | 18/18 | `d70f0e7953fc98bb215b65db51a826a02be9d0b2ca9ccf2444dd1b49aa96bfbd` |
+| `6e7aa11` | 18/18 | `aee4363b7e927caaca48959252af2b2995467d5d9b622bf6990d3278c8b43dad` |
+
+No exclusions. Across different commits only `version.json` changed. At a fixed base SHA all 18 candidate files matched the baseline.
+
+### 35 · GitHub settings · NO_CHANGE_VERIFIED
+
+[Settings readback](repository-settings.md) combines the authenticated repository and ruleset APIs, the PR's required check flags, the public environment response and the signed-in Safari settings pages. The default branch has zero bypass actors. Environment administrator bypass is separately enabled, with only main selected and no tags. Owner authorization is required for a policy change. No administrative setting was changed. Reviewed live Actions permissions, Dependabot, CodeQL, secret and push protection, Pages source, custom domain, DNS check and HTTPS enforcement.
+
+### Local verification
+
+`npm run verify:static` passed with zero Astro diagnostics, 23 unit cases and 34 rejected artifact mutations. Full browser fixtures passed. `npm run test:e2e` passed 138 cases with two existing Firefox touch skips. The standalone visual mutation reported the expected difference and attachments locally. Only the Linux reference job can establish the clean pixel baseline and the combined visual result.

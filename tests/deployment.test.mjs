@@ -9,6 +9,25 @@ import { parse } from 'yaml';
 const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
 const { deploy, production } = workflow.jobs;
 
+test('browser-only fixtures depend on full static checks and run alongside the visual mutation', () => {
+  const { validate, browser } = workflow.jobs;
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+  const verify = scripts.verify.split(' && ');
+  const required = (job, command) =>
+    job.steps.some((step) => step.run === command && !step.if && !step['continue-on-error']);
+  assert.equal(browser.needs, 'validate');
+  assert(required(validate, 'npm run verify:static'));
+  assert.equal(verify[0], 'npm run verify:static');
+  assert(scripts['verify:static'].split(' && ').includes('npm run test:fixtures'));
+  for (const command of [
+    'npm run test:fixtures -- --browser-only',
+    'npm run test:visual -- --with-mutation',
+  ]) {
+    assert(required(browser, command), command);
+    assert(verify.includes(command), command);
+  }
+});
+
 test('only pushes to main, pull requests and manual runs trigger CI/CD', () => {
   assert.deepEqual(workflow.on, {
     push: { branches: ['main'] },

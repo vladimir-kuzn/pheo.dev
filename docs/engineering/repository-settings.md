@@ -1,57 +1,61 @@
-# Repository settings — owner checklist
+# Repository settings
 
-P01; apply in GitHub Settings, not by editing application code. The connected
-GitHub API cannot write these administrative settings. Re-check required
-checks whenever P07/P08 introduces new gates.
+Read-only verification on 2026-12-14 at `fcf6942`. Recheck these values after
+changing workflow names, merge methods or deployment policy. Repository
+configuration can change independently of Git history.
 
-## General and branch rules
+## Branch and merge policy
 
-[General](https://github.com/vladimir-kuzn/pheo.dev/settings):
-enable squash merging; prefer squash only (disable merge commits/rebase if no
-other workflow needs them). Do not enable automatic merging without the gates.
+[Protect main](https://github.com/vladimir-kuzn/pheo.dev/rules/29163059) is
+active on the default branch, currently `main`. GitHub's ruleset API
+returned no exclusions or bypass actors. Deletions and force pushes are
+blocked. Linear history and a pull request with resolved conversations are
+required. The solo-maintainer policy requires zero approvals. Squash is
+the only permitted merge method. Repository auto-merge is disabled.
 
-[Rulesets](https://github.com/vladimir-kuzn/pheo.dev/settings/rules):
-create an active branch ruleset targeting only the default branch/main.
-
-- Require a pull request before merging; no mandatory independent approval
-  for this solo repository (0 approvals). No code-owner approval requirement.
-- Require status checks to pass: choose the GitHub Actions check names
-  `validate`, `browser`, `audit` once the latter has been observed on the PR.
-  Require branches to be up to date before merging. Do not require `deploy`:
-  it intentionally runs only on main.
-- Require linear history. Block force pushes. Restrict deletions.
-- No blanket bypass actor; review existing bypass entries.
-- Keep required signed commits off until the protected squash path is verified.
-  P00 squash commit 3999d0da702964dddec0de7eda9dbb58ada07e0f is verified by GitHub;
-  that proves the unprotected GitHub squash path, not every protected workflow
-  or individual API-created branch commit. Never upload private signing keys.
+The branch must be up to date. Required checks from GitHub Actions are
+`validate`, `browser` and `audit`. Keep them mandatory when renaming jobs.
+`deploy` and `production` run after merge or an authorized manual run on
+main. Check the active ruleset even if the legacy branch-protection
+summary has no check names.
 
 ## Actions and Pages
 
-[Actions](https://github.com/vladimir-kuzn/pheo.dev/settings/actions):
-allow the official GitHub Actions pinned in ci.yml (and Dependabot updates),
-prefer read-only default workflow token permissions, do not allow workflows to
-create/approve pull requests unless independently needed. Restrict third-party
-actions where compatible with the actual pinned set. No pull_request_target
-execution of untrusted code. Existing job-specific deploy permissions remain.
+[Actions settings](https://github.com/vladimir-kuzn/pheo.dev/settings/actions)
+allow owner actions and selected external actions including GitHub's own
+actions. The blanket verified Marketplace option is off. Full commit SHA
+pins and approval for all external fork contributors are required. Default
+token access is read-only for contents and packages. Workflows cannot
+create or approve pull requests using that permission setting.
 
-[Environments](https://github.com/vladimir-kuzn/pheo.dev/settings/environments):
-confirm github-pages environment allows deployments only from main; do not
-require a reviewer for unattended owner-approved deployment. Check
-[Pages](https://github.com/vladimir-kuzn/pheo.dev/settings/pages): GitHub Actions
-source, pheo.dev custom domain, Enforce HTTPS enabled. Do not change DNS here.
+[CI/CD](../../.github/workflows/ci.yml) uses read-only contents by default.
+Only the deployment job gains Pages and OIDC write permissions. It follows
+the three mandatory jobs, verifies the downloaded artifact and checks main
+before packaging and again before publication. See the
+[production runbook](production.md) for recovery.
 
-## Security
+The [github-pages environment](https://github.com/vladimir-kuzn/pheo.dev/settings/environments)
+selects one branch (`main`) and zero tags. Required reviewers and wait
+timer are off. **Administrator bypass for environment protection is on.**
+This is a separate setting from the empty branch ruleset bypass list.
+No bypass was used. If the owner wants to prohibit deployment overrides,
+review the administrator checkbox in that environment before changing it.
+Do not infer the environment policy from the ruleset alone.
 
-[Security settings](https://github.com/vladimir-kuzn/pheo.dev/settings/security_analysis):
-verify dependency graph, Dependabot alerts/security updates, secret scanning,
-push protection and private vulnerability reporting where available. Enable
-applicable features; record unavailable plan/feature limitations. Review
-existing alerts without publishing secrets or personal data.
+[Pages](https://github.com/vladimir-kuzn/pheo.dev/settings/pages) uses
+GitHub Actions with custom domain `pheo.dev`. GitHub reported a successful
+DNS check and enforced HTTPS.
 
-Provide screenshots or exact status values (redact credentials and tokens)
-if the API cannot return the settings. The baseline API reports no rulesets
-and an unprotected main; Pages/environment/alerts endpoints are inaccessible,
-not assumed enabled. P01 administrative acceptance remains pending until the
-owner actions and checks are verified or explicitly deferred in accordance
-with the specification.
+## Dependency and security controls
+
+[Advanced Security](https://github.com/vladimir-kuzn/pheo.dev/settings/security_analysis)
+showed dependency graph, Dependabot alerts and security updates, private
+vulnerability reporting, CodeQL default setup, Secret Protection and push
+protection enabled. [Dependabot](../../.github/dependabot.yml) checks npm,
+GitHub Actions and Python test dependencies weekly. Keep the separate
+lockfile and Python audits in CI.
+
+Use an authenticated settings view when administrative API reads are
+unavailable. Record the date and any differences without exposing account
+details, credentials or alert contents. Changing repository protections
+requires owner authorization.
