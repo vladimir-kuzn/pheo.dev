@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { groupNotes, original, version, formatDate, parseNoteId } from '../src/data/note-model.ts';
-import { homeUrl, noteUrl, legacyNoteUrl } from '../src/i18n/routes.ts';
+import { homeUrl, homeLinks, archiveLinks, noteUrl, legacyNoteUrl } from '../src/i18n/routes.ts';
 import { absoluteUrl } from '../src/utils/url.ts';
 import { xml } from '../src/utils/xml.ts';
 import { SITE_ORIGIN, locales, DEFAULT_LOCALE } from '../src/config/site.ts';
@@ -79,6 +79,8 @@ test('published originals and locale selection are deterministic', () => {
 test('dates and paths preserve public contracts', () => {
   assert.equal(formatDate(new Date('2024-07-29T00:00:00Z'), 'en'), '29 Jul 2024');
   assert.equal(homeUrl('en'), '/en/');
+  assert.deepEqual(homeLinks(), { en: '/en/', ru: '/ru/' });
+  assert.deepEqual(archiveLinks(), { en: '/en/notes/', ru: '/ru/notes/' });
   assert.equal(noteUrl('ru', 'laravel-queues'), '/ru/notes/laravel-queues/');
   assert.equal(legacyNoteUrl('laravel-queues'), '/notes/laravel-queues/');
   assert.throws(() => noteUrl('en', '../evil'), /Invalid note slug/);
@@ -144,6 +146,25 @@ test('build-time browser compilation rejects runtime imports and escapes HTML', 
       inlineModule("import fs from 'node:fs'; export function start() { return fs; }", 'start', {}),
     /runtime dependencies/,
   );
+});
+
+test('inline compiler checks emitted dependencies and permits type-only imports and text', () => {
+  for (const source of [
+    "export { start } from './other';",
+    "export function start() { return import('./other'); }",
+    "export function start() { return (require)('./other'); }",
+    "const load = require; export function start() { return load('./other'); }",
+    'export function start() { return import.meta.url; }',
+  ])
+    assert.throws(() => inlineModule(source, 'start', {}), /runtime dependencies/);
+
+  const result = inlineModule(
+    "import type { Config } from './types'; export function start(config: Config) { return 'require( import(' + config.name; }",
+    'start',
+    { name: 'sample' },
+  );
+  assert.ok(result.includes('require( import('));
+  assert.ok(!result.includes('./types'));
 });
 
 test('strict frontmatter schema preserves calendar dates and rejects invalid fields', () => {

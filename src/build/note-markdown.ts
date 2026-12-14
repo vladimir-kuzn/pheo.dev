@@ -4,31 +4,42 @@ import { fileURLToPath } from 'node:url';
 import { imageMetadata } from 'astro/assets/utils';
 import GithubSlugger from 'github-slugger';
 import { parseFragment, serializeOuter } from 'parse5';
-import { SITE_ORIGIN } from '../config/site.ts';
+import type {
+  HastNode,
+  HastPluginDefinition,
+  MdastPluginDefinition,
+  PluginFactoryContext,
+} from 'satteri';
+import { SITE_ORIGIN, isLocale } from '../config/site.ts';
 import { translate } from '../i18n/index.ts';
 
 const publicDir = fileURLToPath(new URL('../../public/', import.meta.url));
 
-function noteLocale(fileURL) {
-  return /\/src\/content\/notes\/[^/]+\/(ru|en)\.md$/.exec(fileURL?.pathname ?? '')?.[1];
+function noteLocale(fileURL: URL | undefined) {
+  const language = /\/src\/content\/notes\/[^/]+\/([^/]+)\.md$/.exec(fileURL?.pathname ?? '')?.[1];
+  return isLocale(language) ? language : undefined;
 }
 
-function* markdownElements(node) {
+type Element = Extract<HastNode, { type: 'element' }>;
+
+function* markdownElements(node: Readonly<HastNode>): Generator<Readonly<Element>> {
   if (node.type === 'element') yield node;
-  for (const child of node.children ?? []) yield* markdownElements(child);
+  if ('children' in node) {
+    for (const child of node.children) yield* markdownElements(child);
+  }
 }
 
 // Preserve published locale-prefixed heading and Markdown reference IDs.
-export function noteAnchors({ fileURL }) {
+export function noteAnchors({ fileURL }: PluginFactoryContext): HastPluginDefinition | null {
   const locale = noteLocale(fileURL);
-  if (!locale) return null;
+  if (!fileURL || !locale) return null;
   return {
     name: 'note-anchors',
     before(root, ctx) {
       const slugger = new GithubSlugger();
       const prefix = locale + '-';
-      const unprefixedIds = new Set();
-      const emptyHeadings = [];
+      const unprefixedIds = new Set<string>();
+      const emptyHeadings: Readonly<Element>[] = [];
       const elements = [...markdownElements(root)];
 
       // Authored targets and footnotes own their IDs regardless of document order.
@@ -67,7 +78,7 @@ export function noteAnchors({ fileURL }) {
         ctx.setProperty(node, 'id', prefix + id);
       }
 
-      const localize = (id) => (unprefixedIds.has(id) ? prefix + id : id);
+      const localize = (id: string) => (unprefixedIds.has(id) ? prefix + id : id);
       for (const node of elements) {
         const props = node.properties ?? {};
         if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
@@ -102,17 +113,22 @@ export function noteAnchors({ fileURL }) {
           const value = props[key];
           if (typeof value === 'string')
             ctx.setProperty(node, key, value.replace(/\S+/g, localize));
-          else if (Array.isArray(value)) ctx.setProperty(node, key, value.map(localize));
+          else if (Array.isArray(value))
+            ctx.setProperty(
+              node,
+              key,
+              value.map((id) => (typeof id === 'string' ? localize(id) : id)),
+            );
         }
       }
     },
   };
 }
 
-export function noteReadingTime({ fileURL }) {
-  if (!noteLocale(fileURL)) return null;
+export function noteReadingTime({ fileURL }: PluginFactoryContext): MdastPluginDefinition | null {
+  if (!fileURL || !noteLocale(fileURL)) return null;
   let words = 0;
-  const count = (text) => {
+  const count = (text: string) => {
     words += (text.match(/[\p{L}\p{N}]+/gu) ?? []).length;
   };
   return {
@@ -124,12 +140,13 @@ export function noteReadingTime({ fileURL }) {
       count(node.value);
     },
     after(_root, ctx) {
+      if (!ctx.data.astro) throw new Error('Missing Astro metadata for ' + fileURL.pathname);
       ctx.data.astro.frontmatter.readingMinutes = Math.max(1, Math.ceil(words / 200));
     },
   };
 }
 
-export function noteScrollRegions({ fileURL }) {
+export function noteScrollRegions({ fileURL }: PluginFactoryContext): HastPluginDefinition | null {
   const locale = noteLocale(fileURL);
   if (!locale) return null;
   const labels = translate(locale);
@@ -164,12 +181,16 @@ export function noteScrollRegions({ fileURL }) {
   };
 }
 
-function normalizeSvgViewBox(bytes) {
+function normalizeSvgViewBox(bytes: Buffer) {
   // Astro's SVG size probe expects single spaces between viewBox coordinates.
   const svg = parseFragment(bytes.toString('utf8')).childNodes.find(
-    (node) => node.tagName === 'svg' && node.namespaceURI === 'http://www.w3.org/2000/svg',
+    (node) =>
+      'tagName' in node &&
+      node.tagName === 'svg' &&
+      node.namespaceURI === 'http://www.w3.org/2000/svg',
   );
-  const viewBox = svg?.attrs.find((attr) => attr.name === 'viewBox');
+  if (!svg || !('attrs' in svg)) return bytes;
+  const viewBox = svg.attrs.find((attr) => attr.name === 'viewBox');
   if (!viewBox) return bytes;
   const coordinates = viewBox.value.trim().split(/\s*,\s*|\s+/);
   if (
@@ -183,11 +204,14 @@ function normalizeSvgViewBox(bytes) {
   return Buffer.from(serializeOuter(svg));
 }
 
-function imageError(fileURL, src, cause) {
-  return new Error(`Image "${src}" in ${fileURL.pathname}: ${cause.message}`, { cause });
+function imageError(fileURL: URL, src: string, cause: unknown) {
+  return new Error(
+    `Image "${src}" in ${fileURL.pathname}: ${cause instanceof Error ? cause.message : String(cause)}`,
+    { cause },
+  );
 }
 
-function checkImageEncoding(src, fileURL) {
+function checkImageEncoding(src: string, fileURL: URL) {
   try {
     decodeURI(src);
   } catch (error) {
@@ -196,8 +220,8 @@ function checkImageEncoding(src, fileURL) {
 }
 
 // Astro decodes inline Markdown image URLs during collection, before the HTML visitors.
-export function noteImageUrls({ fileURL }) {
-  if (!noteLocale(fileURL)) return null;
+export function noteImageUrls({ fileURL }: PluginFactoryContext): MdastPluginDefinition | null {
+  if (!fileURL || !noteLocale(fileURL)) return null;
   return {
     name: 'note-image-urls',
     image(node) {
@@ -206,7 +230,7 @@ export function noteImageUrls({ fileURL }) {
   };
 }
 
-async function publicImageDimensions(url, src, fileURL, alreadySized) {
+async function publicImageDimensions(url: URL, src: string, fileURL: URL, alreadySized: boolean) {
   try {
     if (/%2f|%5c/i.test(url.pathname)) throw new Error('Encoded path separator');
     const path = await realpath(resolve(publicDir, '.' + decodeURIComponent(url.pathname)));
@@ -218,14 +242,20 @@ async function publicImageDimensions(url, src, fileURL, alreadySized) {
     return await imageMetadata(/\.svg$/i.test(path) ? normalizeSvgViewBox(bytes) : bytes, src);
   } catch (error) {
     // Generated same-site routes can be absent here. Artifact validation checks their output.
-    if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR' || error?.name === 'NoImageMetadata')
+    if (
+      error instanceof Error &&
+      (error.name === 'NoImageMetadata' ||
+        ('code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')))
+    )
       return undefined;
     throw imageError(fileURL, src, error);
   }
 }
 
-export function noteImageDimensions({ fileURL }) {
-  if (!noteLocale(fileURL)) return null;
+export function noteImageDimensions({
+  fileURL,
+}: PluginFactoryContext): HastPluginDefinition | null {
+  if (!fileURL || !noteLocale(fileURL)) return null;
   return {
     name: 'note-image-dimensions',
     element: {
@@ -250,7 +280,7 @@ export function noteImageDimensions({ fileURL }) {
           url,
           src,
           fileURL,
-          declaredWidth && declaredHeight,
+          Boolean(declaredWidth && declaredHeight),
         );
         if (!dimensions) return;
         const { width, height } = dimensions;

@@ -1,6 +1,6 @@
 ---
-import { homeUrl } from '../i18n/routes';
-import { DEFAULT_LOCALE, locales, preferences } from '../config/site.ts';
+import { homeLinks } from '../i18n/routes';
+import { DEFAULT_LOCALE, locales, openGraphLocales, preferences } from '../config/site.ts';
 import { redirectScript } from '../build/browser-entries';
 import type { RedirectConfig } from '../browser/redirect.ts';
 import { absoluteUrl } from '../utils/url';
@@ -13,8 +13,7 @@ interface Props {
   negotiate?: boolean;
 }
 const { target, russianTarget = '', russianFragments = [], negotiate = false } = Astro.props;
-const englishHome = homeUrl('en');
-const russianHome = homeUrl('ru');
+const homes = homeLinks();
 const fallback = absoluteUrl(Astro.site, target);
 const config: RedirectConfig = {
   target,
@@ -24,7 +23,7 @@ const config: RedirectConfig = {
   key: preferences.languageKey,
   locales,
   fallback: DEFAULT_LOCALE,
-  homes: { en: englishHome, ru: russianHome },
+  homes,
 };
 const script = redirectScript(Astro.url.pathname, config);
 const t = translate(DEFAULT_LOCALE);
@@ -42,16 +41,16 @@ const socialTitle = t.name + ' — ' + t.role;
     <link rel="canonical" href={fallback} />
     {negotiate && (
       <>
-        <link rel="alternate" hreflang="en" href={absoluteUrl(Astro.site, englishHome)} />
-        <link rel="alternate" hreflang="ru" href={absoluteUrl(Astro.site, russianHome)} />
+        <link rel="alternate" hreflang="en" href={absoluteUrl(Astro.site, homes.en)} />
+        <link rel="alternate" hreflang="ru" href={absoluteUrl(Astro.site, homes.ru)} />
         <link rel="alternate" hreflang="x-default" href={absoluteUrl(Astro.site, '/')} />
         <meta property="og:title" content={socialTitle} />
         <meta property="og:description" content={t.bio} />
         <meta property="og:url" content={fallback} />
         <meta property="og:site_name" content="pheo.dev" />
         <meta property="og:type" content="website" />
-        <meta property="og:locale" content="en_GB" />
-        <meta property="og:locale:alternate" content="ru_RU" />
+        <meta property="og:locale" content={openGraphLocales.en} />
+        <meta property="og:locale:alternate" content={openGraphLocales.ru} />
         <SocialImage locale={DEFAULT_LOCALE} />
         <meta name="twitter:title" content={socialTitle} />
         <meta name="twitter:description" content={t.bio} />
@@ -69,11 +68,11 @@ const socialTitle = t.name + ' — ' + t.role;
     </p>
     {negotiate && (
       <p>
-        <a href={englishHome} lang="en" hreflang="en">
+        <a href={homes.en} lang="en" hreflang="en">
           English
         </a>
         {' / '}
-        <a href={russianHome} lang="ru" hreflang="ru">
+        <a href={homes.ru} lang="ru" hreflang="ru">
           Русский
         </a>
       </p>

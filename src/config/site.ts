@@ -4,7 +4,7 @@ export type Locale = (typeof locales)[number];
 export const DEFAULT_LOCALE: Locale = 'en';
 
 export function isLocale(value: unknown): value is Locale {
-  return value === 'en' || value === 'ru';
+  return locales.some((locale) => locale === value);
 }
 
 export const preferences = {

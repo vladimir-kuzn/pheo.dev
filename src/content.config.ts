@@ -13,6 +13,7 @@ const notes = defineCollection({
     generateId: ({ entry, base }) => {
       const id = entry.replace(/\.md$/, '');
       parseNoteId(id);
+      // generateId is synchronous and receives parsed data, after YAML date coercion.
       validateRawDates(readFileSync(new URL(entry, base), 'utf8'), entry);
       return id;
     },
