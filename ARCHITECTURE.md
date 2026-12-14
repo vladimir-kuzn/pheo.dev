@@ -90,7 +90,7 @@ bytes on repeated navigation. Inline wins on each cold route, avoids a
 render-blocking fetch and preserves the existing hash-only stylesheet
 policy. Revisit if the CSS grows or repeated navigation warrants the trade.
 
-Run `python tests/design.py` against a built site and
+Run `npm run test:design` against a built site and
 `python tests/css_delivery.py INLINE_DIR EXTERNAL_DIR OUTPUT.json` for
 the isolated comparison. See the [Q07 ledger](docs/engineering/acceptance.md#q07--css-simplification)
 for the fixture, cache assumptions and limitations. Local transfer estimates
@@ -115,14 +115,25 @@ in page markup. The root selection document exposes the EN homepage
 preview for crawlers that do not execute its redirect. Canonical locale
 pages use localized descriptive image alt text. No external image service.
 
-## Test migration (P07)
+## Browser verification
 
 Playwright Test runs named TypeScript cases against the built artifact on a
 loopback static server with explicit 404 and trailing-slash semantics.
 Chromium, Firefox and WebKit projects isolate browser contexts; retries are
 disabled and traces/screenshots retained on failure. Chromium and WebKit
 run mobile touch cases that observe actual touch events. Firefox runs the
-functional suite at narrow and wide viewports. The Python design diagnostics
-and CSS comparison remain available. Isolated
-fixture builds and visual mutations operate on temporary files. The browser
-job checks the same artifact that deploy receives. See the [parity ledger](docs/engineering/p07-test-parity.md).
+functional suite at narrow and wide viewports. The Chromium design project
+checks reflow, every sequential focus target, print and touch geometry.
+It uses the same server, request guard and browser installation as the
+functional tests. Set `TEST_DIST` and `DESIGN_OUTPUT` to override the
+artifact and diagnostics directories for `npm run test:design`.
+
+Isolated fixture builds and visual mutations operate on temporary files.
+The browser job checks the same artifact that deploy receives.
+See [P07 coverage](docs/engineering/p07-test-parity.md) and the
+[Q08 comparison](docs/engineering/acceptance.md#q08--testing-infrastructure).
+The standalone CSS experiment, social card generator and historical P00
+capture still use Python. For the two current maintenance tools, install
+`python -m pip install -r tests/requirements.txt` in the virtual environment
+and run `python -m playwright install chromium`. Reproduce P00 with the
+[recorded historical environment](docs/engineering/acceptance.md#reproduction-and-retention).

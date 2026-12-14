@@ -1,0 +1,274 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { Page } from '@playwright/test';
+import {
+  article,
+  expect,
+  guard,
+  languages,
+  route,
+  routes,
+  test,
+  type Language,
+  type Theme,
+} from './fixtures';
+
+const output = resolve(process.env.DESIGN_OUTPUT ?? 'test-artifacts/design');
+const widths = [320, 360, 390, 540, 640, 768, 1024, 1280, 1440, 1920, 2560];
+
+function report(name: string, data: unknown) {
+  mkdirSync(output, { recursive: true });
+  writeFileSync(resolve(output, name + '.json'), JSON.stringify(data, null, 2));
+}
+
+async function dimensions(page: Page, width: number, height = 900) {
+  await page.setViewportSize({ width, height });
+  return measure(page);
+}
+
+function measure(page: Page) {
+  return page.evaluate(() => ({
+    width: innerWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth,
+  }));
+}
+
+async function doubleText(page: Page) {
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.evaluate(() => {
+    // Measure all nodes before changing inherited sizes.
+    const nodes = document.querySelectorAll('header, header *, main, main *, footer, footer *');
+    const sizes = Array.from(nodes)
+      .filter((el) => el instanceof HTMLElement)
+      .map((el) => ({ el, size: parseFloat(getComputedStyle(el).fontSize) }));
+    for (const { el, size } of sizes) el.style.fontSize = size * 2 + 'px';
+  });
+  return measure(page);
+}
+
+async function keyboardFocus(page: Page) {
+  const targets = await page.locator('a[href], button:not([disabled])').evaluateAll((nodes) =>
+    nodes
+      .filter((el) => el.getClientRects().length && el.tabIndex >= 0)
+      .map((el, index) => {
+        el.dataset.focusProbe = String(index);
+        return String(index);
+      }),
+  );
+  expect(targets.length).toBeGreaterThan(0);
+  const seen = new Set<string>();
+  for (let step = 0; step < targets.length + 20 && seen.size < targets.length; step++) {
+    await page.keyboard.press('Tab');
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!(el instanceof HTMLElement) || !el.dataset.focusProbe) return null;
+      const style = getComputedStyle(el);
+      return {
+        id: el.dataset.focusProbe,
+        visible: el.matches(':focus-visible'),
+        outline: style.outlineStyle,
+        width: parseFloat(style.outlineWidth),
+      };
+    });
+    if (!focus) continue;
+    const label = 'Tab target ' + focus.id + ' on ' + page.url();
+    expect(focus.visible, label).toBe(true);
+    expect(['none', 'hidden'], label).not.toContain(focus.outline);
+    expect(focus.width, label).toBeGreaterThanOrEqual(2);
+    seen.add(focus.id);
+  }
+  expect(seen).toEqual(new Set(targets));
+  return seen.size;
+}
+
+async function printPages(page: Page, locale: Language, theme: Theme) {
+  for (const path of ['', article]) {
+    expect((await page.goto(route(locale, path)))?.ok()).toBe(true);
+    for (const mode of ['auto', 'light', 'dark']) {
+      await page.evaluate((value) => {
+        if (value === 'auto') delete document.documentElement.dataset.theme;
+        else document.documentElement.dataset.theme = value;
+      }, mode);
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
+      await expect(page.locator('.site-header')).toBeHidden();
+      await expect(page.locator('.site-footer')).toBeHidden();
+      await expect(page.locator('main h1')).toBeVisible();
+      expect(
+        await page
+          .locator('html')
+          .evaluate((el) => getComputedStyle(el).getPropertyValue('--ink').trim()),
+      ).toBe('#000');
+      if (path) {
+        const blocks = page.locator('.prose .astro-code');
+        expect(await blocks.count()).toBeGreaterThan(0);
+        for (const block of await blocks.all()) {
+          const palette = await block.evaluate((el) => {
+            const style = getComputedStyle(el);
+            const sample = document.createElement('span');
+            sample.style.color = style.getPropertyValue('--shiki-light');
+            sample.style.backgroundColor = style.getPropertyValue('--shiki-light-bg');
+            el.append(sample);
+            const expected = getComputedStyle(sample);
+            const colors = {
+              actual: [style.color, style.backgroundColor],
+              expected: [expected.color, expected.backgroundColor],
+            };
+            sample.remove();
+            return colors;
+          });
+          expect(palette.actual).toEqual(palette.expected);
+        }
+      }
+      const name = path ? 'article' : 'home';
+      await page.pdf({
+        path: resolve(output, `print-${locale}-${theme}-${mode}-${name}.pdf`),
+        format: 'A4',
+        printBackground: true,
+      });
+      await page.emulateMedia({ media: 'screen' });
+    }
+  }
+}
+
+test('responsive widths, text resize, sequential keyboard focus and print', async ({ browser }) => {
+  const results = [];
+  const issues = [];
+  const focus = [];
+  const failures: string[] = [];
+  for (const locale of languages) {
+    for (const theme of ['light', 'dark'] as const) {
+      const context = await browser.newContext({
+        locale,
+        colorScheme: theme,
+        deviceScaleFactor: 1,
+      });
+      try {
+        await guard(context, failures);
+        const page = await context.newPage();
+        for (const path of routes) {
+          const url = route(locale, path);
+          const state = { locale, theme, route: path };
+          expect((await page.goto(url))?.ok(), url).toBe(true);
+          for (const width of widths) {
+            const size = await dimensions(page, width);
+            const record = { ...state, ...size };
+            expect(size.width).toBe(width);
+            results.push(record);
+            if (Math.max(size.document, size.body) > width) issues.push({ overflow: record });
+            if (width === 320 || width === 2560) {
+              const name = path.slice(0, -1).replaceAll('/', '-') || 'home';
+              await page.screenshot({
+                path: resolve(output, `${locale}-${theme}-${name}-${width}.png`),
+                fullPage: true,
+                animations: 'disabled',
+              });
+            }
+          }
+          // Equivalent layout viewport at 400% zoom on a 1280px display.
+          if ((await dimensions(page, 320, 256)).document > 320)
+            issues.push({ reflow: [locale, theme, path] });
+          const size = await doubleText(page);
+          results.push({ textResize: 200, ...state, ...size });
+          if (Math.max(size.document, size.body) > 640)
+            issues.push({ textResizeOverflow: [locale, theme, path, size] });
+          await page.reload();
+          if ((await dimensions(page, 844, 390)).document > 844)
+            issues.push({ landscape: [locale, theme, path] });
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          for (const forcedColors of ['none', 'active'] as const) {
+            await page.emulateMedia({ forcedColors });
+            await page.reload();
+            const label = `Tab through ${url} ${theme} forced colors ${forcedColors}`;
+            const targets = await test.step(label, () => keyboardFocus(page));
+            focus.push({ ...state, forcedColors, targets });
+          }
+          await page.emulateMedia({ forcedColors: 'none' });
+        }
+        await test.step(`Print ${locale} ${theme}`, () => printPages(page, locale, theme));
+      } finally {
+        await context.close();
+      }
+    }
+  }
+  report('focus', focus);
+  issues.push(...failures);
+  report('responsive', { results, issues });
+  expect(focus).toHaveLength(24);
+  expect(results).toHaveLength(144);
+  expect(issues).toEqual([]);
+});
+
+test.describe('touch layout', () => {
+  test.use({
+    viewport: { width: 320, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: 'light',
+  });
+  test('long content scrolls locally and preference controls fit', async ({ page }) => {
+    await page.goto(route('ru', article));
+    await page.locator('.prose').evaluate((prose) => {
+      const p = document.createElement('p');
+      p.textContent = 'Сверхдлинноеслово'.repeat(30);
+      const pre = document.createElement('pre');
+      pre.id = 'fixture-code';
+      pre.textContent = 'x'.repeat(300);
+      const table = document.createElement('table');
+      table.id = 'fixture-table';
+      const row = table.insertRow();
+      for (let i = 0; i < 12; i++) {
+        const cell = row.insertCell();
+        cell.textContent = 'Длинная колонка';
+        cell.style.whiteSpace = 'nowrap';
+      }
+      const wrapper = document.createElement('div');
+      wrapper.className = 'table-scroll';
+      wrapper.append(table);
+      prose.append(p, pre, wrapper);
+    });
+    await expect(page.locator('#fixture-table')).toHaveCSS('display', 'table');
+    for (const selector of ['#fixture-code', '.table-scroll:has(#fixture-table)']) {
+      expect(
+        await page.locator(selector).evaluate((el) => {
+          el.scrollLeft = 20;
+          return (
+            el.scrollWidth > el.clientWidth &&
+            getComputedStyle(el).overflowX === 'auto' &&
+            el.scrollLeft > 0
+          );
+        }),
+        selector,
+      ).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+    await page.goto(route('ru'));
+    for (const selector of ['#theme-preference', '#language-preference a']) {
+      const controls = await page.locator(selector).all();
+      expect(controls.length).toBeGreaterThan(0);
+      for (const control of controls) {
+        const box = await control.boundingBox();
+        expect(box?.width, selector).toBeGreaterThanOrEqual(24);
+        expect(box?.height, selector).toBeGreaterThanOrEqual(24);
+      }
+    }
+    report(
+      'touch-targets',
+      await page.locator('a, button').evaluateAll((nodes) =>
+        nodes
+          .filter((el) => el.getClientRects().length)
+          .map((el) => ({
+            text: el.textContent?.trim(),
+            width: el.getBoundingClientRect().width,
+            height: el.getBoundingClientRect().height,
+          })),
+      ),
+    );
+  });
+});

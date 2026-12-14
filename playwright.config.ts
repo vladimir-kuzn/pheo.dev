@@ -30,6 +30,7 @@ export default defineConfig({
       testMatch: '**/accessibility.spec.ts',
       use: { browserName: 'chromium' },
     },
+    { name: 'design', testMatch: '**/design.spec.ts', use: { browserName: 'chromium' } },
     { name: 'visual', testMatch: '**/visual.spec.ts', use: { browserName: 'chromium' } },
   ],
   webServer: {
