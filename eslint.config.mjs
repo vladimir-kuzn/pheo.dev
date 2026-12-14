@@ -9,6 +9,7 @@ export default [
       'dist/**',
       '.astro/**',
       'node_modules/**',
+      '.venv/**/site-packages/**',
       'test-artifacts/**',
       'audit-reports/**',
       '.cache/**',

@@ -107,8 +107,10 @@ node node_modules/@playwright/test/cli.js install --with-deps chromium firefox w
 npm run verify
 ```
 
-The virtual environment supplies `python` for syntax checks. Python packages
-are only needed for the [maintenance tools](#browser-verification). On macOS
+The virtual environment supplies `python` for syntax checks. ESLint skips
+third-party code under `.venv/**/site-packages/`. The local suite needs no
+extra Python packages. Install those separately for the
+[maintenance tools](#browser-verification). On macOS
 use the same browser install command without `--with-deps` and run
 `npm run build` followed by `npm run test:e2e`. Exact pixel comparisons
 use the Linux reference environment. Keep the approved PNGs when
