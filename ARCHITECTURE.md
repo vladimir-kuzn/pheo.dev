@@ -28,6 +28,32 @@ there is no application server, client framework, database or remote runtime.
   build-generated browser script. RSS and sitemap use shared URL/XML helpers.
   Published Markdown and stable heading IDs remain unchanged.
 
+## Writing notes
+
+Use the [frontmatter example](README.md#publishing-notes) and check the
+[schema](src/data/note-schema.ts) when adding fields. Dates are real calendar
+dates in `YYYY-MM-DD` form. Omit `updatedAt`, set it to null or use a date
+on or after publication. Tags must be nonempty and unique after trimming,
+Unicode NFC normalization and conversion to lowercase. Use boolean flags.
+Every version of a slug shares its publication date, including drafts.
+
+The page supplies H1. Start prose at H2 and avoid skipped levels. Four or
+more headings trigger a contents list linking H2 and H3 in document order.
+Preserve published heading IDs and check fragment links when retitling.
+Reading time counts text and inline code at 200 words per minute, excluding
+fenced blocks.
+
+Keep images local. Reference a file in `public/assets/` as
+`![Description in the article language](/assets/example.png)`. Reserve
+`![<!-- decorative -->](/assets/ornament.svg)` for decoration. The renderer
+turns this marker into an empty alternative. Review the meaning of each
+description in context. Markdownlint flags empty Markdown labels. The build catches missing or whitespace-only alternatives.
+
+Drafts have no public routes or feed entries. Archives link to the original
+and show its language when a translation is unavailable. The article's
+unavailable language is plain text. Keep the [routing agreement](docs/engineering/p03-routing-amendment.md)
+for legacy fragment handling, stable RSS identifiers and the three feeds.
+
 ## Browser boundaries
 
 Localized pages run the compiled theme and language-link modules.
@@ -66,7 +92,36 @@ mutations and isolated content fixture builds.
 `npm run verify` adds Playwright Test, visual comparisons, a visual mutation and Lighthouse.
 CI runs browser tests and audit in separate mandatory jobs. Production deployment is only from protected main
 after successful validate, browser and audit gates. Acceptance evidence and
-approved deviations are recorded in [the ledger](docs/engineering/acceptance.md).
+approved deviations are indexed in [engineering status](docs/engineering/README.md).
+
+After `npm ci`, everyday verification needs only the pinned Node and npm.
+The manifest permits Node 26.15.0 or later and npm 12.x. The [minimum pair](docs/engineering/acceptance.md#26--toolchain--no_change_verified)
+also passed with npm 12.0.0. Use the [CI pins](.github/workflows/ci.yml) to
+reproduce results. For the full suite on Ubuntu 24.04, use Python 3.12.16,
+a shell with `tar`, network access and permission to install system libraries.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+npm run verify
+```
+
+The virtual environment supplies `python` for syntax checks. ESLint skips
+third-party code under `.venv/**/site-packages/`. The local suite needs no
+extra Python packages. Install those separately for the
+[maintenance tools](#browser-verification). On macOS
+use the same browser install command without `--with-deps` and run
+`npm run build` followed by `npm run test:e2e`. Exact pixel comparisons
+use the Linux reference environment. Keep the approved PNGs when
+investigating platform differences.
+
+`npm run format` writes files. Verification checks formatting without
+rewriting tracked files. Markdownlint covers Markdown, which Prettier
+ignores along with the npm lockfile. [Workflow lint](tools/actionlint.mjs)
+downloads actionlint on first use, verifies its pinned SHA-256 and caches
+the archive under `.cache/`. The separate CI audit covers npm development
+dependencies and pinned Python packages. See [installation policy](docs/engineering/repository-settings.md#dependency-and-security-controls).
 
 The static gate runs the full isolated content suite. The browser job
 depends on it and uses `npm run test:fixtures -- --browser-only` for the
@@ -74,7 +129,8 @@ initial fixture build, delayed-image and scroll checks. Use
 `npm run test:fixtures -- --browser` for both parts in a standalone run.
 `npm run test:visual -- --with-mutation` builds the fixed content once,
 runs the normal visual suite and runs the deliberate mutation on a copy.
-Neither fixture is published.
+Use `npm run test:visual` or `npm run test:visual-mutation` to debug each
+step separately. Neither fixture is published.
 
 ## Style ownership
 
@@ -113,7 +169,7 @@ copy and published note dates. JSON script payloads share the escaped
 serializer with the compiled preference controllers. The root selection and
 legacy compatibility documents are noindex; the standalone bilingual 404 is
 also noindex and does not require JavaScript. Three RSS feeds retain their
-P03 semantics. Social preview artwork is subject to owner approval.
+P03 semantics. Changes to the preview artwork require owner approval.
 
 The owner-approved graphite social card is a local 1200×630 PNG. Source
 `tools/social-preview.svg` and `python tools/social-preview.py` allow
@@ -140,6 +196,8 @@ Isolated fixture builds and visual mutations operate on temporary files.
 The browser job checks the same artifact that deploy receives.
 See [P07 coverage](docs/engineering/p07-test-parity.md) and the
 [Q08 comparison](docs/engineering/acceptance.md#q08--testing-infrastructure).
+Use `npm run test:a11y` for the Chromium accessibility matrix and
+`npm run test:performance` for [Lighthouse budgets](docs/engineering/production.md#performance-budgets).
 The standalone CSS experiment, social card generator and historical P00
 capture still use Python. For the two current maintenance tools, install
 `python -m pip install -r tests/requirements.txt` in the virtual environment
