@@ -156,6 +156,26 @@ const cases = [
     (root) => change(root, note, /<\/body>/, '<a href="#bad%FF">Broken</a></body>'),
   ],
   [
+    'canonical page hidden from search',
+    /Indexing blocked:/,
+    (root) => change(root, home, /<title>/, '<meta name="Robots" content="NOINDEX"><title>'),
+  ],
+  [
+    'localized author identity',
+    /Person ID:/,
+    (root) => change(root, note, /#person"/, '#en-person"'),
+  ],
+  [
+    'profile points to a different website',
+    /Profile website:/,
+    (root) => change(root, home, /"isPartOf":\{"@id":"[^"]+"/, '"isPartOf":{"@id":"#other"'),
+  ],
+  [
+    'duplicate website hidden by type lookup',
+    /Duplicate JSON-LD type:/,
+    (root) => change(root, home, /"@graph":\[/, '$&{"@type":"WebSite"},'),
+  ],
+  [
     'consistent HTML dates disagree with frontmatter',
     /Article dates:/,
     (root) => change(root, note, /2024-07-29/g, '2024-07-28'),

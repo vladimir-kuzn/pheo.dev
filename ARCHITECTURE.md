@@ -62,6 +62,13 @@ listens for user interaction, OS changes and storage events. The system
 theme remains usable without JavaScript. A language-link click may store
 a preference; the URL alone determines the document's language.
 
+With scripting disabled, the head provides a dark `theme-color` in
+`noscript` ahead of the light fallback. With scripting enabled, only the
+fallback is active and the existing inline controller sets it to the
+effective theme before paint. The script-free 404 always uses the dark
+media query and light fallback. Check both the first matching declaration
+and the CSS background. The browser controls its own toolbar appearance.
+
 On articles, the Markdown build names code blocks and table wrappers and
 makes them keyboard accessible without JavaScript. Tables keep their native
 layout. An article-only resize observer keeps regions in the tab order

@@ -126,7 +126,10 @@ function readPage(path) {
     all.filter((n) => n.tagName === tag && predicate(attrs(n)));
   const unique = (tag, predicate, label) => one(find(tag, predicate), path + ': ' + label);
   const meta = (key, optional = false) => {
-    const matches = find('meta', (a) => a.name === key || a['http-equiv']?.toLowerCase() === key);
+    const matches = find(
+      'meta',
+      (a) => a.name?.toLowerCase() === key || a['http-equiv']?.toLowerCase() === key,
+    );
     if (optional && !matches.length) return undefined;
     return attrs(one(matches, path + ': meta ' + key)).content;
   };
@@ -386,7 +389,11 @@ for (const [route, doc] of pages) {
   if (locale) {
     assert.equal(doc.lang, locale);
     assert.equal(doc.canonical, canonical(route), 'Canonical mismatch: ' + route);
-    assert.notEqual(doc.robots, 'noindex,follow');
+    assert.doesNotMatch(
+      doc.robots ?? '',
+      /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i,
+      'Indexing blocked: ' + route,
+    );
     assert.equal(doc.refresh, undefined);
     assert(doc.source.includes('--theme-bg-light:#fafafa;--theme-bg-dark:#141414'));
     assert(
@@ -603,13 +610,20 @@ for (const [route, doc] of indexable) {
     const ld = one(doc.jsonld, 'JSON-LD count: ' + route);
     assert.equal(ld['@context'], 'https://schema.org');
     const graph = Object.fromEntries(ld['@graph'].map((node) => [node['@type'], node]));
+    assert.equal(
+      Object.keys(graph).length,
+      ld['@graph'].length,
+      'Duplicate JSON-LD type: ' + route,
+    );
     const page = graph[article ? 'BlogPosting' : 'ProfilePage'];
     const dictionary = JSON.parse(read('src/i18n/' + locale + '.json'));
+    assert.equal(page['@id'], doc.canonical + '#page', 'Page ID: ' + route);
     assert.equal(page.url, doc.canonical);
     assert.equal(page.inLanguage, locale);
     assert.equal(page.description, doc.description);
     const person = page[article ? 'author' : 'mainEntity'];
     assert.equal(person['@type'], 'Person');
+    assert.equal(person['@id'], canonical('/#person'), 'Person ID: ' + route);
     assert.equal(person.name, dictionary.name);
     assert.equal(person.url, canonical('/' + locale + '/'));
     assert.deepEqual(person.sameAs, ['https://github.com/vladimir-kuzn']);
@@ -637,7 +651,10 @@ for (const [route, doc] of indexable) {
       );
     } else {
       assert.deepEqual(new Set(Object.keys(graph)), new Set(['WebSite', 'ProfilePage']));
+      assert.equal(graph.WebSite['@id'], canonical('/#website'), 'Website ID: ' + route);
+      assert.equal(graph.WebSite.name, domain);
       assert.equal(graph.WebSite.url, canonical('/'));
+      assert.equal(page.isPartOf['@id'], graph.WebSite['@id'], 'Profile website: ' + route);
       assert.deepEqual(graph.WebSite.inLanguage, locales);
       assert.equal(page.name, doc.title);
       assert.equal(person.jobTitle, dictionary.role);

@@ -20,6 +20,9 @@ const script = documentScript(canonicalPath, locale, meta.kind === 'article');
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
+<noscript>
+  <meta name="theme-color" media={themeConfig.mediaQuery} content={themeConfig.colors.dark} />
+</noscript>
 <meta name="theme-color" content={themeConfig.colors.light} />
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
 <SEO locale={locale} meta={meta} canonicalPath={canonicalPath} links={links} />

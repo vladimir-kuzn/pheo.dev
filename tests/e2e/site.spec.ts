@@ -26,6 +26,18 @@ function translate(locale: Language): Messages {
   );
 }
 
+async function staticTheme(page: Page, mode: Theme) {
+  await expect(page.locator('body')).toHaveCSS('background-color', colors[mode]);
+  const color = await page
+    .locator('head meta[name="theme-color"]')
+    .evaluateAll((tags) =>
+      tags
+        .find((tag) => matchMedia(tag.getAttribute('media') || 'all').matches)
+        ?.getAttribute('content'),
+    );
+  expect(color).toBe(themeColors[mode]);
+}
+
 async function theme(
   page: Page,
   locale: Language,
@@ -433,7 +445,10 @@ for (const javascript of [true, false]) {
             'content',
             'https://pheo.dev/assets/social-preview.png',
           );
-          if (!javascript) await expect(page.locator('#theme-preference')).toBeHidden();
+          if (!javascript) {
+            await expect(page.locator('#theme-preference')).toBeHidden();
+            await staticTheme(page, 'dark');
+          }
           await expect(page.locator('#language-preference')).toBeVisible();
           await switchLanguage(page, other(locale));
           await expect(page).toHaveURL(route(other(locale), path));
@@ -458,6 +473,18 @@ for (const javascript of [true, false]) {
         expect(dimensions).toEqual([1200, 630]);
       }
     });
+
+    if (!javascript) {
+      test('E2E-15 static theme color follows system changes without scripts', async ({ page }) => {
+        for (const path of ['/ru/', '/p07-missing/']) {
+          await page.goto(origin + path);
+          for (const colorScheme of ['light', 'dark'] as const) {
+            await page.emulateMedia({ colorScheme });
+            await staticTheme(page, colorScheme);
+          }
+        }
+      });
+    }
 
     test('E2E-09 actual local HTTP 404 and recovery links', async ({ page, request }) => {
       const redirected = await request.get(origin + '/en', { maxRedirects: 0 });

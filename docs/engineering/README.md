@@ -14,7 +14,7 @@ Start with the [English](../../README.md) or [Russian](../../README.ru.md) quick
 
 ## Acceptance status
 
-The verified CI and dependency baseline comes from [Q09](https://github.com/vladimir-kuzn/pheo.dev/pull/41) at [d3423d3](https://github.com/vladimir-kuzn/pheo.dev/commit/d3423d314ca78f4f35b6a9327b021584806c5f60). [Q10](acceptance.md#q10--documentation-and-developer-experience) covers documentation. Q11 final acceptance remains open.
+The verified CI and dependency baseline comes from [Q09](https://github.com/vladimir-kuzn/pheo.dev/pull/41) at [d3423d3](https://github.com/vladimir-kuzn/pheo.dev/commit/d3423d314ca78f4f35b6a9327b021584806c5f60). [Q10](acceptance.md#q10--documentation-and-developer-experience) covers documentation. [Q11 final acceptance](acceptance.md#q11--final-acceptance) remains open for the outstanding device checks and independent review.
 
 - The owner accepted the [Q02 manual check](acceptance.md#q02--accessibility-and-mobile-interaction). The [physical Safari and VoiceOver results](acceptance.md#t16-real-device-results) refer to an earlier release. Record actual device and assistive technology coverage for the final revision separately.
 - [Lab results and field data availability](acceptance.md#field-availability-and-live-observations) have different scopes. Check current field data before drawing conclusions about user experience.
@@ -37,5 +37,6 @@ Each entry records its own baseline and test environment. Older commands and pen
 | [Q08](acceptance.md#q08--testing-infrastructure) | Test migration, coverage and retained tools |
 | [Q09](acceptance.md#q09--cicd-and-dependencies) | CI timings, audits, toolchain, reproducibility and settings |
 | [Q10](acceptance.md#q10--documentation-and-developer-experience) | Archive continuity, quick starts and authoring examples |
+| [Q11](acceptance.md#q11--final-acceptance) | Discovery metadata, themes, devices, final review and rollback rehearsal |
 
 For the original engineering standard, see the [P00 inventory](acceptance.md#engineering-acceptance--p00), [P00–P10 stage trace](acceptance.md#stage-trace), [P07 test migration](p07-test-parity.md) and [P10 owner decision and exceptions](acceptance.md#owner-checklist).
