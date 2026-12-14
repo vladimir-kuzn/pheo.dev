@@ -6,11 +6,22 @@ The workflow serializes runs for `main`. It checks the current SHA before downlo
 
 Each deployment attempt uses its own Pages archive name, such as `github-pages-2`. Before the final SHA check, the deploy job asks GitHub to confirm that exactly one active archive with that name and the uploaded ID is visible. The wait stops after six polls five seconds apart. The `deploy` job has read-only access to the Actions artifact inventory for that check. A re-run of the current revision can reuse the validated static-site ZIP while packaging a uniquely named Pages archive.
 
+## Choose a workflow run
+
+Open [CI/CD](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
+and select **Run workflow** for a branch without a PR. Pull requests and
+manual branch runs validate without publishing. A push to `main` after
+merge or a manual run on `main` can publish. Check [repository settings](repository-settings.md)
+before changing the Pages source or environment. The workflow keeps
+`static-site` and `browser-screenshots` for seven days and
+`dependency-audit` for 30 days. Record the run, commit and digest before
+the archives expire.
+
 ## Check a release
 
 1. Open the push or manual CI/CD run for `main` and verify the `validate`, `browser`, `audit`, `deploy` and `production` outcomes. A skipped deploy does not publish anything.
 2. In `production`, verify `version.json`, every HTML page from the artifact, previews, favicon, robots, RSS feeds, sitemap and the custom 404. The job compares GET status, MIME and SHA-256 of the live responses to the tested artifact. It checks HTTP to HTTPS and `www` to apex redirects. It makes up to six attempts, with ten seconds between them.
-3. Independently confirm the expected SHA with `curl -fsS -H 'Cache-Control: no-cache' 'https://pheo.dev/version.json'`. To reproduce the complete smoke check, download `static-site` from the same run into `dist/` and run the command below. Use the full `main` commit SHA shown in the deployment run.
+3. Independently confirm the expected SHA with `curl -fsS -H 'Cache-Control: no-cache' 'https://pheo.dev/version.json'`. To reproduce the complete smoke check, download `static-site` from the same main run, compare the ZIP SHA-256 with the upload digest and extract it into an empty `dist/` at the repository root. Check that `dist/version.json` exists and run the command below from the root. Use the full `main` commit SHA shown in the deployment run.
 
 ```sh
 GITHUB_SHA='replace-with-full-main-sha' node tools/production-smoke.mjs
@@ -32,7 +43,7 @@ Treat repository Markdown, raw HTML, templates, CSS, dependencies and build code
 
 The HTML build emits a hash-based meta CSP before the first resource and a `no-referrer` meta policy. [Meta delivery](https://www.w3.org/TR/CSP3/#meta-element) cannot enforce `frame-ancestors`. HSTS, Permissions-Policy and frame embedding controls require HTTP response headers. Check actual GET responses on a home, an article and an unknown route after hosting changes. GitHub Pages controls those headers. Changing delivery infrastructure requires owner approval.
 
-For the real-network protocol, turn off VPN and proxy. On both home broadband and mobile data, load the English or Russian home and article, confirm the HTTPS lock and follow navigation. Record the date, network type, routes and result. An exact IP or location is unnecessary. Record unavailable networks separately. DNS, GitHub administration and device evidence are tracked in the [acceptance ledger](acceptance.md).
+For the real-network protocol, turn off VPN and proxy. On both home broadband and mobile data, load the English or Russian home and article, confirm the HTTPS lock and follow navigation. Record the date, network type, routes and result. An exact IP or location is unnecessary. Record unavailable networks separately. DNS, GitHub administration and device evidence are tracked in the [engineering index](README.md).
 
 ## Performance budgets
 
@@ -55,4 +66,4 @@ All gzip figures are local level-9 estimates in bytes (1 KiB = 1024 bytes). The 
 - Archive and article HTML is reported in full. Limit the surrounding document to 12 KiB gzip, retaining the tags and excluding only the inner `.note-list` or `.prose` markup using HTML source offsets. The largest measured shell was 6874 bytes. This leaves room for metadata and navigation while listings and prose can grow.
 - On measured archives and articles, initial resources other than HTML have 128 KiB gzip in total. At the mobile profile's throughput that represents about 640 ms of payload before latency. The current favicon costs 178 bytes. Track all standalone asset bytes once across the build, including lazy images. A single image above 256 KiB raw needs optimization or a reviewed budget change even if deferred. The stricter existing preview check (under 100000 bytes) still applies.
 
-Check actual production separately after verifying the published SHA. Use [CrUX](https://developer.chrome.com/docs/crux/api) for field LCP, CLS and INP if available. Record the scope and collection window. Synthetic TBT measures main-thread blocking in the lab and cannot establish field INP. See the [acceptance ledger](acceptance.md) for measurements and data availability.
+Check actual production separately after verifying the published SHA. Use [CrUX](https://developer.chrome.com/docs/crux/api) for field LCP, CLS and INP if available. Record the scope and collection window. Synthetic TBT measures main-thread blocking in the lab and cannot establish field INP. See the [engineering index](README.md) for measurements and data availability.

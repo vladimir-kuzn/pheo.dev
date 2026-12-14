@@ -1,6 +1,11 @@
-# Engineering acceptance — P00
+# Engineering acceptance archive
 
-For the 2026-12-12 quality standard, see the [Q00 baseline](#q00--final-quality-standard-baseline-2026-12-12).
+See [current status, contracts and stage index](README.md). Entries below
+describe the named revisions. Commands, open items and limits reflect the
+time of each review. For the latest series start at the
+[Q00 baseline](#q00--final-quality-standard-baseline-2026-12-12).
+
+## Engineering acceptance — P00
 
 Historical P00 status: **ACCEPTED / merged (external production HTTP and owner-network checks documented)**. P01 in progress; P02–P10 not started. Specification: Engineering Standard v1.0, 2026-12-10, §§3, 5 P00, 6.1.
 
@@ -634,7 +639,7 @@ Task 13 · `FIXED_VERIFIED` locally. Base `15fa8d0`, branch `quality/q05-content
 ### Reproduced gaps and decisions
 
 - An isolated article starting at H3 passed because the preceding contents heading was H2. The validator also accepted a contents entry pointing at the wrong existing heading. [I03](../../tests/integration/artifact.mjs) now checks the article outline independently and compares the order, labels and decoded targets of the H2/H3 links to the rendered headings. It uses actual localized IDs and keeps the existing four-heading threshold. Explicit table header references must resolve to header cells in the same table. Bad internal URL encoding now reports the page and link.
-- The [Markdown visitors](../../src/build/note-markdown.mjs) accepted empty IDs, whitespace in IDs, absent image sources and missing or whitespace-only alternatives. They now fail with the input path. An ordinary empty Markdown label triggers MD045, and raw HTML triggers MD033. Use the documented comment inside a decorative image label to express intent. This yields an empty HTML alternative without a lint exception. The published articles contain no images. An author must still evaluate the meaning of each description and whether an image is decorative.
+- The [Markdown visitors](https://github.com/vladimir-kuzn/pheo.dev/blob/c59b19b20c5e05fb12dc44d202bc5d67fd4930b3/src/build/note-markdown.mjs) accepted empty IDs, whitespace in IDs, absent image sources and missing or whitespace-only alternatives. They now fail with the input path. An ordinary empty Markdown label triggers MD045, and raw HTML triggers MD033. Use the documented comment inside a decorative image label to express intent. This yields an empty HTML alternative without a lint exception. The published articles contain no images. An author must still evaluate the meaning of each description and whether an image is decorative.
 - Changing every occurrence of the publication date in one HTML file passed the old cross-checks. I05 compares the title, summary, normalized tags and publication/update dates to the Markdown source. Dates inside prose are independent of article metadata. I04 also compares the RSS item titles, descriptions and categories to the appropriate language version.
 - Retained `note-schema.ts`, `note-model.ts`, `content.config.ts` and `NoteArticle.astro`. Existing tests enforce real calendar dates before YAML timestamp conversion, original and translation rules, drafts, one-language publication, reading time and historical anchors. The Q04 URL policy rejected a Markdown data link during a real build. No new slug generator, schema, dependencies, lint exceptions or changes to published content.
 

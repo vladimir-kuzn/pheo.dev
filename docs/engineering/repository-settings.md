@@ -48,6 +48,16 @@ DNS check and enforced HTTPS.
 
 ## Dependency and security controls
 
+Use the pinned npm and `npm ci` with the committed lockfile. Keep
+[`strict-allow-scripts=true`](../../.npmrc). An unknown lifecycle script
+fails installation. Inspect `npm install-scripts ls`, review the package
+source and purpose, and record the decision in [allowScripts](../../package.json).
+The optional macOS package `fsevents` is installable with its scripts denied.
+Keep direct versions exact. Update the lockfile with pinned npm and review
+the diff, notices, scripts and [security overrides](acceptance.md#25--dependencies--no_change_verified)
+in the dependency PR. Resolve audit failures without bypassing policy.
+See [private reporting](../../SECURITY.md).
+
 [Advanced Security](https://github.com/vladimir-kuzn/pheo.dev/settings/security_analysis)
 showed dependency graph, Dependabot alerts and security updates, private
 vulnerability reporting, CodeQL default setup, Secret Protection and push
