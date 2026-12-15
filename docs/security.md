@@ -12,7 +12,7 @@ Review Markdown (including raw HTML), templates, styles, dependencies and build 
 
 ## Document policy
 
-During static rendering, [browser entries](../src/build/browser-entries.ts) register expected executable bytes per route. Astro bundles the renderer and integration separately, so a [process-local registry](../src/build/script-registry.ts) shares those bytes for one build. It stays out of the published files.
+During static rendering, [browser entries](../src/build/browser-entries.ts) generate executable code from the browser controller sources. The build integration reads those sources independently and uses the [route-specific compiler](../src/build/browser-code.ts) and Astro's generated page inventory to determine the only allowed executable bytes. No process-global registry or emitted HTML is used as a source of trust.
 
 The [policy generator](../src/build/static-policy.ts) parses the final HTML and inserts a meta CSP and `no-referrer` policy after the charset and before resources. It rejects missing or unmatched routes, extra executable code and mismatched bytes. Only the expected inline script receives a SHA-256 hash. The 404 has no script. JSON-LD must parse as data and receives no execution permission. Use [scriptJson](../src/utils/script-json.ts) for JSON embedded in script elements.
 

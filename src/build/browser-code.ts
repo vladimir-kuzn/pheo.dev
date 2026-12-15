@@ -1,0 +1,68 @@
+import { inlineModule } from '../utils/inline-script.ts';
+import {
+  DEFAULT_LOCALE,
+  isLocale,
+  locales,
+  preferences,
+  themeConfig,
+  type Locale,
+} from '../config/site.ts';
+import { translate } from '../i18n/index.ts';
+import { homeLinks, homeUrl, notesUrl, noteUrl } from '../i18n/routes.ts';
+import { isNoteSlug } from '../data/note-model.ts';
+import type { rememberLanguageLinks } from '../browser/language-links.ts';
+import type { installTheme, ThemeLabels } from '../browser/theme.ts';
+import type { RedirectConfig } from '../browser/redirect.ts';
+
+export interface BrowserSources {
+  readonly theme: string;
+  readonly language: string;
+  readonly scroll: string;
+  readonly redirect: string;
+}
+
+export function documentCode(sources: BrowserSources, locale: Locale, article: boolean): string {
+  const t = translate(locale);
+  const labels: ThemeLabels = {
+    themeDark: t.themeDark,
+    themeLight: t.themeLight,
+    automaticPreference: t.automaticPreference,
+    switchToLight: t.switchToLight,
+    switchToDark: t.switchToDark,
+  };
+  const theme = inlineModule(sources.theme, 'installTheme', {
+    key: preferences.themeKey,
+    theme: themeConfig,
+    labels,
+  } satisfies Parameters<typeof installTheme>[0]);
+  const language = inlineModule(sources.language, 'rememberLanguageLinks', {
+    key: preferences.languageKey,
+    locales,
+  } satisfies Parameters<typeof rememberLanguageLinks>[0]);
+  return theme + language + (article ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '');
+}
+
+export function redirectCode(sources: BrowserSources): string {
+  return inlineModule(sources.redirect, 'installRedirect', {
+    key: preferences.languageKey,
+    locales,
+    fallback: DEFAULT_LOCALE,
+    homes: homeLinks(),
+  } satisfies RedirectConfig);
+}
+
+// Independently select the only executable entry allowed for each published route.
+export function scriptForRoute(sources: BrowserSources, route: string): string | undefined {
+  if (route === '/404.html') return undefined;
+  if (route === '/') return redirectCode(sources);
+  const [, locale, , slug] = route.split('/');
+  if (isLocale(locale)) {
+    if (route === homeUrl(locale) || route === notesUrl(locale)) {
+      return documentCode(sources, locale, false);
+    }
+    if (slug && isNoteSlug(slug) && route === noteUrl(locale, slug)) {
+      return documentCode(sources, locale, true);
+    }
+  }
+  throw new Error('Unsupported HTML route: ' + route);
+}
