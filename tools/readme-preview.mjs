@@ -44,7 +44,14 @@ try {
         await page.getByRole('main').waitFor();
         await page.locator('#theme-preference').waitFor({ state: 'visible' });
         assert.equal(await page.locator('html').getAttribute('lang'), locale);
-        await page.evaluate(() => document.fonts.ready);
+        const root = page.locator('html');
+        assert.equal(
+          await root.evaluate(
+            (html) => html.ownerDocument.defaultView.getComputedStyle(html).colorScheme,
+          ),
+          colorScheme,
+        );
+        await root.evaluate((html) => html.ownerDocument.fonts.ready.then(() => undefined));
         await page.screenshot({
           path: resolve(output, 'preview-' + locale + '-' + colorScheme + '.png'),
           fullPage: true,

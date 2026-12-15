@@ -16,7 +16,7 @@ Main runs are serialized. A newer push can replace a pending run or arrive after
 
 ## README assets
 
-After the production smoke test succeeds, the `readme` job publishes four localized light and dark homepage screenshots and a Lighthouse performance badge to the generated-only `readme-assets` branch. The browser job captures the tested artifact and derives the badge from the lowest median performance score across the existing Lighthouse matrix. The generated revision file identifies the build. No changes are pushed to `main`, and no external service or write token is needed during capture. Shields.io and GitHub image caching may delay visible updates. If publishing fails, rerun the failed job before the artifact expires; the previous previews remain available.
+After the production smoke test succeeds, the `readme` job publishes four localized light and dark homepage screenshots and a Lighthouse performance badge to the generated-only `readme-assets` branch. The browser job captures the tested artifact and derives the badge from the lowest median performance score across the existing Lighthouse matrix. The generated revision file identifies the build. No changes are pushed to `main`, and no external service or write token is needed during capture. Shields.io and GitHub image caching may delay visible updates. If publishing fails, rerun the failed job before the artifact expires and while that revision is still live; the previous previews remain available.
 
 ## Verify a release
 

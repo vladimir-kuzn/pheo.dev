@@ -250,6 +250,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: true
       - name: Publish generated assets to their own branch
+        shell: bash
         env:
           ASSETS: ${{ runner.temp }}/readme-assets
         run: |
@@ -261,6 +262,9 @@ jobs:
             test "$status" -eq 2
             git switch --orphan readme-assets
           fi
+          # A failed-job rerun must not replace previews of a newer deployment.
+          curl --fail --silent --show-error --max-time 15 "https://pheo.dev/version.json?build=$GITHUB_SHA" |
+            jq -e --arg sha "$GITHUB_SHA" '. == {sha: $sha}'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           for file in preview-en-light.png preview-en-dark.png preview-ru-light.png preview-ru-dark.png lighthouse.json revision.json; do
