@@ -1,5 +1,7 @@
 # Security policy
 
+**English** · [Русский](SECURITY.ru.md)
+
 The current `main` branch and the deployed site at <https://pheo.dev> are maintained.
 Historical commits are not separately supported.
 

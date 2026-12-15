@@ -1,5 +1,7 @@
 # Deployment and rollback
 
+**English** · [Русский](deployment.ru.md)
+
 [CI/CD runs](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml) follow the [workflow](../.github/workflows/ci.yml). Pull requests and manual runs on topic branches validate without publishing. A push to `main` or a manual **Run workflow** on `main` can publish to [pheo.dev](https://pheo.dev). Confirm the [repository and Pages controls](security.md#repository-controls) before changing delivery settings.
 
 ## From commit to Pages

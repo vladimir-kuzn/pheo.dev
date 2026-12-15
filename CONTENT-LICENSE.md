@@ -1,5 +1,7 @@
 # Content and license scope
 
+**English** · [Русский](CONTENT-LICENSE.ru.md)
+
 The [MIT License](LICENSE) covers original software code and software documentation
 authored for this repository, subject to the following scope. It does not grant
 rights to:

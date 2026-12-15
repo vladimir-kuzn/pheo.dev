@@ -1,5 +1,7 @@
 # Routes and language selection
 
+**English** · [Русский](routing.ru.md)
+
 [Astro pages](../src/pages) generate complete documents for each published language. Use the [route helpers](../src/i18n/routes.ts) when adding links. The production origin is [pheo.dev](https://pheo.dev).
 
 | Page | English | Russian |
