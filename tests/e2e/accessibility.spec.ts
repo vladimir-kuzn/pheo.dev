@@ -1,9 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { article, colors, expect, languages, origin, route, routes, test } from './fixtures';
+import { article, colors, expect, languages, missingPage, route, routes, test } from './fixtures';
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 const pages = languages.flatMap((locale) => routes.map((path) => route(locale, path)));
-const missing = origin + '/p07-missing/';
 
 for (const width of [320, 390]) {
   test(`200% browser default text size reflows at ${width} CSS pixels`, async ({
@@ -13,11 +12,11 @@ for (const width of [320, 390]) {
     const session = await context.newCDPSession(page);
     await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
     await page.setViewportSize({ width, height: 800 });
-    for (const url of [...pages, missing]) {
-      expect((await page.goto(url))?.status()).toBe(url === missing ? 404 : 200);
+    for (const url of [...pages, missingPage]) {
+      expect((await page.goto(url))?.status()).toBe(url === missingPage ? 404 : 200);
       await expect(page.locator('body')).toHaveCSS('font-size', '30px');
       expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBe(width);
-      if (url !== missing) {
+      if (url !== missingPage) {
         const skip = page.locator('.skip');
         expect(
           await skip.evaluate((link) => link.getBoundingClientRect().bottom),
@@ -41,9 +40,9 @@ for (const mobile of [false, true]) {
         viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
       });
 
-      for (const url of [...pages, missing]) {
+      for (const url of [...pages, missingPage]) {
         test('A11Y axe ' + new URL(url).pathname, async ({ page }, info) => {
-          expect((await page.goto(url))?.status()).toBe(url === missing ? 404 : 200);
+          expect((await page.goto(url))?.status()).toBe(url === missingPage ? 404 : 200);
           await expect(page.locator('body')).toHaveCSS('background-color', colors[colorScheme]);
           await page.evaluate(() => document.fonts.ready);
           const result = await new AxeBuilder({ page }).withTags(tags).analyze();

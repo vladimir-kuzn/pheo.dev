@@ -27,7 +27,7 @@ try {
       'node_modules/@playwright/test/cli.js',
       'test',
       '--project=visual',
-      '--grep=desktop en light V01 home',
+      '--grep=desktop en light home matches the reference image',
       '--reporter=json',
       '--output=test-artifacts/visual-mutation',
     ],
