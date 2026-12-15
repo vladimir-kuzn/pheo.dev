@@ -92,6 +92,7 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
       }, mode);
       await page.emulateMedia({ media: 'print' });
       await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(page.locator('body')).toHaveCSS('background-image', 'none');
       await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
       await expect(page.locator('.site-header')).toBeHidden();
       await expect(page.locator('.site-footer')).toBeHidden();
@@ -183,6 +184,9 @@ test('responsive widths, text resize, sequential keyboard focus and print', asyn
           for (const forcedColors of ['none', 'active'] as const) {
             await page.emulateMedia({ forcedColors });
             await page.reload();
+            if (forcedColors === 'active') {
+              await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+            }
             const label = `Tab through ${url} ${theme} forced colors ${forcedColors}`;
             const targets = await test.step(label, () => keyboardFocus(page));
             focus.push({ ...state, forcedColors, targets });
@@ -202,6 +206,109 @@ test('responsive widths, text resize, sequential keyboard focus and print', asyn
   expect(results).toHaveLength(144);
   expect(issues).toEqual([]);
 });
+
+function luminance(gray: number) {
+  const value = gray / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [390, 1440]) {
+    test(`grain follows the document and preserves contrast at ${width}px in ${colorScheme}`, async ({
+      page,
+      context,
+    }) => {
+      const period = 2560;
+      const height = 640;
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto(route('en', article));
+      const body = page.locator('body');
+      await expect(body).toHaveCSS('background-attachment', 'scroll, scroll, scroll, scroll');
+      await expect(body).toHaveCSS('background-repeat', 'repeat, repeat, repeat, repeat');
+      await expect(body).toHaveCSS(
+        'background-size',
+        '128px 128px, 100% 2560px, 100% 2560px, 100% 2560px',
+      );
+
+      const foregrounds = await body.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return ['--ink', '--muted', '--accent'].map((role) => {
+          const color = style.getPropertyValue(role).trim();
+          const component = color.length === 4 ? color[1].repeat(2) : color.slice(1, 3);
+          return parseInt(component, 16);
+        });
+      });
+      // Isolate the real background from text and extend the article beyond one repeat.
+      await page.locator('.shell').evaluate((shell) => {
+        shell.style.visibility = 'hidden';
+        shell.style.minHeight = '3200px';
+      });
+
+      const decoder = await context.newPage();
+      try {
+        let minimum = 255;
+        let maximum = 0;
+        let first = Buffer.alloc(0);
+        for (const offset of [0, 640, 1280, 1920, period]) {
+          await page.evaluate((y) => window.scrollTo(0, y), offset);
+          await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
+          const screenshot = await page.screenshot({ animations: 'disabled' });
+          if (offset === 0) first = screenshot;
+          if (offset === 640) expect(screenshot.equals(first)).toBe(false);
+          if (offset === period) expect(screenshot.equals(first)).toBe(true);
+
+          const range = await decoder.evaluate(async (base64) => {
+            const image = new Image();
+            image.src = 'data:image/png;base64,' + base64;
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas context unavailable');
+            ctx.drawImage(image, 0, 0);
+            const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let min = 255;
+            let max = 0;
+            let chroma = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              min = Math.min(min, data[i]);
+              max = Math.max(max, data[i]);
+              chroma = Math.max(
+                chroma,
+                Math.abs(data[i] - data[i + 1]),
+                Math.abs(data[i] - data[i + 2]),
+              );
+            }
+            const center = new Set<number>();
+            for (let y = 0; y < 32; y++) {
+              for (let x = canvas.width / 2 - 10; x < canvas.width / 2 + 10; x++) {
+                center.add(data[(y * canvas.width + x) * 4]);
+              }
+            }
+            return { min, max, chroma, grainLevels: center.size };
+          }, screenshot.toString('base64'));
+          expect(range.chroma).toBeLessThanOrEqual(1);
+          if (offset === 0) expect(range.grainLevels).toBeGreaterThan(1);
+          minimum = Math.min(minimum, range.min);
+          maximum = Math.max(maximum, range.max);
+        }
+        const worst = luminance(colorScheme === 'dark' ? maximum : minimum);
+        for (const foreground of foregrounds) {
+          const text = luminance(foreground);
+          const ratio = (Math.max(text, worst) + 0.05) / (Math.min(text, worst) + 0.05);
+          expect(
+            ratio,
+            `Foreground ${foreground} on the worst rendered background`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally {
+        await decoder.close();
+      }
+    });
+  }
+}
 
 test.describe('touch layout', () => {
   test.use({
