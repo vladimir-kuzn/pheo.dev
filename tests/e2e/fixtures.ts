@@ -1,6 +1,7 @@
 import { test as base, expect, type BrowserContext } from '@playwright/test';
 
 export const origin = 'http://127.0.0.1:4173';
+export const missingPage = origin + '/missing-page/';
 export const languages = ['en', 'ru'] as const;
 export type Language = (typeof languages)[number];
 export type Theme = 'light' | 'dark';
@@ -54,7 +55,7 @@ export async function guard(context: BrowserContext, failures: string[]): Promis
   context.on('response', (response) => {
     if (
       response.status() >= 400 &&
-      !(response.status() === 404 && response.url() === origin + '/p07-missing/')
+      !(response.status() === 404 && response.url() === missingPage)
     ) {
       failures.push('HTTP ' + response.status() + ': ' + response.url());
     }

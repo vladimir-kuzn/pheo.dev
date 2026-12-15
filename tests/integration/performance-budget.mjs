@@ -37,7 +37,7 @@ export function assess(samples, device, page) {
     cls: metrics.cls <= 0.01,
     tbt: metrics.tbt <= (device === 'mobile' ? 100 : 50),
     html: !home || samples.every((s) => s.htmlGzip <= 15 * 1024),
-    // I06 checks the archive/article shell separately from growing editorial content.
+    // The artifact validator checks the archive/article shell separately from growing editorial content.
     initial: samples.every((s) =>
       home ? s.initialGzip <= 30 * 1024 : s.initialGzip - s.htmlGzip <= 128 * 1024,
     ),

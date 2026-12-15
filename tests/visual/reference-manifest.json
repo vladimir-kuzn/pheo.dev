@@ -1,9 +1,4 @@
 {
-  "source": {
-    "run": 48460688079,
-    "artifact": 16360509044,
-    "sha256": "4fc9a63ab7ff0d1c6c8d24703726ecb6149de3f428a71915a62193a312c21db3"
-  },
   "profile": {
     "browser": "159.0.8154.6",
     "os": "Ubuntu 24.04 x86_64 (GitHub Actions)",
@@ -182,12 +177,7 @@
     }
   ],
   "approved": {
-    "reason": "P08 owner-approved WCAG contrast correction for dark code comments",
-    "source": {
-      "run": 48504487622,
-      "artifact": 16383481089,
-      "sha256": "9dd018371e9fd284c92f5e7be670ca1140efda6f1fcc9ec8dbff49e2fb51b9d3"
-    },
+    "reason": "Higher contrast for syntax-highlighted comments in dark mode",
     "files": [
       {
         "name": "article-desktop-en-dark.png",
@@ -217,33 +207,6 @@
         "width": 390,
         "height": 6353
       }
-    ]
-  },
-  "homepageSource": {
-    "run": 48595886874,
-    "artifact": 16429037764,
-    "sha256": "8ea020909ad82c4dc9d05379085909085a6f134bda435700de10766076738476",
-    "reason": "Owner-approved introduction copy change; eight homepage captures reviewed"
-  },
-  "refresh": {
-    "reason": "Chromium 159 rendering on the fixed visual fixture after stabilizing the header.",
-    "run": 48655661485,
-    "artifact": 16460027131,
-    "sha256": "7e904cdae4ceffc122a1aa79a013075fbeb0221dc440de1fc8cdab1fa9ad68aa",
-    "confirmationRun": 48655647424,
-    "files": [
-      "article-desktop-en-dark.png",
-      "article-desktop-en-light.png",
-      "article-desktop-ru-dark.png",
-      "article-desktop-ru-light.png",
-      "article-mobile-en-dark.png",
-      "article-mobile-en-light.png",
-      "article-mobile-ru-dark.png",
-      "article-mobile-ru-light.png",
-      "home-mobile-en-dark.png",
-      "home-mobile-en-light.png",
-      "home-mobile-ru-dark.png",
-      "home-mobile-ru-light.png"
     ]
   }
 }

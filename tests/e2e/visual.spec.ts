@@ -49,7 +49,7 @@ test.beforeAll(() => {
   }
 });
 
-test('V02 revealing the theme control preserves header and main geometry', async ({ page }) => {
+test('revealing the theme control preserves header and main geometry', async ({ page }) => {
   for (const viewport of [
     { width: 1440, height: 900 },
     { width: 390, height: 844 },
@@ -86,7 +86,7 @@ for (const device of ['desktop', 'mobile'] as const) {
           deviceScaleFactor: 1,
         });
         for (const [name, path] of pages) {
-          test('V01 ' + name, async ({ page, browser }, info) => {
+          test(name + ' matches the reference image', async ({ page, browser }, info) => {
             expect(browser.version()).toBe(manifest.profile.browser);
             expect((await page.goto(route(locale, path)))?.ok()).toBe(true);
             await expect(page.locator('html')).toHaveAttribute('lang', locale);

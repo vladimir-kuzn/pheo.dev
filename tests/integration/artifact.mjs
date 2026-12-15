@@ -288,7 +288,7 @@ function checkPreview(doc, locale) {
   );
 }
 
-// I01: artifact boundaries and source-of-truth consistency.
+// Artifact boundaries and source-of-truth consistency.
 assert.equal(domain, 'pheo.dev');
 assert.equal(read(file('/robots.txt')), read('public/robots.txt'));
 assert(
@@ -348,7 +348,7 @@ assert.equal(png.subarray(12, 16).toString(), 'IHDR');
 assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 assert(png.length < 100_000);
 
-// I02: independently derive exact route inventory from source frontmatter.
+// Independently derive exact route inventory from source frontmatter.
 const expected = new Set(['/', '/404.html', '/notes/', '/en/', '/ru/', '/en/notes/', '/ru/notes/']);
 const published = new Map();
 for (const path of walk(resolve(repo, 'src/content/notes')).filter((p) => p.endsWith('.md'))) {
@@ -383,7 +383,7 @@ const pages = new Map(
 );
 assert.deepEqual(new Set(pages.keys()), expected, 'Exact HTML inventory');
 
-// I03: canonical/legacy/404 structure and references.
+// Canonical/legacy/404 structure and references.
 for (const [route, doc] of pages) {
   const locale = locales.find((l) => route.startsWith('/' + l + '/'));
   if (locale) {
@@ -484,7 +484,7 @@ for (const [locale, anchors] of Object.entries({
   assert(![...doc.ids].some((id) => id.startsWith((locale === 'en' ? 'ru' : 'en') + '-')));
 }
 
-// I04: XML with namespace-aware parsing and exact published inventory.
+// XML with namespace-aware parsing and exact published inventory.
 const sm = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 const sitemap = xmlTree(read(file('/sitemap.xml')));
 assert.equal(sitemap.name, 'urlset');
@@ -548,7 +548,7 @@ for (const locale of [null, ...locales]) {
   }
 }
 
-// I05: static discovery metadata and JSON-LD.
+// Static discovery metadata and JSON-LD.
 const rootDoc = pages.get('/');
 assert.deepEqual(rootDoc.alternates, {
   en: canonical('/en/'),
@@ -662,7 +662,7 @@ for (const [route, doc] of indexable) {
   } else assert.equal(doc.jsonld.length, 0);
 }
 
-// I06: measure every published page, including articles outside the Lighthouse sample.
+// Measure every published page, including articles outside the Lighthouse sample.
 for (const [route, doc] of indexable) {
   const home = route === '/' + doc.lang + '/';
   const content = home ? null : doc.variants.length ? doc.prose : doc.noteList;
@@ -694,7 +694,7 @@ for (const path of assets) {
 }
 console.log(JSON.stringify({ assetFiles: assets.length, assetBytes }));
 
-// I07: the policy is in force before resources are parsed and authorizes exact inline bytes.
+// The policy is in force before resources are parsed and authorizes exact inline bytes.
 const hashes = (values) =>
   new Set(
     values.map((value) => "'sha256-" + createHash('sha256').update(value).digest('base64') + "'"),
@@ -739,4 +739,4 @@ for (const [route, page] of pages) {
     );
   }
 }
-console.log('PASS: I01–I07 artifact, routes, references, feeds, budgets, version and CSP');
+console.log('PASS: artifact, routes, references, feeds, budgets, version and CSP');

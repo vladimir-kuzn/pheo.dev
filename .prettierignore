@@ -1,4 +1,4 @@
-# Published Markdown and engineering evidence are not rewritten by the formatter.
+# Markdown formatting is checked by markdownlint.
 **/*.md
 # npm owns the generated lockfile.
 package-lock.json

@@ -35,7 +35,7 @@ function check(root) {
 // Match the expected diagnostic so an unrelated failure cannot kill a mutant.
 const noise = Array.from({ length: 400 }, (_, index) =>
   createHash('sha256')
-    .update('p07-budget-' + index)
+    .update('budget-noise-' + index)
     .digest('hex'),
 ).join('');
 const cases = [
@@ -97,7 +97,7 @@ const cases = [
         root,
         home,
         /<\/body>/,
-        '<span aria-describedby="p07-missing-id">Fixture</span></body>',
+        '<span aria-describedby="missing-fixture-target">Fixture</span></body>',
       );
     },
   ],
@@ -189,7 +189,7 @@ const cases = [
     'missing fragment',
     /Broken fragment/,
     (root) => {
-      change(root, note, /<\/body>/, '<a href="#p07-missing-id">Fixture</a></body>');
+      change(root, note, /<\/body>/, '<a href="#missing-fixture-target">Fixture</a></body>');
     },
   ],
   [

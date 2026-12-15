@@ -115,7 +115,7 @@ try {
 
   const failures = [];
   const summary = [];
-  // Q00 measured the heavier RU home and article on mobile. Keep all six desktop routes.
+  // Sample the larger localized home and article on mobile to limit Lighthouse runtime.
   const matrix = [
     ...['en', 'ru'].flatMap((locale) =>
       pages.map(([name, path]) => ['desktop', locale, name, path]),

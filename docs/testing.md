@@ -1,0 +1,79 @@
+# Testing
+
+Use a Git checkout with the [README toolchain](../README.md#quick-start) and run `npm ci`. Run commands from the repository root. Stop other test servers on `127.0.0.1:4173` before running browser, fixture or performance checks.
+
+## Choose a check
+
+| Command | Coverage |
+| --- | --- |
+| `npm run verify:local` | Prettier, ESLint, Stylelint, Markdownlint, strict Astro type checking, unit tests, build and artifact validation |
+| `npm run verify:static` | Local checks plus workflow lint, Python syntax, artifact mutations and content fixtures |
+| `npm run verify` | Static checks followed by Playwright, browser fixtures, exact visual comparisons, a visual mutation and Lighthouse |
+
+Use `npm run format:check` to check formatting. `npm run format` rewrites files. Markdownlint covers Markdown separately. `npm run lint` includes workflow lint. [The actionlint wrapper](../tools/actionlint.mjs) needs Git repository metadata, network access and `tar` on Linux. It checks the pinned archive digest before use and caches the download under `.cache/`.
+
+The [dependency audits](security.md#dependencies) run separately in CI. The [production smoke test](deployment.md#verify-a-release) needs an actual published revision and its artifact.
+
+## Full environment
+
+CI uses Ubuntu 24.04 x86_64, Python 3.12.16 and the Node.js and npm versions in the quick start. In a clean checkout after `npm ci`, run the following with permission to install browser system libraries.
+
+```sh
+python3.12 -m venv .venv
+. .venv/bin/activate
+node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
+npm run verify
+```
+
+The virtual environment supplies `python` for syntax checks. No Python packages are needed for this suite. On macOS, install the browsers with `node node_modules/@playwright/test/cli.js install chromium firefox webkit`, then run `npm run verify:static`, `npm run test:e2e` and `npm run test:fixtures -- --browser-only`. Use the Linux CI job for exact pixels.
+
+## Source and artifact failures
+
+- `npm run check` checks Astro and TypeScript. `npm run test:unit` exercises the content model, preferences, routing, metadata, compiler, policy, performance thresholds and workflow behavior.
+- `npm run build` produces `dist/`. Run `npm run test:integration` with the same `GITHUB_SHA` environment as the build. The [validator](../tests/integration/artifact.mjs) derives routes from source, parses HTML and XML, and checks links, IDs, languages, feeds, SEO, CSP, build identity and sizes. For a missing target, inspect the emitted path and fragment as well as the source link.
+- `npm run test:mutations` damages temporary copies of a passing build. Each change must trigger the intended diagnostic. A failure for a different reason can hide a regression. Check the unmodified artifact first.
+- `npm run test:fixtures` builds isolated notes with single languages, translations, drafts, unusual headings, images and invalid input. A rejected fixture must fail for the expected reason. The browser job repeats the initial fixture build with `--browser-only` to test delayed images and keyboard scrolling with and without scripts.
+
+## Browser failures
+
+Run `npm run test:e2e` after a build. The [Playwright projects](../playwright.config.ts) use isolated contexts, zero retries and a [loopback server](../tests/support/static-server.mjs) with trailing slash and 404 handling. The request guard checks external requests, failed responses, page errors and CSP violations. Only the specific missing-page fixture may return 404. Outbound destinations need separate review.
+
+- Chromium, Firefox and WebKit cover locale selection, legacy fragments, themes, history and script-free navigation. The archive navigation test uses reduced motion so smooth scrolling cannot intercept the next click. Chromium and WebKit also check touch events. Firefox runs narrow and wide viewports but skips the two touch cases because it lacks Playwright's `isMobile` support.
+- `npm run test:a11y` runs Chromium axe checks across themes and viewports, keyboard and forced-color checks, and browser text scaling. `npm run test:design` exercises responsive geometry, computed text resizing, sequential focus, print and touch layout.
+- Inspect traces and screenshots under `test-artifacts/playwright/` and layout diagnostics under `test-artifacts/design/`. Preserve relevant failures before another Playwright run reuses the output directory. Use `TEST_DIST` to point Playwright at another build or `DESIGN_OUTPUT` to redirect design diagnostics.
+
+Emulation does not establish screen-reader behavior, WCAG conformance or physical device support. For manual coverage, record the revision, OS, browser and assistive technology versions. Check language switching, article fragments, theme changes, 200% text, local scrolling, focus and touch on available devices. Include iOS Safari, Android Chrome, Windows Firefox and Edge when possible. Record gaps separately.
+
+## Visual references
+
+`npm run test:visual -- --with-mutation` builds [fixed content](../tests/fixtures/visual) in a temporary directory. It checks header geometry and 24 full-page states spanning three pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the reference environment, filenames, lengths, dimensions and SHA-256 digests. Four dark article images in [approved](../tests/visual/approved) take precedence over their [reference](../tests/visual/reference) counterparts.
+
+The [comparison](../tests/e2e/visual.spec.ts) requires exact decoded RGBA equality. The mutation changes a heading color and its CSP hash on a copy. It must fail the selected comparison with actual, expected and diff PNGs. Use `npm run test:visual` or `npm run test:visual-mutation` to isolate a failure.
+
+1. Inspect all three images. Check Chromium version, OS, fonts, device scale and fixture data before attributing differences to layout.
+2. For an intentional visual change, review the affected states on the reference Linux runner. Automatic snapshot updates are disabled. Use the reviewed actual PNG attachments for the affected filenames in the appropriate directory. Preserve original references when updating approved overrides.
+3. Update matching manifest entries and any intentionally changed environment information. Review the binary diff and rerun the full visual command including the mutation.
+
+## Performance budgets
+
+Run `npm run test:performance` on a built site with Playwright Chromium installed. [Lighthouse](../tests/integration/performance.mjs) starts a fresh browser for each of three samples per route and profile. The smaller mobile matrix covers the heavier localized home and article. Revisit that selection if the content mix changes.
+
+| Profile | Routes | CSS pixels and DPR | Simulated RTT, throughput, CPU slowdown | LCP | TBT |
+| --- | --- | --- | --- | ---: | ---: |
+| Desktop | EN and RU home, archive and Laravel queues article | 1350 × 940, 1 | 40 ms, 10240 Kbps, 1× | ≤ 1500 ms | ≤ 50 ms |
+| Mobile | RU home and Laravel queues article | 412 × 823, 1.75 | 150 ms, 1638.4 Kbps, 4× | ≤ 2500 ms | ≤ 100 ms |
+
+[Thresholds](../tests/integration/performance-budget.mjs) apply to median Performance (≥ 95), LCP, CLS (≤ 0.01) and TBT. Every sample must score 100 for Accessibility and SEO and at least 95 for Best Practices. Inspect individual reports and `test-artifacts/lighthouse/summary.json` for failures, requests and metrics.
+
+- Level-9 gzip estimates count each initial URL once, including the favicon. Home HTML must fit 15 KiB and initial resources 30 KiB. Measured archives and articles allow 128 KiB for initial resources excluding HTML.
+- Every localized content page allows 4 KiB of inline CSS and 3 KiB of executable JavaScript, already included in HTML. Archive and article shells allow 12 KiB excluding only the inner markup of `.note-list` or `.prose`.
+- Each image, including deferred images, must fit 256 KiB raw. The social preview must stay below 100,000 bytes.
+
+Lab scores cannot establish real-user latency or INP. For production regressions, verify the release, compare response times on different networks and check available field data with its URL or origin scope and collection window.
+
+## Maintenance tools
+
+For the two standalone Python tools, activate the virtual environment above, run `python -m pip install -r tests/requirements.txt` and then `python -m playwright install chromium`.
+
+- `python tools/social-preview.py` renders the [source SVG](../tools/social-preview.svg) and overwrites the tracked preview PNG. Fonts vary by host. Review the artwork before committing a change.
+- `python tests/css_delivery.py INLINE_DIR EXTERNAL_DIR OUTPUT.json` takes two prebuilt directories, one with inline CSS and one experimental build with linked stylesheets and a compatible policy. Keep the experiment isolated from production. Use the same revision, dependencies and content. The tool compares gzip estimates and checks stylesheet reuse over three English routes with a synthetic one-hour cache on loopback.

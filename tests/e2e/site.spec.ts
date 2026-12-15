@@ -7,6 +7,7 @@ import {
   guard,
   expect,
   origin,
+  missingPage,
   languages,
   type Language,
   type Theme,
@@ -130,7 +131,7 @@ async function switchLanguage(page: Page, locale: Language, keyboard = false) {
 for (const locale of languages) {
   for (const device of ['desktop', 'mobile'] as const) {
     test(
-      'E2E-01 explicit locale, preferences and history ' + locale + ' ' + device,
+      'explicit locale survives preference changes and history navigation ' + locale + ' ' + device,
       async ({ page, browserName }) => {
         await page.setViewportSize(
           device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 },
@@ -191,7 +192,7 @@ for (const locale of languages) {
     );
 
     test(
-      'E2E-02 archive, article, language and anchors ' + locale + ' ' + device,
+      'archive links, article language and contents navigation ' + locale + ' ' + device,
       async ({ page }) => {
         await page.setViewportSize(
           device === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 },
@@ -238,7 +239,7 @@ test.describe('mobile touch', () => {
   });
 
   for (const locale of languages) {
-    test('E2E-10 mobile touch navigation and preferences ' + locale, async ({ page }) => {
+    test('touch navigation and preferences ' + locale, async ({ page }) => {
       const opposite = other(locale);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       expect((await page.goto(route(locale)))?.ok()).toBe(true);
@@ -308,8 +309,11 @@ const negotiation: { tags: string[]; saved: string | null; expected: Language }[
   { tags: ['en-US'], saved: 'ru', expected: 'ru' },
   { tags: ['ru-RU'], saved: 'corrupt', expected: 'ru' },
 ];
-for (const [index, scenario] of negotiation.entries()) {
-  test('E2E-03 root negotiation case ' + index, async ({ page }) => {
+for (const scenario of negotiation) {
+  const preference = scenario.saved ?? 'none';
+  test(`root selects ${scenario.expected} for ${scenario.tags.join(', ')} with saved language ${preference}`, async ({
+    page,
+  }) => {
     await page.addInitScript(
       (tags) => Object.defineProperty(navigator, 'languages', { get: () => tags }),
       scenario.tags,
@@ -332,7 +336,7 @@ for (const [index, scenario] of negotiation.entries()) {
   });
 }
 
-test('E2E-04 blocked storage still supports language and theme', async ({ page }) => {
+test('language and theme controls work with storage blocked', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -353,7 +357,7 @@ test('E2E-04 blocked storage still supports language and theme', async ({ page }
   await expect(page.locator('body')).toHaveCSS('background-color', colors.dark);
 });
 
-test('E2E-05 all legacy anchors and query preservation', async ({ page }) => {
+test('legacy article redirects preserve headings and query strings', async ({ page }) => {
   for (const locale of languages) {
     for (const anchor of legacyAnchors[locale]) {
       await page.goto(origin + '/' + article + '#' + encodeURIComponent(anchor));
@@ -367,7 +371,7 @@ test('E2E-05 all legacy anchors and query preservation', async ({ page }) => {
   await expect(page).toHaveURL(route('en', 'notes/') + '?from=old');
 });
 
-test('E2E-06 real cross-tab storage and auto/manual synchronization', async ({ context, page }) => {
+test('tabs synchronize manual and automatic themes', async ({ context, page }) => {
   const second = await context.newPage();
   await page.goto(route('en'));
   await second.goto(route('ru'));
@@ -393,7 +397,7 @@ test('E2E-06 real cross-tab storage and auto/manual synchronization', async ({ c
 });
 
 for (const system of ['light', 'dark'] as const) {
-  test('E2E-07 first observable theme frame ' + system, async ({ page }) => {
+  test('first frame respects the stored override on system theme ' + system, async ({ page }) => {
     const override = system === 'light' ? 'dark' : 'light';
     await page.emulateMedia({ colorScheme: system });
     await page.addInitScript((value) => {
@@ -420,7 +424,7 @@ for (const system of ['light', 'dark'] as const) {
 for (const javascript of [true, false]) {
   test.describe('JS ' + javascript, () => {
     test.use({ javaScriptEnabled: javascript, colorScheme: 'dark' });
-    test('E2E-08 static route navigation and no automatic preview request', async ({
+    test('static routes work without fetching the social preview automatically', async ({
       page,
       context,
       request,
@@ -475,9 +479,9 @@ for (const javascript of [true, false]) {
     });
 
     if (!javascript) {
-      test('E2E-15 static theme color follows system changes without scripts', async ({ page }) => {
-        for (const path of ['/ru/', '/p07-missing/']) {
-          await page.goto(origin + path);
+      test('static theme color follows system changes without scripts', async ({ page }) => {
+        for (const url of [route('ru'), missingPage]) {
+          await page.goto(url);
           for (const colorScheme of ['light', 'dark'] as const) {
             await page.emulateMedia({ colorScheme });
             await staticTheme(page, colorScheme);
@@ -486,13 +490,13 @@ for (const javascript of [true, false]) {
       });
     }
 
-    test('E2E-09 actual local HTTP 404 and recovery links', async ({ page, request }) => {
+    test('missing pages return HTTP 404 with working recovery links', async ({ page, request }) => {
       const redirected = await request.get(origin + '/en', { maxRedirects: 0 });
       expect(redirected.status()).toBe(308);
       expect(redirected.headers()['location']).toBe('/en/');
       await page.setViewportSize({ width: 320, height: 844 });
       for (const destination of ['/en/', '/ru/', '/en/notes/', '/ru/notes/']) {
-        const response = await page.goto(origin + '/p07-missing/');
+        const response = await page.goto(missingPage);
         expect(response?.status()).toBe(404);
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
           'content',
@@ -510,7 +514,7 @@ for (const javascript of [true, false]) {
 }
 
 for (const path of routes) {
-  test('E2E-11 long note text reflows at 320px on /en/' + path, async ({ page }) => {
+  test('long note text reflows at 320px on /en/' + path, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
     expect((await page.goto(route('en', path)))?.ok()).toBe(true);
     const identifier = String.raw`Vendor\Package\Infrastructure\RateLimiting\DistributedRateLimiter::increment()`;
@@ -536,7 +540,7 @@ for (const path of routes) {
   });
 }
 
-test('E2E-12 article data and highlighting survive CSP, unapproved code is blocked', async ({
+test('article data and highlighting survive CSP, unapproved code is blocked', async ({
   browser,
 }) => {
   // Isolate the intentional violation from the automatic zero-failure guard.
@@ -579,9 +583,7 @@ test('E2E-12 article data and highlighting survive CSP, unapproved code is block
   }
 });
 
-test('E2E-13 the network guard distinguishes a link from an automatic request', async ({
-  browser,
-}) => {
+test('the network guard distinguishes a link from an automatic request', async ({ browser }) => {
   const page = await browser.newPage();
   try {
     const failures: string[] = [];
@@ -599,9 +601,7 @@ test('E2E-13 the network guard distinguishes a link from an automatic request', 
   }
 });
 
-test('E2E-14 print keeps light code and paper colors under both dark theme paths', async ({
-  page,
-}) => {
+test('print keeps light code and paper colors under both dark theme paths', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(route('en', article));
   const code = page.locator('pre.astro-code');
