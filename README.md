@@ -25,6 +25,12 @@ Preview and Lighthouse performance badge reflect the last successfully published
 
 ## Quick start
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/vladimir-kuzn/pheo.dev)
+
+Open a Codespace in your browser, or clone the repository and choose **Dev Containers: Reopen in Container** in VS Code with Docker and the Dev Containers extension installed. The container installs Node.js, npm, Python and Playwright browsers automatically. Run `npm run dev -- --host 0.0.0.0` and open the forwarded port 4321. See [container testing](docs/testing.md#dev-container) for details. Codespaces requires a GitHub account and available usage quota.
+
+### Native development
+
 Use Node.js 26.15.0 ([.nvmrc](.nvmrc)) and npm 12.2.3 to match CI. Run these commands from the repository root. Everyday development needs only Node.js and npm.
 
 ```sh

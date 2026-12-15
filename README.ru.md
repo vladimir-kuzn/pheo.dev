@@ -25,6 +25,12 @@
 
 ## Быстрый старт
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/vladimir-kuzn/pheo.dev)
+
+Откройте Codespace в браузере или клонируйте репозиторий и выберите **Dev Containers: Reopen in Container** в VS Code с установленными Docker и расширением Dev Containers. Контейнер автоматически устанавливает Node.js, npm, Python и браузеры Playwright. Выполните `npm run dev -- --host 0.0.0.0` и откройте перенаправленный порт 4321. Подробнее в разделе [тестирования в контейнере](docs/testing.ru.md#dev-container). Для Codespaces нужны аккаунт GitHub и доступная квота использования.
+
+### Разработка без контейнера
+
 Используйте Node.js 26.15.0 ([.nvmrc](.nvmrc)) и npm 12.2.3, как в CI. Для повседневной разработки достаточно Node.js и npm. Выполните команды из корня репозитория.
 
 ```sh

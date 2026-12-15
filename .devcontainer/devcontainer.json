@@ -1,0 +1,52 @@
+{
+  "name": "pheo.dev",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/node:2.1.2": {
+      "version": "26.15.0",
+      "npmVersion": "12.2.3",
+      "pnpmVersion": "none"
+    },
+    "ghcr.io/devcontainers/features/python:1.8.2": {
+      "version": "3.12.16",
+      "installTools": false
+    }
+  },
+  "remoteUser": "vscode",
+  "containerUser": "vscode",
+  "init": true,
+  "runArgs": ["--shm-size=1g"],
+  "forwardPorts": [4321],
+  "portsAttributes": {
+    "4321": {
+      "label": "Astro",
+      "onAutoForward": "notify"
+    }
+  },
+  "remoteEnv": {
+    "VIRTUAL_ENV": "/home/vscode/.venvs/pheo.dev",
+    "PATH": "/home/vscode/.venvs/pheo.dev/bin:${containerEnv:PATH}"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "waitFor": "postCreateCommand",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "astro-build.astro-vscode",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "stylelint.vscode-stylelint",
+        "DavidAnson.vscode-markdownlint",
+        "ms-playwright.playwright",
+        "ms-python.python",
+        "EditorConfig.EditorConfig",
+        "github.vscode-github-actions"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.venvs/pheo.dev/bin/python"
+      }
+    }
+  }
+}
