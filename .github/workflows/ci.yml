@@ -257,7 +257,7 @@ jobs:
         run: |
           if git ls-remote --exit-code --heads origin refs/heads/readme-assets; then
             git fetch --depth=1 origin refs/heads/readme-assets:refs/remotes/origin/readme-assets
-            git switch --create readme-assets --track origin/readme-assets
+            git switch --create readme-assets --no-track refs/remotes/origin/readme-assets
           else
             status=$?
             test "$status" -eq 2

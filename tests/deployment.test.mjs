@@ -90,9 +90,9 @@ test('README publication is isolated from pull requests and deployment credentia
   const publish = readme.steps.find(
     (step) => step.name === 'Publish generated assets to their own branch',
   );
-  assert.match(publish.run, /git push origin HEAD:refs\\/heads\\/readme-assets/);
-  assert.match(publish.run, /https:\\/\\/pheo\\.dev\\/version\\.json/);
-  assert.doesNotMatch(publish.run, /git push[^\\n]*--force/);
+  assert(publish.run.includes('git push origin HEAD:refs/heads/readme-assets'));
+  assert(publish.run.includes('https://pheo.dev/version.json'));
+  assert.doesNotMatch(publish.run, /git push[^\n]*--force/);
 });
 
 test('Pages publication waits for the exact archive uploaded by this attempt', () => {
