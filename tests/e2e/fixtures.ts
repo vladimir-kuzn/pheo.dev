@@ -39,7 +39,19 @@ export async function guard(context: BrowserContext, failures: string[]): Promis
       failures.push('unexpected external request: ' + request.url());
   });
   context.on('requestfailed', (request) => {
-    failures.push('requestfailed: ' + request.url() + ' ' + request.failure()?.errorText);
+    const url = new URL(request.url());
+    const error = request.failure()?.errorText;
+    // The root's inline locale redirect can replace the document before Chromium finishes reading it.
+    if (
+      error === 'net::ERR_ABORTED' &&
+      request.isNavigationRequest() &&
+      url.origin === origin &&
+      url.pathname === '/' &&
+      request.existingResponse()?.status() === 200
+    ) {
+      return;
+    }
+    failures.push('requestfailed: ' + request.url() + ' ' + error);
   });
   context.on('response', (response) => {
     if (
