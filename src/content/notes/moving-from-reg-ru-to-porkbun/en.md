@@ -17,7 +17,7 @@ For a while, I paid little attention to this: the domain worked, DNS was managed
 I compiled the renewal price history for my domain over the past few years.
 
 | Date | Price | Change |
-| --- | ---: | ---: |
+| --- | --- | --- |
 | 1 March 2023 | RUB 2,148.90 | — |
 | 1 March 2024 | RUB 3,393 | +57.9% |
 | 27 December 2024 | RUB 4,095 | +20.7% |
@@ -54,7 +54,7 @@ This is the regular renewal price, not a promotional rate for the first year of 
 For comparison, I converted Porkbun's prices to Russian rubles using an illustrative exchange rate of RUB 87 per US dollar.
 
 | Period | Reg.ru | Porkbun |
-| --- | ---: | ---: |
+| --- | --- | --- |
 | One-year renewal | RUB 5,504 | ≈ RUB 1,120 |
 | Three years | RUB 16,512 | ≈ RUB 3,359 |
 | Five years | RUB 27,520 | ≈ RUB 5,598 |
