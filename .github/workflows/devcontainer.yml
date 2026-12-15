@@ -32,3 +32,11 @@ jobs:
         run: devcontainer up --workspace-folder .
       - name: Verify container
         run: devcontainer exec --workspace-folder . bash .devcontainer/smoke.sh
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: devcontainer-diagnostics-${{ matrix.runner }}-${{ github.run_attempt }}
+          path: test-artifacts/
+          if-no-files-found: warn
+          retention-days: 7
