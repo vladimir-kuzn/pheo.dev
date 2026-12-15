@@ -1,5 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
+const functionalSpecs = [
+  '**/site.spec.ts',
+  '**/home.spec.ts',
+  '**/preferences.spec.ts',
+  '**/static.spec.ts',
+  '**/security.spec.ts',
+];
+
 export default defineConfig({
   testDir: './tests/e2e',
   outputDir: 'test-artifacts/playwright',
@@ -22,9 +30,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', testMatch: '**/site.spec.ts', use: { browserName: 'chromium' } },
-    { name: 'firefox', testMatch: '**/site.spec.ts', use: { browserName: 'firefox' } },
-    { name: 'webkit', testMatch: '**/site.spec.ts', use: { browserName: 'webkit' } },
+    { name: 'chromium', testMatch: functionalSpecs, use: { browserName: 'chromium' } },
+    { name: 'firefox', testMatch: functionalSpecs, use: { browserName: 'firefox' } },
+    { name: 'webkit', testMatch: functionalSpecs, use: { browserName: 'webkit' } },
     {
       name: 'accessibility',
       testMatch: '**/accessibility.spec.ts',
