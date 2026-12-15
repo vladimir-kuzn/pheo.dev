@@ -252,7 +252,7 @@ const cases = [
   [
     'wrong theme palette',
     /Theme palette: \/en\/ --theme-bg-light/,
-    (root) => change(root, home, /--theme-bg-light:#fafafa/, '--theme-bg-light:#ffffff'),
+    (root) => change(root, home, /--theme-bg-light:#ffffff/, '--theme-bg-light:#fafafa'),
   ],
   [
     'locale negotiation on an explicit route',

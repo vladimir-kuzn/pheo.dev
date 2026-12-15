@@ -14,6 +14,8 @@ export async function checkImageLayout(artifact, article, imageUrl) {
     await page.route('**/*', async (route) => {
       const url = route.request().url();
       if (url === pageUrl) return route.fulfill({ contentType: 'text/html', body: article });
+      if (url === origin + '/assets/grain.svg')
+        return route.fulfill({ path: resolve(artifact, 'assets/grain.svg') });
       if (url === figureUrl) {
         await imageResponse;
         return route.fulfill({ path: resolve(artifact, 'assets/review figure.png') });
@@ -52,9 +54,12 @@ export async function checkScrollRegions(artifact) {
           javaScriptEnabled,
           viewport: { width: 320, height: 800 },
         });
-        await page.route('**/*', (r) =>
-          r.request().url() === url ? r.fulfill({ contentType: 'text/html', body }) : r.abort(),
-        );
+        await page.route('**/*', (r) => {
+          if (r.request().url() === url) return r.fulfill({ contentType: 'text/html', body });
+          if (r.request().url() === new URL('/assets/grain.svg', url).href)
+            return r.fulfill({ path: resolve(artifact, 'assets/grain.svg') });
+          return r.abort();
+        });
         await page.goto(url);
         const code = page.getByRole('group', { name: 'Code example 1' });
         const table = page.getByRole('group', { name: 'Table 1' });

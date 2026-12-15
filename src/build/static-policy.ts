@@ -120,8 +120,12 @@ function checkResource(node: Element): void {
   }
   if (tag === 'style') {
     if (node.parentNode?.nodeName !== 'head') throw new Error('Unexpected style placement');
-    // Reviewed stylesheets are self-contained. Catch accidental fetches before deployment.
-    if (/@import|(?:url|image-set|src)\s*\(/i.test(inlineText(node)))
+    // Only the reviewed same-origin grain tile may be loaded by a stylesheet.
+    const css = inlineText(node).replace(
+      /\burl\(\s*(?:"\/assets\/grain\.svg"|'\/assets\/grain\.svg'|\/assets\/grain\.svg)\s*\)/g,
+      '',
+    );
+    if (/@import|(?:url|image-set|src)\s*\(/i.test(css))
       throw new Error('Unexpected stylesheet resource');
   }
 }

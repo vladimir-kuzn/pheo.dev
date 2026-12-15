@@ -21,6 +21,16 @@ function report(name: string, data: unknown) {
   writeFileSync(resolve(output, name + '.json'), JSON.stringify(data, null, 2));
 }
 
+async function backgroundReady(page: Page) {
+  // Returning from print/forced colors starts a new CSS image load. Let it finish
+  // before navigation or context teardown so the network guard sees real failures.
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = '/assets/grain.svg';
+    await image.decode();
+  });
+}
+
 async function dimensions(page: Page, width: number, height = 900) {
   await page.setViewportSize({ width, height });
   return measure(page);
@@ -92,6 +102,7 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
       }, mode);
       await page.emulateMedia({ media: 'print' });
       await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(page.locator('body')).toHaveCSS('background-image', 'none');
       await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
       await expect(page.locator('.site-header')).toBeHidden();
       await expect(page.locator('.site-footer')).toBeHidden();
@@ -129,79 +140,203 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
         printBackground: true,
       });
       await page.emulateMedia({ media: 'screen' });
+      await backgroundReady(page);
     }
   }
 }
 
-test('responsive widths, text resize, sequential keyboard focus and print', async ({ browser }) => {
-  const results = [];
-  const issues = [];
-  const focus = [];
-  const failures: string[] = [];
-  for (const locale of languages) {
-    for (const theme of ['light', 'dark'] as const) {
-      const context = await browser.newContext({
-        locale,
-        colorScheme: theme,
-        deviceScaleFactor: 1,
-      });
-      try {
-        await guard(context, failures);
-        const page = await context.newPage();
-        for (const path of routes) {
-          const url = route(locale, path);
-          const state = { locale, theme, route: path };
-          expect((await page.goto(url))?.ok(), url).toBe(true);
-          for (const width of widths) {
-            const size = await dimensions(page, width);
-            const record = { ...state, ...size };
-            expect(size.width).toBe(width);
-            results.push(record);
-            if (Math.max(size.document, size.body) > width) issues.push({ overflow: record });
-            if (width === 320 || width === 2560) {
-              const name = path.slice(0, -1).replaceAll('/', '-') || 'home';
-              await page.screenshot({
-                path: resolve(output, `${locale}-${theme}-${name}-${width}.png`),
-                fullPage: true,
-                animations: 'disabled',
-              });
+for (const locale of languages) {
+  for (const theme of ['light', 'dark'] as const) {
+    test.describe(`${locale} ${theme}`, () => {
+      test('responsive widths, text resize, sequential keyboard focus and print', async ({
+        browser,
+      }) => {
+        const results = [];
+        const issues = [];
+        const focus = [];
+        const failures: string[] = [];
+        const context = await browser.newContext({
+          locale,
+          colorScheme: theme,
+          deviceScaleFactor: 1,
+        });
+        try {
+          await guard(context, failures);
+          const page = await context.newPage();
+          for (const path of routes) {
+            const url = route(locale, path);
+            const state = { locale, theme, route: path };
+            expect((await page.goto(url))?.ok(), url).toBe(true);
+            for (const width of widths) {
+              const size = await dimensions(page, width);
+              const record = { ...state, ...size };
+              expect(size.width).toBe(width);
+              results.push(record);
+              if (Math.max(size.document, size.body) > width) issues.push({ overflow: record });
+              if (width === 320 || width === 2560) {
+                const name = path.slice(0, -1).replaceAll('/', '-') || 'home';
+                await page.screenshot({
+                  path: resolve(output, `${locale}-${theme}-${name}-${width}.png`),
+                  fullPage: true,
+                  animations: 'disabled',
+                });
+              }
             }
-          }
-          // Equivalent layout viewport at 400% zoom on a 1280px display.
-          if ((await dimensions(page, 320, 256)).document > 320)
-            issues.push({ reflow: [locale, theme, path] });
-          const size = await doubleText(page);
-          results.push({ textResize: 200, ...state, ...size });
-          if (Math.max(size.document, size.body) > 640)
-            issues.push({ textResizeOverflow: [locale, theme, path, size] });
-          await page.reload();
-          if ((await dimensions(page, 844, 390)).document > 844)
-            issues.push({ landscape: [locale, theme, path] });
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
-          await page.emulateMedia({ reducedMotion: 'no-preference' });
-          for (const forcedColors of ['none', 'active'] as const) {
-            await page.emulateMedia({ forcedColors });
+            // Equivalent layout viewport at 400% zoom on a 1280px display.
+            if ((await dimensions(page, 320, 256)).document > 320)
+              issues.push({ reflow: [locale, theme, path] });
+            const size = await doubleText(page);
+            results.push({ textResize: 200, ...state, ...size });
+            if (Math.max(size.document, size.body) > 640)
+              issues.push({ textResizeOverflow: [locale, theme, path, size] });
             await page.reload();
-            const label = `Tab through ${url} ${theme} forced colors ${forcedColors}`;
-            const targets = await test.step(label, () => keyboardFocus(page));
-            focus.push({ ...state, forcedColors, targets });
+            if ((await dimensions(page, 844, 390)).document > 844)
+              issues.push({ landscape: [locale, theme, path] });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            for (const forcedColors of ['none', 'active'] as const) {
+              await page.emulateMedia({ forcedColors });
+              await page.reload();
+              if (forcedColors === 'active') {
+                await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+              }
+              const label = `Tab through ${url} ${theme} forced colors ${forcedColors}`;
+              const targets = await test.step(label, () => keyboardFocus(page));
+              focus.push({ ...state, forcedColors, targets });
+            }
+            await page.emulateMedia({ forcedColors: 'none' });
+            await backgroundReady(page);
           }
-          await page.emulateMedia({ forcedColors: 'none' });
+          await test.step(`Print ${locale} ${theme}`, () => printPages(page, locale, theme));
+        } finally {
+          await context.close();
         }
-        await test.step(`Print ${locale} ${theme}`, () => printPages(page, locale, theme));
-      } finally {
-        await context.close();
-      }
-    }
+        report(`focus-${locale}-${theme}`, focus);
+        issues.push(...failures);
+        report(`responsive-${locale}-${theme}`, { results, issues });
+        expect(focus).toHaveLength(6);
+        expect(results).toHaveLength(36);
+        expect(issues).toEqual([]);
+      });
+    });
   }
-  report('focus', focus);
-  issues.push(...failures);
-  report('responsive', { results, issues });
-  expect(focus).toHaveLength(24);
-  expect(results).toHaveLength(144);
-  expect(issues).toEqual([]);
-});
+}
+
+function luminance(gray: number) {
+  const value = gray / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const width of [390, 1440]) {
+    test(`grain follows the document and preserves contrast at ${width}px in ${colorScheme}`, async ({
+      page,
+      context,
+    }) => {
+      const period = 2560;
+      const height = 640;
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto(route('en', article));
+      const body = page.locator('body');
+      // Browsers may serialize identical layer values as a single repeated value.
+      await expect(body).toHaveCSS('background-attachment', /^scroll(?:, scroll)*$/);
+      await expect(body).toHaveCSS('background-repeat', /^repeat(?:, repeat)*$/);
+      await expect(body).toHaveCSS(
+        'background-blend-mode',
+        'overlay, normal, normal, normal, normal, normal',
+      );
+      await expect(body).toHaveCSS(
+        'background-size',
+        '128px 128px, 100% 2560px, 100% 2560px, 100% 2560px, 100% 2560px, 100% 2560px',
+      );
+
+      const foregrounds = await body.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return ['--ink', '--muted', '--accent'].map((role) => {
+          const color = style.getPropertyValue(role).trim();
+          const component = color.length === 4 ? color.charAt(1).repeat(2) : color.slice(1, 3);
+          return parseInt(component, 16);
+        });
+      });
+      // Isolate the real background from text and extend the article beyond one repeat.
+      await page.locator('.shell').evaluate((shell) => {
+        shell.style.visibility = 'hidden';
+        shell.style.minHeight = '3200px';
+      });
+
+      const decoder = await context.newPage();
+      try {
+        let minimum = 255;
+        let maximum = 0;
+        let first: Buffer = Buffer.alloc(0);
+        for (const offset of [0, 640, 1280, 1920, period]) {
+          await page.evaluate((y) => window.scrollTo(0, y), offset);
+          await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
+          const screenshot = await page.screenshot({ animations: 'disabled' });
+          if (offset === 0) first = screenshot;
+          if (offset === 640) expect(screenshot.equals(first)).toBe(false);
+          if (offset === period) expect(screenshot.equals(first)).toBe(true);
+
+          const range = await decoder.evaluate(async (base64) => {
+            const image = new Image();
+            image.src = 'data:image/png;base64,' + base64;
+            await image.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas context unavailable');
+            ctx.drawImage(image, 0, 0);
+            const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let min = 255;
+            let max = 0;
+            let chroma = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              const red = data[i];
+              const green = data[i + 1];
+              const blue = data[i + 2];
+              if (red === undefined || green === undefined || blue === undefined)
+                throw new Error('Incomplete RGB pixel');
+              min = Math.min(min, red, green, blue);
+              max = Math.max(max, red, green, blue);
+              chroma = Math.max(chroma, Math.abs(red - green), Math.abs(red - blue));
+            }
+            const center = new Set<number>();
+            for (let y = 0; y < 32; y++) {
+              for (let x = canvas.width / 2 - 10; x < canvas.width / 2 + 10; x++) {
+                const sample = data[(y * canvas.width + x) * 4];
+                if (sample === undefined) throw new Error('Missing center sample');
+                center.add(sample);
+              }
+            }
+            return { min, max, chroma, center: [...center] };
+          }, screenshot.toString('base64'));
+          // Multiple translucent layers can accumulate two levels of compositor
+          // rounding between channels. Contrast uses the worst channel above.
+          expect(range.chroma).toBeLessThanOrEqual(2);
+          // The unlit center at the top must stay pure, without grain lifting black
+          // or darkening white. Grain appears only inside the gradient midtones.
+          if (offset === 0) expect(range.center).toEqual([colorScheme === 'dark' ? 0 : 255]);
+          minimum = Math.min(minimum, range.min);
+          maximum = Math.max(maximum, range.max);
+        }
+        const worst = luminance(colorScheme === 'dark' ? maximum : minimum);
+        for (const foreground of foregrounds) {
+          const text = luminance(foreground);
+          const ratio = (Math.max(text, worst) + 0.05) / (Math.min(text, worst) + 0.05);
+          expect(
+            ratio,
+            `Foreground ${foreground} on the worst rendered background`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally {
+        await decoder.close();
+      }
+    });
+  }
+}
 
 test.describe('touch layout', () => {
   test.use({

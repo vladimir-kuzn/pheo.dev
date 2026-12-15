@@ -10,8 +10,15 @@ export function translate(locale: Language): Messages {
   );
 }
 
+async function background(page: Page, mode: Theme) {
+  const body = page.locator('body');
+  await expect(body).toHaveCSS('background-color', colors[mode]);
+  await expect(body).toHaveCSS('background-image', /grain\.svg.*radial-gradient/);
+  await expect(body).toHaveCSS('--background-glow', mode === 'dark' ? '#303030' : '#e9e9e9');
+}
+
 export async function staticTheme(page: Page, mode: Theme) {
-  await expect(page.locator('body')).toHaveCSS('background-color', colors[mode]);
+  await background(page, mode);
   const color = await page
     .locator('head meta[name="theme-color"]')
     .evaluateAll((tags) =>
@@ -30,7 +37,7 @@ export async function theme(
   storedPreference: string | null = override,
 ) {
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
-  await expect(page.locator('body')).toHaveCSS('background-color', colors[mode]);
+  await background(page, mode);
   await expect(page.locator('body')).toHaveCSS('color', textColors[mode]);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
     'content',
