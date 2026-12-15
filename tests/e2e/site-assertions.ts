@@ -1,15 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Messages } from '../../src/i18n/index';
-import {
-  expect,
-  type Language,
-  type Theme,
-  colors,
-  textColors,
-  themeColors,
-  route,
-} from './fixtures';
+import { expect, type Language, type Theme, colors, textColors, themeColors, route } from './fixtures';
 
 export function translate(locale: Language): Messages {
   return JSON.parse(
