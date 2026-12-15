@@ -30,18 +30,16 @@ export function documentCode(sources: BrowserSources, locale: Locale, article: b
     switchToLight: t.switchToLight,
     switchToDark: t.switchToDark,
   };
-  return (
-    inlineModule(sources.theme, 'installTheme', {
-      key: preferences.themeKey,
-      theme: themeConfig,
-      labels,
-    } satisfies Parameters<typeof installTheme>[0]) +
-      inlineModule(sources.language, 'rememberLanguageLinks', {
-        key: preferences.languageKey,
-        locales,
-      } satisfies Parameters<typeof rememberLanguageLinks>[0]) +
-      (article ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '')
-  );
+  const theme = inlineModule(sources.theme, 'installTheme', {
+    key: preferences.themeKey,
+    theme: themeConfig,
+    labels,
+  } satisfies Parameters<typeof installTheme>[0]);
+  const language = inlineModule(sources.language, 'rememberLanguageLinks', {
+    key: preferences.languageKey,
+    locales,
+  } satisfies Parameters<typeof rememberLanguageLinks>[0]);
+  return theme + language + (article ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '');
 }
 
 export function redirectCode(sources: BrowserSources): string {
@@ -59,10 +57,12 @@ export function scriptForRoute(sources: BrowserSources, route: string): string |
   if (route === '/') return redirectCode(sources);
   const [, locale, , slug] = route.split('/');
   if (isLocale(locale)) {
-    if (route === homeUrl(locale) || route === notesUrl(locale))
+    if (route === homeUrl(locale) || route === notesUrl(locale)) {
       return documentCode(sources, locale, false);
-    if (slug && isNoteSlug(slug) && route === noteUrl(locale, slug))
+    }
+    if (slug && isNoteSlug(slug) && route === noteUrl(locale, slug)) {
       return documentCode(sources, locale, true);
+    }
   }
   throw new Error('Unsupported HTML route: ' + route);
 }
