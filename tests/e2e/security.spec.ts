@@ -39,7 +39,7 @@ test('article data and highlighting survive CSP, unapproved code is blocked', as
       .poll(() => failures)
       .toEqual([expect.stringMatching(/^pheo-csp:script-src(-elem)? inline$/)]);
     expect(diagnostics).toHaveLength(1);
-    const diagnostic = JSON.parse(diagnostics[0]!.replace('pheo-csp-detail:', ''));
+    const diagnostic = JSON.parse(diagnostics[0]?.replace('pheo-csp-detail:', '') ?? 'null');
     expect(diagnostic).toMatchObject({
       url: route('en', article),
       blockedURI: 'inline',
