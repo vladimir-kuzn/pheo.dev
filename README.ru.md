@@ -3,8 +3,25 @@
 [English](README.md) · **Русский**
 
 [![CI/CD](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fpheo.dev%2Fen%2F)](https://pheo.dev)
+[![Astro](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Fmain%2Fpackage.json&query=%24.devDependencies.astro&label=Astro&logo=astro)](https://astro.build)
+[![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Fmain%2Fpackage.json&query=%24.engines.node&label=Node.js&logo=nodedotjs)](./package.json)
+[![Code license](https://img.shields.io/github/license/vladimir-kuzn/pheo.dev)](./LICENSE)
+[![Lighthouse performance](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Freadme-assets%2Flighthouse.json)](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
 
 [pheo.dev](https://pheo.dev) — портфолио и технический блог на английском и русском языках. Astro собирает статические страницы из TypeScript, Markdown и CSS. Сайт работает без клиентского фреймворка и сторонних ресурсов.
+
+<!-- markdownlint-disable MD033 -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-ru-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-ru-light.png">
+  <img alt="Предпросмотр главной страницы на русском языке" src="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-ru-light.png">
+</picture>
+
+<!-- markdownlint-enable MD033 -->
+
+Превью и бейдж производительности Lighthouse соответствуют последней успешно опубликованной и проверенной сборке. Бейдж показывает минимальную медианную оценку производительности по всей матрице Lighthouse.
 
 ## Быстрый старт
 

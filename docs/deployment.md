@@ -14,9 +14,13 @@
 
 Main runs are serialized. A newer push can replace a pending run or arrive after the last revision check. A skipped deployment leaves the current site in place. Check the public revision even when the Pages API reports success.
 
+## README assets
+
+After the production smoke test succeeds, the `readme` job publishes four localized light and dark homepage screenshots and a Lighthouse performance badge to the generated-only `readme-assets` branch. The browser job captures the tested artifact and derives the badge from the lowest median performance score across the existing Lighthouse matrix. The generated revision file identifies the build. No changes are pushed to `main`, and no external service or write token is needed during capture. Shields.io and GitHub image caching may delay visible updates. If publishing fails, rerun the failed job before the artifact expires; the previous previews remain available.
+
 ## Verify a release
 
-Open the relevant push or manual run on `main` and confirm all five jobs succeeded. Use its full commit SHA, which can differ from the PR head after a squash merge. Check [the live revision](https://pheo.dev/version.json) independently.
+Open the relevant push or manual run on `main` and confirm all six jobs succeeded. Use its full commit SHA, which can differ from the PR head after a squash merge. Check [the live revision](https://pheo.dev/version.json) independently.
 
 ```sh
 curl -fsS -H 'Cache-Control: no-cache' https://pheo.dev/version.json
