@@ -22,22 +22,21 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
         ['--theme-bg-light', '#fafafa'],
         ['--theme-bg-dark', '#141414'],
       ]) {
-        const declaration = new RegExp(
-          '[;{]\\s*' + property + '\\s*:\\s*' + color + '\\s*[;}]',
-          'i',
-        );
+        const pattern = '[;{]\\s*' + property + '\\s*:\\s*' + color + '\\s*[;}]';
+        const declaration = new RegExp(pattern, 'i');
         assert(
           doc.inlineStyles.some((style) => declaration.test(style)),
           'Theme palette: ' + route + ' ' + property,
         );
       }
       // Only the root may negotiate or replace the document URL automatically.
+      const forbidden = [
+        /\bnavigator\s*\.\s*languages\b/,
+        /\blocation\s*\.\s*replace\b/,
+        /data-note-view/,
+      ];
       assert(
-        !doc.scripts.some((script) =>
-          /\bnavigator\s*\.\s*languages\b/.test(script) ||
-          /\blocation\s*\.\s*replace\b/.test(script) ||
-          script.includes('data-note-view'),
-        ),
+        !doc.scripts.some((script) => forbidden.some((pattern) => pattern.test(script))),
         'Unexpected locale negotiation: ' + route,
       );
       assert.deepEqual(
