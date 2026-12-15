@@ -10,17 +10,6 @@ export const routes = ['', 'notes/', article] as const;
 export const colors = { light: 'rgb(250, 250, 250)', dark: 'rgb(20, 20, 20)' };
 export const textColors = { light: 'rgb(23, 23, 23)', dark: 'rgb(237, 237, 237)' };
 export const themeColors = { light: '#fafafa', dark: '#141414' };
-export const legacyAnchors = {
-  en: ['en-core-components', 'en-1-jobs', 'en-2-queues', 'en-3-workers', 'en-4-supervisor'],
-  ru: [
-    'ru-основные-компоненты',
-    'ru-1-задачи-jobs',
-    'ru-2-очереди-queues',
-    'ru-3-воркеры-workers',
-    'ru-4-супервизор-supervisor',
-  ],
-} as const;
-
 export function route(locale: Language, path = ''): string {
   return origin + '/' + locale + '/' + path;
 }

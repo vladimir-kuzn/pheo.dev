@@ -29,7 +29,6 @@ export default defineConfig({
   integrations: [staticPolicy()],
   output: 'static',
   trailingSlash: 'always',
-  // Explicit static locale routes allow custom root negotiation and legacy documents.
   markdown: {
     processor: satteri({
       features: { rawHtml: true },

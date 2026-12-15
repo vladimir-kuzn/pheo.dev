@@ -26,7 +26,7 @@ async function probe(path, filename, mime, status = 200) {
 }
 
 const entries = [
-  ...['rss.xml', 'en/rss.xml', 'ru/rss.xml', 'sitemap.xml'].map((name) => [
+  ...['en/rss.xml', 'ru/rss.xml', 'sitemap.xml'].map((name) => [
     '/' + name,
     name,
     ['application/xml', 'application/rss+xml', 'text/xml'],

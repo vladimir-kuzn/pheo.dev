@@ -44,7 +44,7 @@ Dates have no time component. A future date does not schedule publication. Use a
 
 The template supplies H1. Start with H2, use descriptive text and avoid skipped levels. Four or more headings produce a contents list of H2 and H3 entries in document order.
 
-The [Markdown plugin](../src/build/note-markdown.ts) reserves explicit IDs and footnotes, derives unique heading slugs and prefixes article IDs with the locale. A heading without usable slug characters receives a unique fallback such as `heading`. Within the example article, `[Key format](#include-the-language)` resolves to `#en-include-the-language`. For links from another page, copy the final fragment from the built page. Check existing links before renaming or reordering headings, especially duplicate headings and [legacy targets](routing.md#compatibility-urls).
+The [Markdown plugin](../src/build/note-markdown.ts) reserves explicit IDs and footnotes, derives unique heading slugs and prefixes article IDs with the locale. A heading without usable slug characters receives a unique fallback such as `heading`. Within the example article, `[Key format](#include-the-language)` resolves to `#en-include-the-language`. For links from another page, copy the final fragment from the built page. Check existing links before renaming or reordering headings, especially duplicate headings.
 
 Reading time counts runs of letters and digits in text and inline code. It excludes fenced code, rounds up at 200 words per minute and displays at least one minute.
 

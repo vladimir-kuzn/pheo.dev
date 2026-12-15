@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupNotes, original, version, parseNoteId } from '../src/data/note-model.ts';
+import { groupNotes, version, parseNoteId } from '../src/data/note-model.ts';
 import { isDateOnly, noteSchema, validateRawDates } from '../src/data/note-schema.ts';
 
 const entry = (id, overrides = {}) => ({
@@ -54,7 +54,7 @@ test('published originals and locale selection are deterministic', () => {
   const ru = entry('x/ru');
   const en = entry('x/en', { translated: true });
   const [note] = groupNotes([en, ru]);
-  assert.equal(original(note), ru);
+  assert.equal(note.originalEntry, ru);
   assert.equal(note.originalLocale, 'ru');
   assert.deepEqual(version(note, 'en'), { entry: en, locale: 'en' });
   assert.deepEqual(version(groupNotes([ru])[0], 'en'), { entry: ru, locale: 'ru' });

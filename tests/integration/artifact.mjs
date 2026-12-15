@@ -349,7 +349,7 @@ assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 assert(png.length < 100_000);
 
 // Independently derive exact route inventory from source frontmatter.
-const expected = new Set(['/', '/404.html', '/notes/', '/en/', '/ru/', '/en/notes/', '/ru/notes/']);
+const expected = new Set(['/', '/404.html', '/en/', '/ru/', '/en/notes/', '/ru/notes/']);
 const published = new Map();
 for (const path of walk(resolve(repo, 'src/content/notes')).filter((p) => p.endsWith('.md'))) {
   const [slug, filename] = relative(resolve(repo, 'src/content/notes'), path).split(sep);
@@ -365,7 +365,6 @@ for (const path of walk(resolve(repo, 'src/content/notes')).filter((p) => p.ends
   data.description = data.description.trim();
   data.tags = (data.tags ?? []).map((tag) => tag.trim().normalize('NFC'));
   expected.add('/' + locale + '/notes/' + slug + '/');
-  expected.add('/notes/' + slug + '/');
   (published.get(slug) ?? published.set(slug, []).get(slug)).push({ locale, data });
 }
 const pages = new Map(
@@ -383,7 +382,7 @@ const pages = new Map(
 );
 assert.deepEqual(new Set(pages.keys()), expected, 'Exact HTML inventory');
 
-// Canonical/legacy/404 structure and references.
+// Canonical pages, root redirect and 404 structure and references.
 for (const [route, doc] of pages) {
   const locale = locales.find((l) => route.startsWith('/' + l + '/'));
   if (locale) {
@@ -440,8 +439,7 @@ for (const [route, doc] of pages) {
     const target = doc.refresh?.split('url=')[1];
     assert(target && pages.has(target) && !pages.get(target).refresh, 'Invalid redirect: ' + route);
     assert.equal(doc.canonical, canonical(target));
-    if (route === '/') checkPreview(doc, 'en');
-    else assert(!Object.keys(doc.metadata).length && !Object.keys(doc.alternates).length);
+    checkPreview(doc, 'en');
   }
   for (const link of doc.links) {
     const url = new URL(link, canonical(route));
@@ -480,11 +478,16 @@ for (const [locale, anchors] of Object.entries({
   ],
 })) {
   const doc = pages.get('/' + locale + '/notes/laravel-queues/');
-  for (const id of anchors) assert(doc.ids.has(id), 'Lost historical anchor: ' + id);
+  for (const id of anchors) assert(doc.ids.has(id), 'Missing article anchor: ' + id);
   assert(![...doc.ids].some((id) => id.startsWith((locale === 'en' ? 'ru' : 'en') + '-')));
 }
 
 // XML with namespace-aware parsing and exact published inventory.
+assert.deepEqual(
+  new Set(files.filter((path) => extname(path) === '.xml')),
+  new Set(['/sitemap.xml', ...locales.map((locale) => '/' + locale + '/rss.xml')].map(file)),
+  'Exact XML inventory',
+);
 const sm = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 const sitemap = xmlTree(read(file('/sitemap.xml')));
 assert.equal(sitemap.name, 'urlset');
@@ -495,29 +498,26 @@ const indexable = new Map(
 );
 assert.deepEqual(new Set(urls), new Set([...indexable.keys()].map(canonical)));
 assert.equal(urls.length, indexable.size);
-for (const locale of [null, ...locales]) {
-  const prefix = locale ? '/' + locale : '';
+for (const locale of locales) {
+  const prefix = '/' + locale;
   const feed = xmlTree(read(file(prefix + '/rss.xml')));
   assert.equal(feed.name, 'rss');
   const channel = child(feed, 'channel');
-  if (locale) {
-    assert.equal(value(channel, 'language'), locale);
-    assert.equal(value(channel, 'link'), canonical(prefix + '/notes/'));
-    assert.equal(
-      child(channel, 'link', 'http://www.w3.org/2005/Atom').attrs.href,
-      canonical(prefix + '/rss.xml'),
-    );
-  }
+  assert.equal(value(channel, 'language'), locale);
+  assert.equal(value(channel, 'link'), canonical(prefix + '/notes/'));
+  assert.equal(
+    child(channel, 'link', 'http://www.w3.org/2005/Atom').attrs.href,
+    canonical(prefix + '/rss.xml'),
+  );
   const items = children(channel, 'item');
   const expectedItems = [...published].flatMap(([slug, versions]) => {
-    const v = locale
-      ? versions.find((v) => v.locale === locale)
-      : versions.find((v) => !v.data.translated);
+    const v = versions.find((v) => v.locale === locale);
     if (!v) return [];
+    const url = canonical(prefix + '/notes/' + slug + '/');
     return [
       {
-        link: canonical('/' + v.locale + '/notes/' + slug + '/'),
-        guid: canonical((locale ? '/' + locale : '') + '/notes/' + slug + '/'),
+        link: url,
+        guid: url,
         title: v.data.title,
         description: v.data.description,
         tags: v.data.tags,
@@ -539,13 +539,6 @@ for (const locale of [null, ...locales]) {
     expectedItems.sort((a, b) => a.guid.localeCompare(b.guid)),
     'Feed identity: ' + prefix,
   );
-  if (!locale) {
-    const historicalItem = items.find(
-      (item) => value(item, 'guid') === canonical('/notes/laravel-queues/'),
-    );
-    assert(historicalItem, 'Missing historical RSS GUID');
-    assert.equal(value(historicalItem, 'link'), canonical('/ru/notes/laravel-queues/'));
-  }
 }
 
 // Static discovery metadata and JSON-LD.

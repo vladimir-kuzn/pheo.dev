@@ -1,25 +1,23 @@
-import { getNotes, original } from './notes';
+import { getNotes } from './notes';
 import { translate, type Locale } from '../i18n';
-import { feedUrl, legacyNoteUrl, notesUrl, noteUrl } from '../i18n/routes';
+import { feedUrl, notesUrl, noteUrl } from '../i18n/routes';
 
 import { xml } from '../utils/xml';
 import { absoluteUrl } from '../utils/url';
 
-export async function buildFeed(site: URL | undefined, locale?: Locale) {
+export async function buildFeed(site: URL | undefined, locale: Locale) {
   const absolute = (path: string) => absoluteUrl(site, path);
   const items = (await getNotes()).flatMap((note) => {
-    const entry = locale ? note.versions[locale] : original(note);
+    const entry = note.versions[locale];
     if (!entry) return [];
-    const language = locale ?? note.originalLocale;
-    const url = absolute(noteUrl(language, note.slug));
-    const guid = locale ? url : absolute(legacyNoteUrl(note.slug));
+    const url = absolute(noteUrl(locale, note.slug));
     return [
       '<item><title>' +
         xml(entry.data.title) +
         '</title><link>' +
         xml(url) +
         '</link><guid isPermaLink="true">' +
-        xml(guid) +
+        xml(url) +
         '</guid><description>' +
         xml(entry.data.description) +
         '</description><pubDate>' +
@@ -29,22 +27,20 @@ export async function buildFeed(site: URL | undefined, locale?: Locale) {
         '</item>',
     ];
   });
-  const title = locale ? 'pheo.dev — ' + translate(locale).notes : 'pheo.dev — Notes';
-  const description = locale
-    ? translate(locale).archiveDescription
-    : 'Technical notes from pheo.dev';
-  const archive = absolute(notesUrl(locale ?? 'en'));
-  const self = absolute(locale ? feedUrl(locale) : '/rss.xml');
+  const t = translate(locale);
+  const title = 'pheo.dev — ' + t.notes;
+  const archive = absolute(notesUrl(locale));
+  const self = absolute(feedUrl(locale));
   return new Response(
     '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>' +
       xml(title) +
       '</title><link>' +
       xml(archive) +
       '</link><description>' +
-      xml(description) +
-      '</description>' +
-      (locale ? '<language>' + locale + '</language>' : '') +
-      '<atom:link href="' +
+      xml(t.archiveDescription) +
+      '</description><language>' +
+      locale +
+      '</language><atom:link href="' +
       xml(self) +
       '" rel="self" type="application/rss+xml"/>' +
       items.join('') +

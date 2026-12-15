@@ -8,4 +8,4 @@ export async function getNotes(): Promise<Note[]> {
   return groupNotes(await getCollection('notes'));
 }
 
-export { version, original, formatDate } from './note-model.ts';
+export { version, formatDate } from './note-model.ts';

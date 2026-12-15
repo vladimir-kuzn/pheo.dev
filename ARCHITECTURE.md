@@ -9,7 +9,7 @@
 1. [Site configuration](src/config/site.ts) supplies the origin, supported locales, preference keys, theme colors and preview metadata. [Portfolio data](src/data/site.ts) and [interface dictionaries](src/i18n) provide the copy for shared components.
 2. [Astro's collection](src/content.config.ts) loads Markdown. The [schema](src/data/note-schema.ts) checks fields and dates. Astro can coerce timestamps before validation, so the synchronous ID callback also checks the original YAML without date coercion. This extra read prevents silent normalization of impossible dates.
 3. [The note model](src/data/note-model.ts) groups entries by slug, validates originals and translations, excludes drafts and orders publications. It has no dependency on Astro's runtime. [The adapter](src/data/notes.ts) supplies collection entries to pages and feeds.
-4. [Pages](src/pages) select a language and compose [components](src/components) in [BaseLayout](src/layouts/BaseLayout.astro). Explicit locale paths give each translation a stable URL and let the root and old links use different [redirect rules](docs/routing.md) without middleware.
+4. [Pages](src/pages) select a language and compose [components](src/components) in [BaseLayout](src/layouts/BaseLayout.astro). Explicit locale paths give each translation a stable URL and allow [language selection at the root](docs/routing.md#language-selection) without middleware.
 5. [DocumentHead](src/components/DocumentHead.astro) emits discovery metadata and the route's inline script. After Astro finishes inlining styles, the [build integration](src/build/static-policy.ts) checks each document against the expected script bytes and inserts a [hash-based content security policy](docs/security.md#document-policy).
 
 ## Markdown rendering
@@ -26,7 +26,7 @@ A classic inline script applies the theme while the head is being parsed. In a l
 
 - On localized pages, [the theme controller](src/browser/theme.ts) reads `pheo.theme`, applies light or dark and synchronizes the control and `theme-color` across tabs. Switching back to the system color removes the override. Automatic mode tracks OS changes. A storage failure still permits a change in the current document.
 - With JavaScript disabled, CSS follows the OS, the toggle stays hidden and a dark media-specific `theme-color` inside `noscript` precedes the light fallback. The script-free 404 uses the media query directly. The browser decides how to display its toolbar.
-- [Language links](src/browser/language-links.ts) persist an explicit choice. The page language comes from the URL. Only redirect documents run the separate [redirect controller](src/browser/redirect.ts).
+- [Language links](src/browser/language-links.ts) persist an explicit choice. The page language comes from the URL. The root page runs the [redirect controller](src/browser/redirect.ts).
 - Article code and table wrappers start keyboard accessible. [A resize observer](src/browser/note-scroll.ts) keeps only horizontally overflowing regions in the tab order. Tables retain native semantics.
 
 ## CSS delivery

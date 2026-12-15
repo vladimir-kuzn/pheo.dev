@@ -6,20 +6,10 @@ import type { RedirectConfig } from '../browser/redirect.ts';
 import { absoluteUrl } from '../utils/url';
 import { translate } from '../i18n';
 import SocialImage from './SocialImage.astro';
-interface Props {
-  target: string;
-  russianTarget?: string;
-  russianFragments?: string[];
-  negotiate?: boolean;
-}
-const { target, russianTarget = '', russianFragments = [], negotiate = false } = Astro.props;
 const homes = homeLinks();
+const target = homes[DEFAULT_LOCALE];
 const fallback = absoluteUrl(Astro.site, target);
 const config: RedirectConfig = {
-  target,
-  russianTarget,
-  russianFragments,
-  negotiate,
   key: preferences.languageKey,
   locales,
   fallback: DEFAULT_LOCALE,
@@ -39,23 +29,19 @@ const socialTitle = t.name + ' — ' + t.role;
     <meta name="description" content="Continue to the canonical page on pheo.dev." />
     <title>pheo.dev — Continue</title>
     <link rel="canonical" href={fallback} />
-    {negotiate && (
-      <>
-        <link rel="alternate" hreflang="en" href={absoluteUrl(Astro.site, homes.en)} />
-        <link rel="alternate" hreflang="ru" href={absoluteUrl(Astro.site, homes.ru)} />
-        <link rel="alternate" hreflang="x-default" href={absoluteUrl(Astro.site, '/')} />
-        <meta property="og:title" content={socialTitle} />
-        <meta property="og:description" content={t.bio} />
-        <meta property="og:url" content={fallback} />
-        <meta property="og:site_name" content="pheo.dev" />
-        <meta property="og:type" content="website" />
-        <meta property="og:locale" content={openGraphLocales.en} />
-        <meta property="og:locale:alternate" content={openGraphLocales.ru} />
-        <SocialImage locale={DEFAULT_LOCALE} />
-        <meta name="twitter:title" content={socialTitle} />
-        <meta name="twitter:description" content={t.bio} />
-      </>
-    )}
+    <link rel="alternate" hreflang="en" href={absoluteUrl(Astro.site, homes.en)} />
+    <link rel="alternate" hreflang="ru" href={absoluteUrl(Astro.site, homes.ru)} />
+    <link rel="alternate" hreflang="x-default" href={absoluteUrl(Astro.site, '/')} />
+    <meta property="og:title" content={socialTitle} />
+    <meta property="og:description" content={t.bio} />
+    <meta property="og:url" content={fallback} />
+    <meta property="og:site_name" content="pheo.dev" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={openGraphLocales.en} />
+    <meta property="og:locale:alternate" content={openGraphLocales.ru} />
+    <SocialImage locale={DEFAULT_LOCALE} />
+    <meta name="twitter:title" content={socialTitle} />
+    <meta name="twitter:description" content={t.bio} />
     <noscript>
       <meta http-equiv="refresh" content={'0;url=' + target} />
     </noscript>
@@ -66,23 +52,14 @@ const socialTitle = t.name + ' — ' + t.role;
     <p>
       <a href={target}>Continue</a>
     </p>
-    {negotiate && (
-      <p>
-        <a href={homes.en} lang="en" hreflang="en">
-          English
-        </a>
-        {' / '}
-        <a href={homes.ru} lang="ru" hreflang="ru">
-          Русский
-        </a>
-      </p>
-    )}
-    {russianTarget && (
-      <p>
-        <a href={russianTarget} lang="ru" hreflang="ru">
-          Русский
-        </a>
-      </p>
-    )}
+    <p>
+      <a href={homes.en} lang="en" hreflang="en">
+        English
+      </a>
+      {' / '}
+      <a href={homes.ru} lang="ru" hreflang="ru">
+        Русский
+      </a>
+    </p>
   </body>
 </html>

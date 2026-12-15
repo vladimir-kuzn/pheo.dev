@@ -84,10 +84,6 @@ export function version<T extends NoteEntryLike>(
   return entry ? { entry, locale } : { entry: note.originalEntry, locale: note.originalLocale };
 }
 
-export function original<T extends NoteEntryLike>(note: GroupedNote<T>): T {
-  return note.originalEntry;
-}
-
 export function formatDate(value: Date, locale: Locale): string {
   return new Intl.DateTimeFormat(locale === 'ru' ? 'ru-RU' : 'en-GB', {
     dateStyle: 'medium',
