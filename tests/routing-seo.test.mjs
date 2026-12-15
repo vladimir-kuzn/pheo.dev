@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { homeUrl, homeLinks, archiveLinks, noteUrl, legacyNoteUrl } from '../src/i18n/routes.ts';
+import { homeUrl, homeLinks, archiveLinks, noteUrl } from '../src/i18n/routes.ts';
 import { absoluteUrl } from '../src/utils/url.ts';
 import { xml } from '../src/utils/xml.ts';
 import { SITE_ORIGIN } from '../src/config/site.ts';
@@ -12,7 +12,6 @@ test('dates and paths preserve public contracts', () => {
   assert.deepEqual(homeLinks(), { en: '/en/', ru: '/ru/' });
   assert.deepEqual(archiveLinks(), { en: '/en/notes/', ru: '/ru/notes/' });
   assert.equal(noteUrl('ru', 'laravel-queues'), '/ru/notes/laravel-queues/');
-  assert.equal(legacyNoteUrl('laravel-queues'), '/notes/laravel-queues/');
   assert.throws(() => noteUrl('en', '../evil'), /Invalid note slug/);
   assert.throws(() => homeUrl('fr'), /Unsupported locale/);
 });

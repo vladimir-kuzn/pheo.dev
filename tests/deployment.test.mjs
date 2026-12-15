@@ -148,7 +148,6 @@ test('production smoke discovers new HTML routes from the artifact', () => {
   const html = {
     '/': 'index.html',
     '/en/notes/new-note/': 'en/notes/new-note/index.html',
-    '/notes/new-note/': 'notes/new-note/index.html',
     '/standalone.html': 'standalone.html',
   };
   const missing = '/build-smoke-missing-' + sha + '/';
@@ -162,7 +161,7 @@ test('production smoke discovers new HTML routes from the artifact', () => {
     '/assets/favicon.svg': ['assets/favicon.svg', 'image/svg+xml'],
     '/assets/social-preview.png': ['assets/social-preview.png', 'image/png'],
     ...Object.fromEntries(
-      ['rss.xml', 'en/rss.xml', 'ru/rss.xml', 'sitemap.xml'].map((name) => [
+      ['en/rss.xml', 'ru/rss.xml', 'sitemap.xml'].map((name) => [
         '/' + name,
         [name, 'application/xml'],
       ]),

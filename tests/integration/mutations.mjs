@@ -236,18 +236,6 @@ const cases = [
     },
   ],
   [
-    'legacy GUID drift',
-    /Feed identity:/,
-    (root) => {
-      change(
-        root,
-        'rss.xml',
-        /(<guid[^>]*>)https:\/\/pheo\.dev\/notes\/laravel-queues\/(<\/guid>)/,
-        '$1https://pheo.dev/ru/notes/laravel-queues/$2',
-      );
-    },
-  ],
-  [
     'malformed XML',
     /unexpected close tag|unmatched closing tag|unclosed tag/i,
     (root) => {

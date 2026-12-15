@@ -23,23 +23,12 @@ Only `/` [negotiates a language](../src/browser/redirect.ts), in this order.
 
 With JavaScript disabled, the root uses a meta refresh to `/en/` and offers ordinary links to both languages. Localized pages and their language links work without scripts.
 
-## Compatibility URLs
-
-GitHub Pages serves HTML redirect documents at the root and old paths. These are client-side redirects, so callers should expect an HTML response rather than an HTTP 301.
-
-- `/notes/` points to the English archive.
-- `/notes/<slug>/` points to English if published, otherwise Russian. If both exist, an exact match against a decoded Russian heading ID selects Russian. Unknown or malformed fragments leave the default target in place.
-- The script calls `location.replace` with a build-generated local target and appends the original query string and fragment. For example, `/notes/laravel-queues/?from=feed#ru-1-задачи-jobs` opens the Russian article at that heading. Browser input cannot supply a destination origin.
-- Without JavaScript the fallback refresh and links use fixed destinations. Query and fragment preservation and Russian fragment selection are not guaranteed.
-
 ## Discovery
 
 Content pages have trailing slashes and self-referencing canonical URLs. Reciprocal `hreflang` links cover only published equivalents. The `x-default` target is `/` for home pages, the English archive for archives and the English article when available, otherwise the sole published version.
 
-Redirect documents point their canonical link at the fallback destination. They and the bilingual 404 carry `noindex,follow`. The [sitemap](../src/pages/sitemap.xml.ts) lists only localized content pages. The 404, robots file, sitemap and shared assets are language-independent.
+The root page points its canonical link at the fallback destination. The root page and the bilingual 404 carry `noindex,follow`. The [sitemap](../src/pages/sitemap.xml.ts) lists only localized content pages. The 404, robots file, sitemap and shared assets are language-independent.
 
 ## Feeds
 
 The [feed builder](../src/data/rss.ts) uses a separate self-link for each feed. Localized pages advertise their own language feed. Each localized feed declares its language and includes only published versions in that language, with the canonical article URL as both link and GUID.
-
-Keep `/rss.xml` for existing subscribers. It publishes each original once and links to its localized page. Its GUID remains `https://pheo.dev/notes/<slug>/` even when a translation is added. Changing a slug or GUID can turn an edit into a new item for readers.

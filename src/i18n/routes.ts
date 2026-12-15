@@ -28,8 +28,3 @@ export function archiveLinks(): Record<Locale, string> {
 export function feedUrl(locale: Locale): string {
   return homeUrl(locale) + 'rss.xml';
 }
-
-export function legacyNoteUrl(slug: string): string {
-  if (!isNoteSlug(slug)) throw new Error('Invalid note slug: ' + slug);
-  return '/notes/' + slug + '/';
-}

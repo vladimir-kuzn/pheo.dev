@@ -1,7 +1,5 @@
 ---
 import RouteRedirect from '../components/RouteRedirect.astro';
-import { DEFAULT_LOCALE } from '../config/site';
-import { homeUrl } from '../i18n/routes';
 ---
 
-<RouteRedirect target={homeUrl(DEFAULT_LOCALE)} negotiate />
+<RouteRedirect />

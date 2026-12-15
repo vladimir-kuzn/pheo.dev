@@ -16,7 +16,6 @@ import {
   colors,
   textColors,
   themeColors,
-  legacyAnchors,
   route,
   other,
 } from './fixtures';
@@ -357,20 +356,6 @@ test('language and theme controls work with storage blocked', async ({ page }) =
   await expect(page.locator('body')).toHaveCSS('background-color', colors.dark);
 });
 
-test('legacy article redirects preserve headings and query strings', async ({ page }) => {
-  for (const locale of languages) {
-    for (const anchor of legacyAnchors[locale]) {
-      await page.goto(origin + '/' + article + '#' + encodeURIComponent(anchor));
-      await expect(page).toHaveURL(route(locale, article) + '#' + encodeURIComponent(anchor));
-      await expect(page.locator('[id="' + anchor + '"]')).toBeVisible();
-    }
-  }
-  await page.goto(origin + '/' + article + '#ru-not-a-known-fragment');
-  await expect(page).toHaveURL(route('en', article) + '#ru-not-a-known-fragment');
-  await page.goto(origin + '/notes/?from=old');
-  await expect(page).toHaveURL(route('en', 'notes/') + '?from=old');
-});
-
 test('tabs synchronize manual and automatic themes', async ({ context, page }) => {
   const second = await context.newPage();
   await page.goto(route('en'));
@@ -433,12 +418,6 @@ for (const javascript of [true, false]) {
       context.on('request', (req) => requests.push(req.url()));
       await page.goto(origin + '/');
       await expect(page).toHaveURL(route('en'));
-      if (!javascript) {
-        await page.goto(origin + '/notes/');
-        await expect(page).toHaveURL(route('en', 'notes/'));
-        await page.goto(origin + '/' + article);
-        await expect(page).toHaveURL(route('en', article));
-      }
       for (const locale of languages) {
         for (const path of routes) {
           expect((await page.goto(route(locale, path)))?.ok()).toBe(true);

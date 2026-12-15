@@ -248,7 +248,7 @@ async function checkMarkdownDiagnostics() {
       return true;
     });
   }
-  const normalized = await render('![Diagram](https://pheo.dev/notes/../assets/diagram.svg)');
+  const normalized = await render('![Diagram](https://pheo.dev/en/../assets/diagram.svg)');
   assert.match(normalized.code, /width="960" height="540"/);
   const remote = await render('![Remote](https://example.invalid/assets/diagram.svg)');
   assert.doesNotMatch(remote.code, /\b(?:width|height)=/);
