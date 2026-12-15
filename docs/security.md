@@ -26,7 +26,7 @@ Use `npm ci` with the committed [lockfile](../package-lock.json). [Strict script
 
 Keep direct pins exact and review lockfile changes, licenses and lifecycle scripts together. The `css-what` and nested KaTeX overrides select patched releases outside upstream dependency ranges. Retest compatibility and audit the resolved tree before removing either override.
 
-[Dependabot](../.github/dependabot.yml) checks npm, Actions and Python requirements weekly. CI audits the npm lockfile including development dependencies and the two pinned Python packages. The Python pins lack wheel hashes. For a local audit, run the following in a separate Python 3.12.16 virtual environment from the repository root.
+[Dependabot](../.github/dependabot.yml) checks npm, GitHub Actions, Python requirements, Docker and Dev Container Features weekly. Dependabot opens pull requests; the maintainer reviews and merges them manually after all required checks pass. Automatic merging is disabled. CI audits the npm lockfile including development dependencies and the two pinned Python packages. The Python pins lack wheel hashes. For a local audit, run the following in a separate Python 3.12.16 virtual environment from the repository root.
 
 ```sh
 npm audit --include=dev --audit-level=high
@@ -36,24 +36,11 @@ python -m pip_audit --strict --no-deps --disable-pip -r tests/requirements.txt
 
 Review all findings, including those below the npm failure threshold. Resolve them without disabling checks.
 
-## Controlled dependency auto-merge
-
-The [auto-merge workflow](../.github/workflows/dependabot-auto-merge.yml) evaluates authenticated Dependabot pull requests without checking out or running their code. Only a single stable patch increase of a direct development dependency in the root npm manifest can qualify: `@types/node`, `eslint`, `stylelint`, `prettier` or `markdownlint-cli`. Grouped updates, changed maintainers, other files and unexpected manifest changes require manual review. Lockfile changes may still include transitive dependencies; passing CI does not eliminate supply-chain risk.
-
-Enable automation only after configuring the following repository settings:
-
-- Enable **Allow auto-merge** in [General settings](https://github.com/vladimir-kuzn/pheo.dev/settings).
-- In [Protect main](https://github.com/vladimir-kuzn/pheo.dev/rules/29163059), retain the existing checks and add `Smoke (ubuntu-24.04)` and `Smoke (ubuntu-24.04-arm)` from GitHub Actions and `CodeQL` from GitHub Advanced Security. Keep strict checks and no bypass actors.
-- Create an environment named `dependabot-auto-merge` restricted to the `main` branch (no tags), with no administrator bypass. Set its secret `DEPENDABOT_MERGE_TOKEN` to an expiring fine-grained PAT restricted to this repository with Contents and Pull requests read/write permissions. Do not put it in repository-wide Actions or Dependabot secrets. A separate credential is needed so merges trigger the normal production push workflow.
-- Set the Actions repository variable `DEPENDABOT_AUTO_MERGE` to `true` only after confirming these settings. The workflow independently verifies the required checks and auto-merge setting before enabling native squash auto-merge. It does not use administrator bypass.
-
-Disable automation by clearing the variable and cancelling any already enabled auto-merges. Revoke the token when no longer needed. Existing pull requests are evaluated on their next Dependabot update; review them manually if necessary. Check the first actual merge and the subsequent main deployment before relying on unattended operation.
-
 ## Repository controls
 
 These settings live in GitHub and can change independently of the checkout. Verify them when changing workflows, repository access or hosting.
 
-- [Protect main](https://github.com/vladimir-kuzn/pheo.dev/rules/29163059) with up-to-date pull requests, resolved conversations, linear history and mandatory `validate`, `browser` and `audit` checks from GitHub Actions. Keep force pushes, deletions and ruleset bypasses disabled. The solo-maintainer policy allows squash merges without a required approval.
+- [Protect main](https://github.com/vladimir-kuzn/pheo.dev/rules/29163059) with up-to-date pull requests, resolved conversations, linear history and mandatory `validate`, `browser`, `audit`, `Smoke (ubuntu-24.04)` and `Smoke (ubuntu-24.04-arm)` checks from GitHub Actions and `CodeQL` from GitHub Advanced Security. Keep force pushes, deletions and ruleset bypasses disabled. The solo-maintainer policy allows squash merges without a required approval.
 - In [Actions settings](https://github.com/vladimir-kuzn/pheo.dev/settings/actions), restrict actions to reviewed sources, require full commit SHA pins and approval for external fork workflows, and keep the default token read-only. The [workflow](../.github/workflows/ci.yml) disables checkout credential persistence except in the isolated `readme` publication job. Only `deploy` gains Actions read access and Pages and OIDC write permissions. After successful production verification, `readme` receives Contents write access to publish generated assets to `readme-assets`; it does not run repository scripts or bypass the main ruleset.
 - Limit the [github-pages environment](https://github.com/vladimir-kuzn/pheo.dev/settings/environments) to `main` and exclude tags. Administrator bypass was enabled for this environment when reviewed on 2026-12-14. Check it separately from the branch ruleset. Confirm [Pages](https://github.com/vladimir-kuzn/pheo.dev/settings/pages) uses Actions, `pheo.dev` and enforced HTTPS.
 - Check [security settings](https://github.com/vladimir-kuzn/pheo.dev/settings/security_analysis) for dependency alerts and updates, private reporting, CodeQL, secret scanning and push protection. Keep credentials and private alert details out of public reviews.
