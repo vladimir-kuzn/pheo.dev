@@ -21,6 +21,8 @@ try {
     source.replace(style, updated).replace('sha256-' + hash(style), 'sha256-' + hash(updated)),
   );
 
+  // Embedded PNGs can exceed spawnSync's stdout buffer. Keep the report with the fixture.
+  const reportPath = resolve(workspace, 'report.json');
   const result = spawnSync(
     process.execPath,
     [
@@ -31,14 +33,17 @@ try {
       '--reporter=json',
       '--output=test-artifacts/visual-mutation',
     ],
-    { encoding: 'utf8', env: { ...process.env, TEST_DIST: artifact } },
+    {
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: { ...process.env, TEST_DIST: artifact, PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
+    },
   );
   if (result.error) throw result.error;
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  const report = JSON.parse(result.stdout);
+  assert.equal(result.status, 1, 'The visual mutation must fail the comparison');
+  const report = JSON.parse(readFileSync(reportPath, 'utf8'));
   assert.deepEqual(report.errors, []);
-  assert.equal(report.stats.unexpected, 1, result.stdout);
-  assert.equal(report.stats.expected, 0, result.stdout);
+  assert.equal(report.stats.unexpected, 1);
+  assert.equal(report.stats.expected, 0);
   const caseResult = report.suites[0].suites[0].specs[0].tests[0].results[0];
   assert.match(caseResult.error.message, /Exact RGBA comparison/);
   for (const name of ['actual', 'expected', 'diff']) {
