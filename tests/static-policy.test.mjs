@@ -46,7 +46,15 @@ test('missing, replaced, repeated, misplaced and unregistered scripts fail close
 });
 
 test('unexpected resource loads, event handlers and unsafe links fail the build', () => {
-  for (const css of ['@import "//example.org/style";', 'a{background:url(//example.org/i)}'])
+  for (const css of [
+    '@import "//example.org/style";',
+    'a{background:url(//example.org/i)}',
+    'a{background:url(/assets/other.svg)}',
+    'a{background:url(/assets/grain.svg?other)}',
+    'a{background:url(/assets/grain.svg),url(//example.org/i)}',
+    'a{background:image-set(url(/assets/grain.svg) 1x)}',
+    '@import url(/assets/grain.svg);',
+  ])
     assert.throws(
       () => protect(document(script + '<style>' + css + '</style>'), entry),
       /stylesheet resource/,
@@ -72,4 +80,16 @@ test('unexpected resource loads, event handlers and unsafe links fail the build'
     ['<p style="background:url(//example.org/image)">', /style attribute/],
   ])
     assert.throws(() => protect(document(script, markup), entry), diagnostic, markup);
+});
+
+test('the reviewed grain tile does not broaden the document policy', () => {
+  for (const value of ['/assets/grain.svg', '"/assets/grain.svg"', "'/assets/grain.svg'"]) {
+    const css = '<style>body{background-image:url(' + value + ')}</style>';
+    const hash = createHash('sha256')
+      .update(css.slice(7, -8))
+      .digest('base64');
+    const html = protect(document(script + css), entry);
+    assert.ok(html.includes("img-src 'self';"));
+    assert.ok(html.includes("style-src 'sha256-" + hash + "';"));
+  }
 });
