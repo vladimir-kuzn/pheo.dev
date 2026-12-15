@@ -7,7 +7,8 @@ test('article data and highlighting survive CSP, unapproved code is blocked', as
   const page = await browser.newPage({ colorScheme: 'light' });
   try {
     const failures: string[] = [];
-    await guard(page.context(), failures);
+    const diagnostics: string[] = [];
+    await guard(page.context(), failures, diagnostics);
     await page.goto(route('en', article));
     const data = await page.locator('script[type="application/ld+json"]').innerText();
     expect(JSON.parse(data)['@graph'][0].headline).toBe(await page.locator('h1').innerText());
@@ -37,6 +38,14 @@ test('article data and highlighting survive CSP, unapproved code is blocked', as
     await expect
       .poll(() => failures)
       .toEqual([expect.stringMatching(/^pheo-csp:script-src(-elem)? inline$/)]);
+    expect(diagnostics).toHaveLength(1);
+    const diagnostic = JSON.parse(diagnostics[0]!.replace('pheo-csp-detail:', ''));
+    expect(diagnostic).toMatchObject({
+      url: route('en', article),
+      blockedURI: 'inline',
+      disposition: 'enforce',
+    });
+    expect(diagnostic.directive).toMatch(/^script-src(-elem)?$/);
     expect(await page.locator('html').getAttribute('data-executed')).toBeNull();
   } finally {
     await page.context().close();
