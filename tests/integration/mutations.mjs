@@ -257,7 +257,7 @@ const cases = [
   [
     'locale negotiation on an explicit route',
     /Unexpected locale negotiation: \/en\//,
-    (root) => change(root, home, /<script>/, '$&void navigator.languages;'),
+    (root) => change(root, home, /<script>/i, '$&void navigator.languages;'),
   ],
   [
     'missing root redirect',
