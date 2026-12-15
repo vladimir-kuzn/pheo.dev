@@ -1,0 +1,149 @@
+name: Dependabot auto-merge
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  evaluate:
+    if: >-
+      github.repository == 'vladimir-kuzn/pheo.dev' &&
+      github.actor == 'dependabot[bot]' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.base.ref == 'main' &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      eligible: ${{ steps.scope.outputs.eligible }}
+    steps:
+      - name: Read verified Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2.5.0
+        with:
+          github-token: ${{ github.token }}
+      - name: Evaluate dependency policy
+        id: policy
+        env:
+          DEPENDENCY: ${{ steps.metadata.outputs.dependency-names }}
+          DEPENDENCY_TYPE: ${{ steps.metadata.outputs.dependency-type }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          ECOSYSTEM: ${{ steps.metadata.outputs.package-ecosystem }}
+          DIRECTORY: ${{ steps.metadata.outputs.directory }}
+          GROUP: ${{ steps.metadata.outputs.dependency-group }}
+          MAINTAINER_CHANGES: ${{ steps.metadata.outputs.maintainer-changes }}
+          PREVIOUS_VERSION: ${{ steps.metadata.outputs.previous-version }}
+          NEW_VERSION: ${{ steps.metadata.outputs.new-version }}
+        run: |
+          case "$DEPENDENCY" in
+            @types/node|eslint|stylelint|prettier|markdownlint-cli) ;;
+            *) exit 0 ;;
+          esac
+          [[ "$DEPENDENCY_TYPE" == 'direct:development' ]] || exit 0
+          [[ "$UPDATE_TYPE" == 'version-update:semver-patch' ]] || exit 0
+          [[ "$ECOSYSTEM" == 'npm_and_yarn' && "$DIRECTORY" == '/' ]] || exit 0
+          [[ -z "$GROUP" && "$MAINTAINER_CHANGES" == 'false' ]] || exit 0
+          version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          [[ "$PREVIOUS_VERSION" =~ $version && "$NEW_VERSION" =~ $version ]] || exit 0
+          [[ "${PREVIOUS_VERSION%.*}" == "${NEW_VERSION%.*}" ]] || exit 0
+          [[ "${NEW_VERSION##*.}" -gt "${PREVIOUS_VERSION##*.}" ]] || exit 0
+          echo 'eligible=true' >> "$GITHUB_OUTPUT"
+      - name: Verify immutable commit and change scope
+        id: scope
+        if: steps.policy.outputs.eligible == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPENDENCY: ${{ steps.metadata.outputs.dependency-names }}
+          PREVIOUS_VERSION: ${{ steps.metadata.outputs.previous-version }}
+          NEW_VERSION: ${{ steps.metadata.outputs.new-version }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"
+          commits="$(gh api "$endpoint/commits?per_page=100")"
+          if ! jq -e --arg sha "$HEAD_SHA" '
+            length == 1 and .[0].sha == $sha and
+            .[0].author.login == "dependabot[bot]" and
+            .[0].commit.verification.verified == true and
+            (.[0].parents | length == 1)
+          ' <<< "$commits" > /dev/null; then
+            echo '::notice::Manual review required: unexpected commit history.'
+            exit 0
+          fi
+          files="$(gh api --paginate "$endpoint/files?per_page=100")"
+          if ! jq -se '
+            add | length == 2 and
+            (map(.filename) | sort) == ["package-lock.json", "package.json"] and
+            all(.[]; .status == "modified")
+          ' <<< "$files" > /dev/null; then
+            echo '::notice::Manual review required: unexpected changed files.'
+            exit 0
+          fi
+          parent="$(jq -r '.[0].parents[0].sha' <<< "$commits")"
+          before="$(mktemp)"
+          after="$(mktemp)"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$parent" > "$before"
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$HEAD_SHA" > "$after"
+          if ! jq -ne --arg dep "$DEPENDENCY" --arg old "$PREVIOUS_VERSION" \
+            --arg new "$NEW_VERSION" --slurpfile before "$before" --slurpfile after "$after" '
+            $before[0].devDependencies[$dep] == $old and
+            $after[0].devDependencies[$dep] == $new and
+            ($before[0] | .devDependencies[$dep] = $new) == $after[0]
+          ' > /dev/null; then
+            echo '::notice::Manual review required: unexpected manifest changes.'
+            exit 0
+          fi
+          echo 'eligible=true' >> "$GITHUB_OUTPUT"
+  merge:
+    needs: evaluate
+    if: >-
+      needs.evaluate.outputs.eligible == 'true' &&
+      vars.DEPENDABOT_AUTO_MERGE == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: dependabot-auto-merge
+    steps:
+      - name: Verify repository protection
+        id: protection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY" --jq '.allow_auto_merge' | grep -qx true
+          gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" | jq -e '
+            any(.[]; .type == "pull_request" and
+              .parameters.required_review_thread_resolution == true and
+              .parameters.allowed_merge_methods == ["squash"]) and
+            any(.[]; .type == "required_status_checks" and
+              .parameters.strict_required_status_checks_policy == true and
+              (.parameters.required_status_checks as $checks |
+                all(["validate", "browser", "audit", "Smoke (ubuntu-24.04)",
+                  "Smoke (ubuntu-24.04-arm)"][]; . as $name |
+                  any($checks[]; .context == $name and .integration_id == 15368)) and
+                any($checks[]; .context == "CodeQL" and .integration_id == 57789)))
+          ' > /dev/null
+      - name: Enable native squash auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_MERGE_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::Missing environment secret DEPENDABOT_MERGE_TOKEN.'
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -e \
+            --arg sha "$HEAD_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .state == "open" and .draft == false and
+              .user.login == "dependabot[bot]" and .head.sha == $sha and
+              .head.repo.full_name == $repo and .base.ref == "main"
+            ' > /dev/null
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --auto --squash --match-head-commit "$HEAD_SHA"
