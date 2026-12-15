@@ -36,6 +36,19 @@ python -m pip_audit --strict --no-deps --disable-pip -r tests/requirements.txt
 
 Review all findings, including those below the npm failure threshold. Resolve them without disabling checks.
 
+## Controlled dependency auto-merge
+
+The [auto-merge workflow](../.github/workflows/dependabot-auto-merge.yml) evaluates authenticated Dependabot pull requests without checking out or running their code. Only a single stable patch increase of a direct development dependency in the root npm manifest can qualify: `@types/node`, `eslint`, `stylelint`, `prettier` or `markdownlint-cli`. Grouped updates, changed maintainers, other files and unexpected manifest changes require manual review. Lockfile changes may still include transitive dependencies; passing CI does not eliminate supply-chain risk.
+
+Enable automation only after configuring the following repository settings:
+
+- Enable **Allow auto-merge** in [General settings](https://github.com/vladimir-kuzn/pheo.dev/settings).
+- In [Protect main](https://github.com/vladimir-kuzn/pheo.dev/rules/29163059), retain the existing checks and add `Smoke (ubuntu-24.04)` and `Smoke (ubuntu-24.04-arm)` from GitHub Actions and `CodeQL` from GitHub Advanced Security. Keep strict checks and no bypass actors.
+- Create an environment named `dependabot-auto-merge` restricted to the `main` branch (no tags), with no administrator bypass. Set its secret `DEPENDABOT_MERGE_TOKEN` to an expiring fine-grained PAT restricted to this repository with Contents and Pull requests read/write permissions. Do not put it in repository-wide Actions or Dependabot secrets. A separate credential is needed so merges trigger the normal production push workflow.
+- Set the Actions repository variable `DEPENDABOT_AUTO_MERGE` to `true` only after confirming these settings. The workflow independently verifies the required checks and auto-merge setting before enabling native squash auto-merge. It does not use administrator bypass.
+
+Disable automation by clearing the variable and cancelling any already enabled auto-merges. Revoke the token when no longer needed. Existing pull requests are evaluated on their next Dependabot update; review them manually if necessary. Check the first actual merge and the subsequent main deployment before relying on unattended operation.
+
 ## Repository controls
 
 These settings live in GitHub and can change independently of the checkout. Verify them when changing workflows, repository access or hosting.
