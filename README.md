@@ -3,8 +3,25 @@
 **English** · [Русский](README.ru.md)
 
 [![CI/CD](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Fpheo.dev%2Fen%2F)](https://pheo.dev)
+[![Astro](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Fmain%2Fpackage.json&query=%24.devDependencies.astro&label=Astro&logo=astro)](https://astro.build)
+[![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Fmain%2Fpackage.json&query=%24.engines.node&label=Node.js&logo=nodedotjs)](./package.json)
+[![Code license](https://img.shields.io/github/license/vladimir-kuzn/pheo.dev)](./LICENSE)
+[![Lighthouse performance](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Freadme-assets%2Flighthouse.json)](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
 
 [pheo.dev](https://pheo.dev) is a portfolio and technical blog in English and Russian. Astro builds static pages from TypeScript, Markdown and CSS. The browser needs no client framework or third-party resources.
+
+<!-- markdownlint-disable MD033 -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-en-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-en-light.png">
+  <img alt="English homepage preview" src="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-en-light.png">
+</picture>
+
+<!-- markdownlint-enable MD033 -->
+
+Preview and Lighthouse performance badge reflect the last successfully published and verified build. The badge shows the lowest median performance score across the Lighthouse test matrix.
 
 ## Quick start
 

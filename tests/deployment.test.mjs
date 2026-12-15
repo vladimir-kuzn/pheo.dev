@@ -71,6 +71,30 @@ test('deployment credentials and jobs are restricted to verified main runs', () 
   assert.equal(production.permissions, undefined);
 });
 
+test('README publication is isolated from pull requests and deployment credentials', () => {
+  const { browser, readme } = workflow.jobs;
+  assert.deepEqual(readme.needs, ['browser', 'production']);
+  assert.equal(
+    readme.if,
+    "github.ref == 'refs/heads/main' && needs.production.result == 'success'",
+  );
+  assert.deepEqual(readme.permissions, { contents: 'write' });
+  assert.equal(browser.permissions, undefined);
+  const capture = browser.steps.findIndex((step) => step.run === 'node tools/readme-preview.mjs');
+  const performance = browser.steps.findIndex((step) => step.run === 'npm run test:performance');
+  assert(capture > performance && performance >= 0);
+  const upload = browser.steps.find((step) => step.with?.name === 'readme-assets');
+  assert.equal(upload.with.path, 'test-artifacts/readme/');
+  const download = readme.steps.find((step) => step.with?.name === 'readme-assets');
+  assert.equal(download.with['digest-mismatch'], 'error');
+  const publish = readme.steps.find(
+    (step) => step.name === 'Publish generated assets to their own branch',
+  );
+  assert(publish.run.includes('git push origin HEAD:refs/heads/readme-assets'));
+  assert(publish.run.includes('https://pheo.dev/version.json'));
+  assert.doesNotMatch(publish.run, /git push[^\n]*--force/);
+});
+
 test('Pages publication waits for the exact archive uploaded by this attempt', () => {
   const valid = { id: 123, expired: false };
   const wait = deploy.steps.find((step) => step.id === 'pages_ready').run;

@@ -71,6 +71,15 @@ jobs:
       - run: npm run test:visual -- --with-mutation
       - run: npm run test:performance
         if: ${{ !cancelled() }}
+      - name: Generate README previews and Lighthouse badge
+        run: node tools/readme-preview.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: readme-assets
+          path: test-artifacts/readme/
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
       - name: Verify tests did not change tracked files
         run: git diff --exit-code
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -219,3 +228,52 @@ jobs:
           path: dist/
           digest-mismatch: error
       - run: node tools/production-smoke.mjs
+  readme:
+    needs: [browser, production]
+    if: github.ref == 'refs/heads/main' && needs.production.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: readme-assets
+          path: ${{ runner.temp }}/readme-assets
+          digest-mismatch: error
+      - name: Verify preview revision
+        env:
+          ASSETS: ${{ runner.temp }}/readme-assets
+        run: |
+          jq -e --arg sha "$GITHUB_SHA" '. == {sha: $sha}' "$ASSETS/revision.json"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Publish generated assets to their own branch
+        shell: bash
+        env:
+          ASSETS: ${{ runner.temp }}/readme-assets
+        run: |
+          if git ls-remote --exit-code --heads origin refs/heads/readme-assets; then
+            git fetch --depth=1 origin refs/heads/readme-assets:refs/remotes/origin/readme-assets
+            git switch --create readme-assets --no-track refs/remotes/origin/readme-assets
+          else
+            status=$?
+            test "$status" -eq 2
+            git switch --orphan readme-assets
+          fi
+          # A failed-job rerun must not replace previews of a newer deployment.
+          curl --fail --silent --show-error --max-time 15 "https://pheo.dev/version.json?build=$GITHUB_SHA" |
+            jq -e --arg sha "$GITHUB_SHA" '. == {sha: $sha}'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for file in preview-en-light.png preview-en-dark.png preview-ru-light.png preview-ru-dark.png lighthouse.json revision.json; do
+            test -s "$ASSETS/$file"
+            cp "$ASSETS/$file" "$file"
+            git add -- "$file"
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: publish README assets for $GITHUB_SHA"
+            git push origin HEAD:refs/heads/readme-assets
+          fi
