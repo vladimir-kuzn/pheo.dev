@@ -17,20 +17,26 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
         'Indexing blocked: ' + route,
       );
       assert.equal(doc.refresh, undefined);
-      assert(doc.source.includes('--theme-bg-light:#fafafa;--theme-bg-dark:#141414'));
+      // Check the emitted palette, not the serializer's whitespace or declaration order.
+      for (const [property, color] of [
+        ['--theme-bg-light', '#fafafa'],
+        ['--theme-bg-dark', '#141414'],
+      ]) {
+        const declaration = new RegExp(
+          '[;{]\\s*' + property + '\\s*:\\s*' + color + '\\s*[;}]',
+          'i',
+        );
+        assert(
+          doc.inlineStyles.some((style) => declaration.test(style)),
+          'Theme palette: ' + route + ' ' + property,
+        );
+      }
+      // Only the root may negotiate or replace the document URL automatically.
       assert(
-        doc.scripts.some((s) => s.includes('installTheme') && s.includes('rememberLanguageLinks')),
-      );
-      assert(
-        !doc.scripts.some((s) =>
-          [
-            'installRedirect',
-            'navigator.languages',
-            'applyLanguage',
-            'data-note-view',
-            'location.replace',
-          ].some((t) => s.includes(t)),
+        !doc.scripts.some((script) =>
+          /(?:\bnavigator\s*\.\s*languages\b|\blocation\s*\.\s*replace\b|data-note-view)/.test(script),
         ),
+        'Unexpected locale negotiation: ' + route,
       );
       assert.deepEqual(
         doc.variants,
@@ -56,9 +62,13 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
       assert.equal(doc.robots, 'noindex,follow');
       assert(!doc.jsonld.length && !doc.variants.length);
       assert(
-        doc.scripts.some((s) => s.includes('installRedirect') && s.includes('location.replace')),
+        doc.scripts.some((script) => /\blocation\s*\.\s*replace\b/.test(script)),
+        'Missing root redirect: ' + route,
       );
-      assert(!doc.scripts.some((s) => s.includes('installTheme')));
+      assert(
+        !doc.scripts.some((script) => /pheo\.theme|data-theme/.test(script)),
+        'Unexpected root theme initialization: ' + route,
+      );
       const target = doc.refresh?.split('url=')[1];
       assert(
         target && pages.has(target) && !pages.get(target).refresh,

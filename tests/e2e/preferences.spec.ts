@@ -1,4 +1,15 @@
-import { test, expect, origin, type Language, colors, themeColors, route, other } from './fixtures';
+import {
+  test,
+  expect,
+  origin,
+  type Language,
+  languages,
+  routes,
+  colors,
+  themeColors,
+  route,
+  other,
+} from './fixtures';
 import { theme, switchLanguage } from './site-assertions';
 
 const negotiation: { tags: string[]; saved: string | null; expected: Language }[] = [
@@ -105,5 +116,40 @@ for (const system of ['light', 'dark'] as const) {
       meta: themeColors[override],
     });
     await theme(page, 'en', override, override);
+  });
+}
+
+for (const locale of languages) {
+  test('explicit locale and manual theme apply on every page type: ' + locale, async ({ page }) => {
+    const opposite = other(locale);
+    await page.addInitScript((language) => {
+      let reads = 0;
+      Object.defineProperty(navigator, 'languages', {
+        get: () => {
+          reads++;
+          return [language];
+        },
+      });
+      Object.defineProperty(window, '__languageReads', { get: () => reads });
+    }, opposite);
+    await page.goto(route(locale));
+    await page.evaluate((language) => {
+      localStorage.setItem('pheo.language', language);
+      localStorage.setItem('pheo.theme', 'dark');
+    }, opposite);
+
+    for (const path of routes) {
+      const target = route(locale, path) + '?from=test';
+      expect((await page.goto(target))?.ok()).toBe(true);
+      await expect(page).toHaveURL(target);
+      await theme(page, locale, 'dark', 'dark');
+      expect(await page.evaluate(() => Reflect.get(window, '__languageReads'))).toBe(0);
+      expect(await page.evaluate(() => localStorage.getItem('pheo.language'))).toBe(opposite);
+      await page.evaluate(() => localStorage.removeItem('pheo.language'));
+      await switchLanguage(page, opposite);
+      await expect(page).toHaveURL(route(opposite, path));
+      await theme(page, opposite, 'dark', 'dark');
+      expect(await page.evaluate(() => localStorage.getItem('pheo.language'))).toBe(opposite);
+    }
   });
 }

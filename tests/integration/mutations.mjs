@@ -250,6 +250,22 @@ const cases = [
     },
   ],
   [
+    'wrong theme palette',
+    /Theme palette: \/en\/ --theme-bg-light/,
+    (root) => change(root, home, /--theme-bg-light:#fafafa/, '--theme-bg-light:#ffffff'),
+  ],
+  [
+    'locale negotiation on an explicit route',
+    /Unexpected locale negotiation: \/en\//,
+    (root) => change(root, home, /<script>/, '  [
+    'extra inline script',void navigator.languages;'),
+  ],
+  [
+    'missing root redirect',
+    /Missing root redirect: \//,
+    (root) => change(root, 'index.html', /location\.replace\(/, 'void('),
+  ],
+  [
     'extra inline script',
     /Script count:/,
     (root) => {
