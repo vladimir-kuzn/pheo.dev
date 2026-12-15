@@ -1,5 +1,7 @@
 # Security controls
 
+**English** · [Русский](security.ru.md)
+
 Use the [security policy](../SECURITY.md) to report a vulnerability privately.
 
 ## Trust boundaries

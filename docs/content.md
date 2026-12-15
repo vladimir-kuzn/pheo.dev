@@ -1,5 +1,7 @@
 # Writing notes
 
+**English** · [Русский](content.ru.md)
+
 Each directory under [src/content/notes](../src/content/notes) represents one article. Use lowercase ASCII letters and digits with single hyphens between words. The directory name becomes the public slug. Keep it stable after publication.
 
 ## Publish an original

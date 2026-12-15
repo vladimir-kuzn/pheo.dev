@@ -1,5 +1,7 @@
 # Architecture
 
+**English** · [Русский](ARCHITECTURE.ru.md)
+
 [pheo.dev](https://pheo.dev) publishes a bilingual portfolio and technical notes. All readers of a given URL receive the same content. Astro can therefore render complete pages at build time and GitHub Pages can serve them directly. Publishing requires a new build, but reading an article needs no application server, database or client framework.
 
 ## From source to HTML

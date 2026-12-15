@@ -1,5 +1,7 @@
 # Testing
 
+**English** · [Русский](testing.ru.md)
+
 Use a Git checkout with the [README toolchain](../README.md#quick-start) and run `npm ci`. Run commands from the repository root. Stop other test servers on `127.0.0.1:4173` before running browser, fixture or performance checks.
 
 ## Choose a check
