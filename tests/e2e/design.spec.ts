@@ -145,79 +145,83 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
   }
 }
 
-test('responsive widths, text resize, sequential keyboard focus and print', async ({ browser }) => {
-  const results = [];
-  const issues = [];
-  const focus = [];
-  const failures: string[] = [];
-  for (const locale of languages) {
-    for (const theme of ['light', 'dark'] as const) {
-      const context = await browser.newContext({
-        locale,
-        colorScheme: theme,
-        deviceScaleFactor: 1,
-      });
-      try {
-        await guard(context, failures);
-        const page = await context.newPage();
-        for (const path of routes) {
-          const url = route(locale, path);
-          const state = { locale, theme, route: path };
-          expect((await page.goto(url))?.ok(), url).toBe(true);
-          for (const width of widths) {
-            const size = await dimensions(page, width);
-            const record = { ...state, ...size };
-            expect(size.width).toBe(width);
-            results.push(record);
-            if (Math.max(size.document, size.body) > width) issues.push({ overflow: record });
-            if (width === 320 || width === 2560) {
-              const name = path.slice(0, -1).replaceAll('/', '-') || 'home';
-              await page.screenshot({
-                path: resolve(output, `${locale}-${theme}-${name}-${width}.png`),
-                fullPage: true,
-                animations: 'disabled',
-              });
+for (const locale of languages) {
+  for (const theme of ['light', 'dark'] as const) {
+    test.describe(`${locale} ${theme}`, () => {
+      test('responsive widths, text resize, sequential keyboard focus and print', async ({
+        browser,
+      }) => {
+        const results = [];
+        const issues = [];
+        const focus = [];
+        const failures: string[] = [];
+        const context = await browser.newContext({
+          locale,
+          colorScheme: theme,
+          deviceScaleFactor: 1,
+        });
+        try {
+          await guard(context, failures);
+          const page = await context.newPage();
+          for (const path of routes) {
+            const url = route(locale, path);
+            const state = { locale, theme, route: path };
+            expect((await page.goto(url))?.ok(), url).toBe(true);
+            for (const width of widths) {
+              const size = await dimensions(page, width);
+              const record = { ...state, ...size };
+              expect(size.width).toBe(width);
+              results.push(record);
+              if (Math.max(size.document, size.body) > width) issues.push({ overflow: record });
+              if (width === 320 || width === 2560) {
+                const name = path.slice(0, -1).replaceAll('/', '-') || 'home';
+                await page.screenshot({
+                  path: resolve(output, `${locale}-${theme}-${name}-${width}.png`),
+                  fullPage: true,
+                  animations: 'disabled',
+                });
+              }
             }
-          }
-          // Equivalent layout viewport at 400% zoom on a 1280px display.
-          if ((await dimensions(page, 320, 256)).document > 320)
-            issues.push({ reflow: [locale, theme, path] });
-          const size = await doubleText(page);
-          results.push({ textResize: 200, ...state, ...size });
-          if (Math.max(size.document, size.body) > 640)
-            issues.push({ textResizeOverflow: [locale, theme, path, size] });
-          await page.reload();
-          if ((await dimensions(page, 844, 390)).document > 844)
-            issues.push({ landscape: [locale, theme, path] });
-          await page.emulateMedia({ reducedMotion: 'reduce' });
-          await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
-          await page.emulateMedia({ reducedMotion: 'no-preference' });
-          for (const forcedColors of ['none', 'active'] as const) {
-            await page.emulateMedia({ forcedColors });
+            // Equivalent layout viewport at 400% zoom on a 1280px display.
+            if ((await dimensions(page, 320, 256)).document > 320)
+              issues.push({ reflow: [locale, theme, path] });
+            const size = await doubleText(page);
+            results.push({ textResize: 200, ...state, ...size });
+            if (Math.max(size.document, size.body) > 640)
+              issues.push({ textResizeOverflow: [locale, theme, path, size] });
             await page.reload();
-            if (forcedColors === 'active') {
-              await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+            if ((await dimensions(page, 844, 390)).document > 844)
+              issues.push({ landscape: [locale, theme, path] });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            for (const forcedColors of ['none', 'active'] as const) {
+              await page.emulateMedia({ forcedColors });
+              await page.reload();
+              if (forcedColors === 'active') {
+                await expect(page.locator('body')).toHaveCSS('background-image', 'none');
+              }
+              const label = `Tab through ${url} ${theme} forced colors ${forcedColors}`;
+              const targets = await test.step(label, () => keyboardFocus(page));
+              focus.push({ ...state, forcedColors, targets });
             }
-            const label = `Tab through ${url} ${theme} forced colors ${forcedColors}`;
-            const targets = await test.step(label, () => keyboardFocus(page));
-            focus.push({ ...state, forcedColors, targets });
+            await page.emulateMedia({ forcedColors: 'none' });
+            await backgroundReady(page);
           }
-          await page.emulateMedia({ forcedColors: 'none' });
-          await backgroundReady(page);
+          await test.step(`Print ${locale} ${theme}`, () => printPages(page, locale, theme));
+        } finally {
+          await context.close();
         }
-        await test.step(`Print ${locale} ${theme}`, () => printPages(page, locale, theme));
-      } finally {
-        await context.close();
-      }
-    }
+        report(`focus-${locale}-${theme}`, focus);
+        issues.push(...failures);
+        report(`responsive-${locale}-${theme}`, { results, issues });
+        expect(focus).toHaveLength(6);
+        expect(results).toHaveLength(36);
+        expect(issues).toEqual([]);
+      });
+    });
   }
-  report('focus', focus);
-  issues.push(...failures);
-  report('responsive', { results, issues });
-  expect(focus).toHaveLength(24);
-  expect(results).toHaveLength(144);
-  expect(issues).toEqual([]);
-});
+}
 
 function luminance(gray: number) {
   const value = gray / 255;
