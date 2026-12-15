@@ -3,7 +3,7 @@ import { readFile, writeFile, glob } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_ORIGIN } from '../config/site.ts';
-import { buildScripts } from './script-registry.ts';
+import { scriptForRoute } from './browser-code.ts';
 import type { AstroIntegration } from 'astro';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
 
@@ -175,34 +175,47 @@ export function protect(source: string, expected: string | undefined): string {
   return source.slice(0, insertion) + metadata + source.slice(insertion);
 }
 
+// Astro reports page names without a leading slash and uses a special output file for 404.
+function htmlRoute(pathname: string): string {
+  const route = '/' + pathname.replace(/^\/+/, '');
+  return /^\/404(?:\.html)?\/?$/.test(route) ? '/404.html' : route;
+}
+
 // Hash emitted HTML after Astro has finished generating and inlining all resources.
 export function staticPolicy(): AstroIntegration {
+  let sourceDir: URL | undefined;
   return {
     name: 'pheo-static-policy',
     hooks: {
-      'astro:build:start': () => {
-        buildScripts.current = new Map();
+      'astro:config:done': ({ config }) => {
+        sourceDir = config.srcDir;
       },
-      'astro:build:done': async ({ dir }) => {
-        const entries = buildScripts.current;
-        delete buildScripts.current;
-        if (!entries) throw new Error('Missing browser script registry');
+      'astro:build:done': async ({ dir, pages }) => {
+        const root = sourceDir;
+        if (!root) throw new Error('Missing source directory for browser scripts');
+        const readSource = (name: string) => readFile(new URL('browser/' + name, root), 'utf8');
+        const sources = {
+          theme: await readSource('theme.ts'),
+          language: await readSource('language-links.ts'),
+          scroll: await readSource('note-scroll.ts'),
+          redirect: await readSource('redirect.ts'),
+        };
+        const expectedRoutes = new Set(pages.map(({ pathname }) => htmlRoute(pathname)));
+        expectedRoutes.add('/404.html');
         const output = fileURLToPath(dir);
         for await (const file of glob('**/*.html', { cwd: output })) {
           const path = resolve(output, file);
           const route = '/' + file.replaceAll('\\', '/').replace(/index\.html$/, '');
           try {
-            const expected = entries.get(route);
-            if (route !== '/404.html' && !expected) throw new Error('Missing script registration');
-            if (route === '/404.html' && expected) throw new Error('Script on static 404');
+            if (!expectedRoutes.delete(route)) throw new Error('Unexpected HTML route');
+            const expected = scriptForRoute(sources, route);
             await writeFile(path, protect(await readFile(path, 'utf8'), expected));
-            entries.delete(route);
           } catch (error) {
             throw new Error('CSP ' + route + ': ' + (error as Error).message, { cause: error });
           }
         }
-        if (entries.size)
-          throw new Error('Unmatched script routes: ' + [...entries.keys()].join(', '));
+        if (expectedRoutes.size)
+          throw new Error('Missing HTML routes: ' + [...expectedRoutes].join(', '));
       },
     },
   };

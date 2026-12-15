@@ -1,21 +1,14 @@
 ---
 import { homeLinks } from '../i18n/routes';
-import { DEFAULT_LOCALE, locales, openGraphLocales, preferences } from '../config/site.ts';
+import { DEFAULT_LOCALE, openGraphLocales } from '../config/site.ts';
 import { redirectScript } from '../build/browser-entries';
-import type { RedirectConfig } from '../browser/redirect.ts';
 import { absoluteUrl } from '../utils/url';
 import { translate } from '../i18n';
 import SocialImage from './SocialImage.astro';
 const homes = homeLinks();
 const target = homes[DEFAULT_LOCALE];
 const fallback = absoluteUrl(Astro.site, target);
-const config: RedirectConfig = {
-  key: preferences.languageKey,
-  locales,
-  fallback: DEFAULT_LOCALE,
-  homes,
-};
-const script = redirectScript(Astro.url.pathname, config);
+const script = redirectScript();
 const t = translate(DEFAULT_LOCALE);
 const socialTitle = t.name + ' — ' + t.role;
 ---
