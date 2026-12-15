@@ -235,7 +235,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         const style = getComputedStyle(el);
         return ['--ink', '--muted', '--accent'].map((role) => {
           const color = style.getPropertyValue(role).trim();
-          const component = color.length === 4 ? color[1].repeat(2) : color.slice(1, 3);
+          const component = color.length === 4 ? color.charAt(1).repeat(2) : color.slice(1, 3);
           return parseInt(component, 16);
         });
       });
@@ -249,7 +249,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       try {
         let minimum = 255;
         let maximum = 0;
-        let first = Buffer.alloc(0);
+        let first: Buffer = Buffer.alloc(0);
         for (const offset of [0, 640, 1280, 1920, period]) {
           await page.evaluate((y) => window.scrollTo(0, y), offset);
           await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(offset);
@@ -273,18 +273,21 @@ for (const colorScheme of ['light', 'dark'] as const) {
             let max = 0;
             let chroma = 0;
             for (let i = 0; i < data.length; i += 4) {
-              min = Math.min(min, data[i]);
-              max = Math.max(max, data[i]);
-              chroma = Math.max(
-                chroma,
-                Math.abs(data[i] - data[i + 1]),
-                Math.abs(data[i] - data[i + 2]),
-              );
+              const red = data[i];
+              const green = data[i + 1];
+              const blue = data[i + 2];
+              if (red === undefined || green === undefined || blue === undefined)
+                throw new Error('Incomplete RGB pixel');
+              min = Math.min(min, red);
+              max = Math.max(max, red);
+              chroma = Math.max(chroma, Math.abs(red - green), Math.abs(red - blue));
             }
             const center = new Set<number>();
             for (let y = 0; y < 32; y++) {
               for (let x = canvas.width / 2 - 10; x < canvas.width / 2 + 10; x++) {
-                center.add(data[(y * canvas.width + x) * 4]);
+                const sample = data[(y * canvas.width + x) * 4];
+                if (sample === undefined) throw new Error('Missing center sample');
+                center.add(sample);
               }
             }
             return { min, max, chroma, grainLevels: center.size };
