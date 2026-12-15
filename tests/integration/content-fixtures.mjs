@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { copyProject, createWorkspace, removeWorkspace, runNode } from '../support/workspace.mjs';
 import { checkImageLayout, checkScrollRegions } from './content/browser.mjs';
+import { articleImages, checkAnchors, checkRenderedContent } from './content/assertions.mjs';
 
 const mode = process.argv[2];
 assert(
@@ -232,78 +233,9 @@ async function checkFixtures() {
   assert.equal(built.status, 0, built.output);
   const validated = run('tests/integration/artifact.mjs');
   assert.equal(validated.status, 0, validated.output);
-  for (const locale of ['en', 'ru']) {
-    const article = readFileSync(
-      resolve(workspace, 'dist', locale, 'notes', 'fixture-' + locale + '-only', 'index.html'),
-      'utf8',
-    );
-    for (const [fragment, label] of [
-      [locale + '-example', 'the first heading'],
-      [locale + '-example-1', 'the next heading'],
-      [locale + '-example-1', 'the published anchor'],
-      ['main', 'the page landmark'],
-      [locale + '-caf%C3%A9', 'the non-ASCII heading'],
-      [locale + '-' + locale + '-example', 'the locale-named heading'],
-      [locale + '-heading-2', 'the emoji heading'],
-      [locale + '-custom', 'the authored target'],
-      [locale + '-%D0%BC%D0%B8%D1%80', 'the Russian heading'],
-    ]) {
-      assert(article.includes('href="#' + fragment + '">' + label + '</a>'), label);
-    }
-    assert(article.includes('<h2 id="' + locale + '-example">Example</h2>'));
-    assert(
-      article.includes(
-        '<h2 id="' + locale + '-' + locale + '-example">' + locale.toUpperCase() + ' Example</h2>',
-      ),
-    );
-    const toc = article.match(/<nav class="note-toc".*?<\/nav>/s)?.[0];
-    assert(toc);
-    assert(article.includes('aria-labelledby="' + locale + '-custom main"'));
-    assert(article.includes('aria-details="' + locale + '-custom"'));
-    assert(article.includes('aria-describedby="' + locale + '-footnote-label"'));
-    for (const [id, label] of [
-      [locale + '-heading-2', '🚀'],
-      [locale + '-heading', 'Heading'],
-      [locale + '-heading-1', 'Heading-1'],
-      [locale + '--1', '🌙'],
-      [locale + '-custom-1', 'Custom'],
-      [locale + '-мир', 'Мир'],
-      [locale + '-footnote-label-1', 'Footnote label'],
-    ]) {
-      assert(toc.includes('href="#' + id + '">' + label + '</a>'), label);
-      assert(article.includes('<h2 id="' + id + '">' + label + '</h2>'), label);
-    }
-    assert(article.includes('<h3 id="' + locale + '-custom">Authored</h3>'));
-    assert(toc.includes('href="#' + locale + '-custom">Authored</a>'));
-    assert(toc.includes('href="#' + locale + '-rate%2525">Rate</a>'));
-  }
-
   const artifact = resolve(workspace, 'dist');
-  const decoration = readFileSync(
-    resolve(artifact, 'en/notes/fixture-decoration/index.html'),
-    'utf8',
-  );
-  assert.match(decoration, /<img [^>]*alt=""/);
-  assert.match(decoration, /<img [^>]*alt="Diagram"/);
-  assert.doesNotMatch(decoration, /decorative/);
-  const outline = readFileSync(resolve(artifact, 'en/notes/fixture-outline/index.html'), 'utf8');
-  assert.match(outline, /<img [^>]*alt=""/);
-  assert.match(outline, /<td headers="en-region">North/);
-  assert.match(outline, /<td headers="en-year">2026/);
-  assert.match(outline, /<time datetime="2024-03-01">/);
-  const imageArticle = readFileSync(resolve(artifact, 'en/notes/fixture-image/index.html'), 'utf8');
-  const image = imageArticle.match(/<img [^>]+>/)?.[0];
-  assert(image);
-  assert(image.includes('src="' + imageUrl + '"'));
-  assert(image.includes('alt="Example image"'));
-  assert(image.includes('width="1200"'));
-  assert(image.includes('height="630"'));
-  assert.match(imageArticle, /· 1 min read/);
-  const readingArticle = readFileSync(
-    resolve(artifact, 'en/notes/fixture-reading/index.html'),
-    'utf8',
-  );
-  assert.match(readingArticle, /· 2 min read/);
+  checkAnchors(artifact);
+  const imageArticle = checkRenderedContent(artifact, imageUrl);
   if (mode === '--browser' || mode === '--browser-only') {
     await checkImageLayout(artifact, imageArticle, imageUrl);
     await checkScrollRegions(artifact);
@@ -312,11 +244,11 @@ async function checkFixtures() {
   }
 
   const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');
-  const initialDiagrams = readFileSync(diagramArticle, 'utf8').match(/<img [^>]+>/g);
-  assert.equal(initialDiagrams?.length, 4);
+  const initialDiagrams = articleImages(diagramArticle);
+  assert.equal(initialDiagrams.length, 4);
   for (const diagram of initialDiagrams.slice(0, 2)) {
-    assert(diagram.includes('width="640"'));
-    assert(diagram.includes('height="480"'));
+    assert.equal(diagram.width, '640');
+    assert.equal(diagram.height, '480');
   }
   const undimensionedImages = [
     [fluidSvgPath, 'Fluid diagram'],
@@ -324,9 +256,10 @@ async function checkFixtures() {
   ];
   for (const [index, [src, alt]] of undimensionedImages.entries()) {
     const diagram = initialDiagrams[index + 2];
-    assert(diagram.includes('src="' + src + '"'));
-    assert(diagram.includes('alt="' + alt + '"'));
-    assert.doesNotMatch(diagram, /\b(?:width|height)=/);
+    assert.equal(diagram.src, src);
+    assert.equal(diagram.alt, alt);
+    assert.equal(diagram.width, undefined);
+    assert.equal(diagram.height, undefined);
   }
   assert.equal(
     readFileSync(resolve(artifact, 'generated/diagram.svg'), 'utf8'),
@@ -335,45 +268,59 @@ async function checkFixtures() {
   writeDiagram(svgPath, 'viewBox="10,  20, 960, 540"');
   const rebuilt = run('node_modules/.bin/astro', ['build']);
   assert.equal(rebuilt.status, 0, rebuilt.output);
-  const updatedDiagram = readFileSync(diagramArticle, 'utf8').match(/<img [^>]+>/)?.[0];
+  const [updatedDiagram] = articleImages(diagramArticle);
   assert(updatedDiagram);
-  assert(updatedDiagram.includes('src="' + svgPath + '"'));
-  assert(updatedDiagram.includes('width="960"'));
-  assert(updatedDiagram.includes('height="540"'));
+  assert.equal(updatedDiagram.src, svgPath);
+  assert.equal(updatedDiagram.width, '960');
+  assert.equal(updatedDiagram.height, '540');
   assert(
     readFileSync(resolve(artifact, 'assets/diagram.svg'), 'utf8').includes(
       'viewBox="10,  20, 960, 540"',
     ),
   );
 
-  rmSync(resolve(artifact, 'assets/review figure.png'));
-  const missing = run('tests/integration/artifact.mjs');
-  assert.notEqual(missing.status, 0, missing.output);
-  assert(
-    missing.output.includes('Missing link: /en/notes/fixture-image/ ' + imageUrl),
-    missing.output,
-  );
+  const missingImage = resolve(artifact, 'assets/review figure.png');
+  rmSync(missingImage);
+  try {
+    const missing = run('tests/integration/artifact.mjs');
+    assert.notEqual(missing.status, 0, missing.output);
+    assert(
+      missing.output.includes('Missing link: /en/notes/fixture-image/ ' + imageUrl),
+      missing.output,
+    );
+  } finally {
+    cpSync(resolve(workspace, 'public/assets/review figure.png'), missingImage);
+  }
 
-  note('fixture-script', 'en', { body: '<script>void 0</script>' });
-  const unapproved = run('node_modules/.bin/astro', ['build']);
-  assert.notEqual(unapproved.status, 0, unapproved.output);
-  assert.match(
-    unapproved.output,
-    /CSP \/en\/notes\/fixture-script\/: Unexpected script attributes or placement/,
-  );
-  rmSync(resolve(notes, 'fixture-script'), { recursive: true });
-
-  note('fixture-scheme', 'en', { body: '[Not a web page](data:,text)' });
-  const scheme = run('node_modules/.bin/astro', ['build']);
-  assert.notEqual(scheme.status, 0, scheme.output);
-  assert.match(scheme.output, /CSP \/en\/notes\/fixture-scheme\/: Unsupported navigation URL/);
-  rmSync(resolve(notes, 'fixture-scheme'), { recursive: true });
-
-  note('fixture-ambiguous', 'en');
-  note('fixture-ambiguous', 'ru');
-  const rejected = run('node_modules/.bin/astro', ['build']);
-  assert.notEqual(rejected.status, 0, rejected.output);
-  assert.match(rejected.output, /Note fixture-ambiguous must have exactly one published original/);
+  for (const [slug, prepare, diagnostic] of [
+    [
+      'fixture-script',
+      () => note('fixture-script', 'en', { body: '<script>void 0</script>' }),
+      /CSP \/en\/notes\/fixture-script\/: Unexpected script attributes or placement/,
+    ],
+    [
+      'fixture-scheme',
+      () => note('fixture-scheme', 'en', { body: '[Not a web page](data:,text)' }),
+      /CSP \/en\/notes\/fixture-scheme\/: Unsupported navigation URL/,
+    ],
+    [
+      'fixture-ambiguous',
+      () => {
+        note('fixture-ambiguous', 'en');
+        note('fixture-ambiguous', 'ru');
+      },
+      /Note fixture-ambiguous must have exactly one published original/,
+    ],
+  ]) {
+    try {
+      prepare();
+      const rejected = run('node_modules/.bin/astro', ['build']);
+      assert.notEqual(rejected.status, 0, rejected.output);
+      assert.match(rejected.output, diagnostic);
+    } finally {
+      rmSync(resolve(notes, slug), { recursive: true, force: true });
+    }
+  }
 
   await checkMarkdownDiagnostics();
   console.log('PASS: isolated locales, drafts, escaping, anchors, images and reading time');

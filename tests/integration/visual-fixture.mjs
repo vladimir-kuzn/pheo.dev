@@ -15,7 +15,12 @@ const artifact = resolve(workspace, 'dist');
 const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', TEST_DIST: artifact };
 
 function run(script, args, cwd) {
-  return runNode(resolve(repo, script), args, { cwd, env, stdio: 'inherit' }).status;
+  return runNode(resolve(repo, script), args, {
+    cwd,
+    env,
+    stdio: 'inherit',
+    timeout: 300_000,
+  }).status;
 }
 
 try {
