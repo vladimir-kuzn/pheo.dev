@@ -14,7 +14,7 @@
 
 ## Markdown rendering
 
-[Astro configuration](astro.config.mjs) selects Satteri and Shiki. [Markdown visitors](src/build/note-markdown.ts) count words and check image URLs before HTML generation. HTML visitors assign localized IDs, rewrite local fragment and accessibility references, measure public images and label scrollable code and table regions. Rendering is deferred so replacing an image can update dimensions even when the article source is unchanged.
+[Astro configuration](astro.config.mjs) selects Satteri and Shiki. [Markdown visitors](src/build/markdown) count words and check image URLs before HTML generation. HTML visitors assign localized IDs, rewrite local fragment and accessibility references, measure public images and label scrollable code and table regions. Rendering is deferred so replacing an image can update dimensions even when the article source is unchanged.
 
 [NoteArticle](src/components/NoteArticle.astro) uses the rendered headings and reading time to build the article and contents list. Keeping these values in the rendering pipeline avoids parsing the same prose again in the browser. See [writing notes](docs/content.md) for the authoring rules.
 

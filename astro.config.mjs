@@ -2,13 +2,10 @@
 import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import githubDark from '@shikijs/themes/github-dark';
-import {
-  noteAnchors,
-  noteImageDimensions,
-  noteImageUrls,
-  noteReadingTime,
-  noteScrollRegions,
-} from './src/build/note-markdown.ts';
+import { noteAnchors } from './src/build/markdown/anchors.ts';
+import { noteImageDimensions, noteImageUrls } from './src/build/markdown/images.ts';
+import { noteReadingTime } from './src/build/markdown/reading-time.ts';
+import { noteScrollRegions } from './src/build/markdown/scroll-regions.ts';
 import { staticPolicy } from './src/build/static-policy.ts';
 import { SITE_ORIGIN } from './src/config/site.ts';
 
