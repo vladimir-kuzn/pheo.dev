@@ -34,7 +34,9 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
       // Only the root may negotiate or replace the document URL automatically.
       assert(
         !doc.scripts.some((script) =>
-          /(?:\bnavigator\s*\.\s*languages\b|\blocation\s*\.\s*replace\b|data-note-view)/.test(script),
+          /\bnavigator\s*\.\s*languages\b/.test(script) ||
+          /\blocation\s*\.\s*replace\b/.test(script) ||
+          script.includes('data-note-view'),
         ),
         'Unexpected locale negotiation: ' + route,
       );

@@ -33,36 +33,14 @@ function checkContents(all, prose, locale, path) {
   assert.deepEqual(entries, expected, 'Table of contents mismatch: ' + path);
 }
 
-export function readPage(path, { origin, locales, notFoundPath }) {
-  const source = readFileSync(path, 'utf8');
-  const parseErrors = [];
-  const tree = parse(source, {
-    scriptingEnabled: false,
-    sourceCodeLocationInfo: true,
-    onParseError: (e) => parseErrors.push(e.code),
-  });
-  assert.deepEqual(parseErrors, [], 'HTML parse errors: ' + path);
-  const all = nodes(tree).filter((n) => n.tagName);
-  const find = (tag, predicate = () => true) =>
-    all.filter((n) => n.tagName === tag && predicate(attrs(n)));
-  const unique = (tag, predicate, label) => one(find(tag, predicate), path + ': ' + label);
-  const meta = (key, optional = false) => {
-    const matches = find(
-      'meta',
-      (a) => a.name?.toLowerCase() === key || a['http-equiv']?.toLowerCase() === key,
-    );
-    if (optional && !matches.length) return undefined;
-    return attrs(one(matches, path + ': meta ' + key)).content;
-  };
+function validateStructure(all, path, origin) {
   const ids = new Set();
   const references = [];
-  const headers = new Map(find('th', (a) => 'id' in a).map((n) => [attrs(n).id, n]));
-  const links = [];
-  const languages = [];
-  const alternates = {};
-  const metadata = {};
-  const scripts = [];
-  const jsonld = [];
+  const headers = new Map(
+    all
+      .filter((node) => node.tagName === 'th' && 'id' in attrs(node))
+      .map((node) => [attrs(node).id, node]),
+  );
   for (const n of all) {
     const a = attrs(n);
     if ('id' in a) {
@@ -88,7 +66,6 @@ export function readPage(path, { origin, locales, notFoundPath }) {
         ].includes(key)
       )
         references.push(...a[key].split(/\s+/).filter(Boolean));
-      if (['href', 'src'].includes(key)) links.push(a[key]);
     }
     if (['th', 'td'].includes(n.tagName) && 'headers' in a) {
       for (const id of a.headers.trim().split(/\s+/)) {
@@ -98,20 +75,6 @@ export function readPage(path, { origin, locales, notFoundPath }) {
           'Invalid table header: ' + path + ' ' + id,
         );
       }
-    }
-    if (n.tagName === 'a' && locales.includes(a.hreflang)) languages.push([a.href, a.hreflang]);
-    if (n.tagName === 'link' && a.rel === 'alternate' && a.hreflang) {
-      assert(!(a.hreflang in alternates), 'Duplicate hreflang: ' + path);
-      alternates[a.hreflang] = a.href;
-    }
-    if (n.tagName === 'meta') {
-      const key = a.property ?? a.name;
-      if (key && /^(og:|article:|twitter:)/.test(key)) (metadata[key] ??= []).push(a.content);
-    }
-    if (n.tagName === 'script') {
-      assert(!('src' in a), 'Unexpected external script: ' + path);
-      if (a.type === 'application/ld+json') jsonld.push(JSON.parse(text(n)));
-      else scripts.push(text(n));
     }
     if (
       ['img', 'script', 'iframe', 'audio', 'video', 'source', 'embed', 'object'].includes(n.tagName)
@@ -131,7 +94,10 @@ export function readPage(path, { origin, locales, notFoundPath }) {
       assert.equal(new URL(a.href, origin).origin, origin, 'External runtime link: ' + a.href);
   }
   for (const id of references) assert(ids.has(id), 'Missing ARIA IDREF: ' + path + ' ' + id);
-  const h1 = unique('h1', () => true, 'one H1');
+  return ids;
+}
+
+function validateHeadings(all, path) {
   let previousHeading = 0;
   for (const heading of all.filter((n) => /^h[1-6]$/.test(n.tagName))) {
     const level = Number(heading.tagName[1]);
@@ -139,6 +105,65 @@ export function readPage(path, { origin, locales, notFoundPath }) {
     assert(level <= previousHeading + 1, 'Skipped heading level: ' + path);
     previousHeading = level;
   }
+}
+
+function extractReferences(all, path, locales) {
+  const links = [];
+  const languages = [];
+  const alternates = {};
+  const metadata = {};
+  const scripts = [];
+  const jsonld = [];
+  for (const n of all) {
+    const a = attrs(n);
+    for (const key of Object.keys(a)) if (['href', 'src'].includes(key)) links.push(a[key]);
+    if (n.tagName === 'a' && locales.includes(a.hreflang)) languages.push([a.href, a.hreflang]);
+    if (n.tagName === 'link' && a.rel === 'alternate' && a.hreflang) {
+      assert(!(a.hreflang in alternates), 'Duplicate hreflang: ' + path);
+      alternates[a.hreflang] = a.href;
+    }
+    if (n.tagName === 'meta') {
+      const key = a.property ?? a.name;
+      if (key && /^(og:|article:|twitter:)/.test(key)) (metadata[key] ??= []).push(a.content);
+    }
+    if (n.tagName === 'script') {
+      assert(!('src' in a), 'Unexpected external script: ' + path);
+      if (a.type === 'application/ld+json') jsonld.push(JSON.parse(text(n)));
+      else scripts.push(text(n));
+    }
+  }
+  return { links, languages, alternates, metadata, scripts, jsonld };
+}
+
+export function readPage(path, { origin, locales, notFoundPath }) {
+  const source = readFileSync(path, 'utf8');
+  const parseErrors = [];
+  const tree = parse(source, {
+    scriptingEnabled: false,
+    sourceCodeLocationInfo: true,
+    onParseError: (e) => parseErrors.push(e.code),
+  });
+  assert.deepEqual(parseErrors, [], 'HTML parse errors: ' + path);
+  const all = nodes(tree).filter((n) => n.tagName);
+  const find = (tag, predicate = () => true) =>
+    all.filter((n) => n.tagName === tag && predicate(attrs(n)));
+  const unique = (tag, predicate, label) => one(find(tag, predicate), path + ': ' + label);
+  const meta = (key, optional = false) => {
+    const matches = find(
+      'meta',
+      (a) => a.name?.toLowerCase() === key || a['http-equiv']?.toLowerCase() === key,
+    );
+    if (optional && !matches.length) return undefined;
+    return attrs(one(matches, path + ': meta ' + key)).content;
+  };
+  const ids = validateStructure(all, path, origin);
+  const { links, languages, alternates, metadata, scripts, jsonld } = extractReferences(
+    all,
+    path,
+    locales,
+  );
+  const h1 = unique('h1', () => true, 'one H1');
+  validateHeadings(all, path);
   const title = text(unique('title', () => true, 'one title')).trim();
   const description = meta('description');
   assert(title && description && text(h1).trim(), 'Empty page text: ' + path);
