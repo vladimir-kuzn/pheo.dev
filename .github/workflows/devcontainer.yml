@@ -32,6 +32,14 @@ jobs:
         run: devcontainer up --workspace-folder .
       - name: Verify container
         run: devcontainer exec --workspace-folder . bash .devcontainer/smoke.sh
+      - name: Reproduce WebKit theme failure (diagnostic)
+        if: matrix.runner == 'ubuntu-24.04-arm' && github.event_name == 'pull_request'
+        run: >-
+          devcontainer exec --workspace-folder . node node_modules/@playwright/test/cli.js
+          test --project=webkit tests/e2e/site.spec.ts
+          --grep "explicit locale survives preference changes and history navigation en desktop"
+          --repeat-each=20 --workers=2 --reporter=list
+          --output=test-artifacts/webkit-theme-repeat
       - name: Upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
