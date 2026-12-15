@@ -1,19 +1,15 @@
-# Scope
+# Summary
 
-- What problem does this solve? Link the issue or acceptance criteria when applicable.
-- Explain the chosen approach and any alternatives considered.
+<!-- What changes for readers or maintainers, and why? -->
+
+## Changes
+
+<!-- Describe the main changes and any trade-offs worth reviewing. -->
 
 ## Verification
 
-- [ ] Reviewed the full diff and updated relevant documentation.
-- [ ] Preserved public URLs, content, design, accessibility and security, or linked the approved change.
-- [ ] Reviewed dependencies, install scripts, permissions, lockfiles and notices where applicable.
-- [ ] Recorded local checks, regression coverage and any skipped or manual checks below.
-- [ ] Required `validate`, `browser` and `audit` jobs and all other applicable checks, including CodeQL, pass on this revision.
+<!-- List checks run, manual observations and any gaps. Include evidence for visible changes. -->
 
-## Evidence, risks and rollback
+## Impact
 
-- Link the tested revision, CI run and relevant artifacts. Include before/after results for visible or measurable changes.
-- Record remaining risks, owner actions and the rollback or forward fix.
-
-After merge, verify the separate main deployment and production checks using the [release runbook](https://github.com/vladimir-kuzn/pheo.dev/blob/main/docs/engineering/production.md).
+<!-- If applicable, cover URL, content or feed compatibility, security, performance and rollback. Otherwise remove this section. -->

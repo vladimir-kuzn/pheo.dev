@@ -2,55 +2,37 @@
 
 **English** · [Русский](README.ru.md)
 
-A bilingual portfolio and technical blog. Astro builds static HTML from TypeScript, Markdown and native CSS. The site has no client framework or third-party runtime resources.
+[![CI/CD](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
+
+[pheo.dev](https://pheo.dev) is a portfolio and technical blog in English and Russian. Astro builds static pages from TypeScript, Markdown and CSS. The browser needs no client framework or third-party resources.
 
 ## Quick start
 
-From the repository root use Node.js 26.15.0 ([.nvmrc](.nvmrc)) and npm 12.2.3, the CI versions. If needed, install npm with `npm install --global --ignore-scripts npm@12.2.3`. Python and browsers are optional for everyday development.
+Use Node.js 26.15.0 ([.nvmrc](.nvmrc)) and npm 12.2.3 to match CI. Run these commands from the repository root. Everyday development needs only Node.js and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [English](http://localhost:4321/en/) or [Russian](http://localhost:4321/ru/). Stop a foreground server with Ctrl+C. Run `npm run verify:local` before opening a PR, then `npm run preview` to inspect the built site.
+Open [English](http://localhost:4321/en/) or [Russian](http://localhost:4321/ru/) on the port printed by Astro. Stop the foreground server with Ctrl+C. For a background server, run `npm run dev -- stop` or `npm run preview -- stop` in the same checkout.
 
-If Astro starts in the background, use `npm run dev -- stop` or `npm run preview -- stop` in the same checkout.
-
-| Command | What it checks or produces |
+| Command | Purpose |
 | --- | --- |
-| `npm run build` | Static files in `dist/` |
-| `npm run verify:local` | Formatting checks, source lint, types, unit tests, build and HTML/XML checks |
-| `npm run test:e2e` | Functional, accessibility and design tests on an existing build |
-| `npm run verify` | Full local suite including static checks, browser tests, visual comparisons and Lighthouse |
+| `npm run build` | Generate the static site in `dist/` |
+| `npm run preview` | Serve the last build locally |
+| `npm run verify:local` | Check formatting, source lint, types, unit tests, build and generated HTML/XML |
+| `npm run test:e2e` | Test behavior, accessibility and layout on the built site |
+| `npm run verify` | Run the full suite including fixtures, visual comparisons and Lighthouse |
 
-See [verification setup](ARCHITECTURE.md#validation-and-delivery) for Python, browser installation, the Linux visual baseline and the separate CI audit. If npm blocks a dependency script, [review it](docs/engineering/repository-settings.md#dependency-and-security-controls) before continuing.
+See [test setup](docs/testing.md) for Python, browsers and the Linux reference environment. If npm blocks an install script, follow the [dependency policy](docs/security.md#dependencies).
 
-## How the site works
+## Making changes
 
-- [Routes](src/pages) compose shared [components](src/components), [translations](src/i18n) and [site data](src/data/site.ts). [Architecture](ARCHITECTURE.md) explains the build and the small inline scripts.
-- Explicit locale URLs always win. Only `/` chooses a language from the saved preference, browser languages, then English. Without JavaScript the root defaults to English, language links work and the theme follows the OS.
-- Preserve old URLs, heading IDs and RSS identifiers. See the [routing agreement](docs/engineering/p03-routing-amendment.md) for legacy redirects and feeds.
-
-## Publishing notes
-
-Create `src/content/notes/<slug>/en.md` or `ru.md` using a slug of lowercase ASCII letters and digits with hyphens between words. Start with this frontmatter and add Markdown below it.
-
-```yaml
----
-title: "Title"
-description: "Short summary"
-publishedAt: 2024-07-29
-updatedAt: null
-tags: [PHP, Laravel]
-draft: false
----
-```
-
-Keep one published original per slug. Add the other language alongside it with the same `publishedAt` and `translated: true`. Use `draft: true` to hide a version. Start headings at H2, keep levels in order and describe local images in the article language. See [authoring rules](ARCHITECTURE.md#writing-notes) for dates, anchors and decorative images.
-
-Preview the change and open a PR into `main`. PRs run checks without publishing. After merge, [CI/CD](.github/workflows/ci.yml) deploys the tested main build to GitHub Pages and checks the live site. See [release verification and rollback](docs/engineering/production.md) and [engineering status and history](docs/engineering/README.md).
+- Start with the [architecture](ARCHITECTURE.md). Edit [portfolio data](src/data/site.ts) and [interface translations](src/i18n) separately from articles.
+- [Write a note or add a translation](docs/content.md). Preserve published URLs, heading IDs and [feed identifiers](docs/routing.md).
+- Run `npm run verify:local`, inspect both languages and open a pull request against `main`. Pull requests run checks without publishing. After merge, GitHub Actions publishes the tested main build to GitHub Pages. See [deployment and rollback](docs/deployment.md).
 
 ## License and security
 
-Original software code is covered by the [MIT License](LICENSE) within the scope of [CONTENT-LICENSE.md](CONTENT-LICENSE.md). Personal materials, articles and branding are excluded. Third-party materials retain their own terms. [Report vulnerabilities privately](SECURITY.md).
+The [MIT License](LICENSE) covers original software and its documentation within the [license scope](CONTENT-LICENSE.md). Personal materials, articles, translations and branding are excluded. Third-party terms still apply. [Report vulnerabilities privately](SECURITY.md).
