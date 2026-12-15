@@ -21,6 +21,16 @@ function report(name: string, data: unknown) {
   writeFileSync(resolve(output, name + '.json'), JSON.stringify(data, null, 2));
 }
 
+async function backgroundReady(page: Page) {
+  // Returning from print/forced colors starts a new CSS image load. Let it finish
+  // before navigation or context teardown so the network guard sees real failures.
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = '/assets/grain.svg';
+    await image.decode();
+  });
+}
+
 async function dimensions(page: Page, width: number, height = 900) {
   await page.setViewportSize({ width, height });
   return measure(page);
@@ -130,6 +140,7 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
         printBackground: true,
       });
       await page.emulateMedia({ media: 'screen' });
+      await backgroundReady(page);
     }
   }
 }
@@ -192,6 +203,7 @@ test('responsive widths, text resize, sequential keyboard focus and print', asyn
             focus.push({ ...state, forcedColors, targets });
           }
           await page.emulateMedia({ forcedColors: 'none' });
+          await backgroundReady(page);
         }
         await test.step(`Print ${locale} ${theme}`, () => printPages(page, locale, theme));
       } finally {
@@ -224,11 +236,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
       await page.goto(route('en', article));
       const body = page.locator('body');
-      await expect(body).toHaveCSS('background-attachment', 'scroll, scroll, scroll, scroll');
-      await expect(body).toHaveCSS('background-repeat', 'repeat, repeat, repeat, repeat');
+      // Browsers may serialize identical layer values as a single repeated value.
+      await expect(body).toHaveCSS('background-attachment', /^scroll(?:, scroll)*$/);
+      await expect(body).toHaveCSS('background-repeat', /^repeat(?:, repeat)*$/);
+      await expect(body).toHaveCSS(
+        'background-blend-mode',
+        'overlay, normal, normal, normal, normal, normal',
+      );
       await expect(body).toHaveCSS(
         'background-size',
-        '128px 128px, 100% 2560px, 100% 2560px, 100% 2560px',
+        '128px 128px, 100% 2560px, 100% 2560px, 100% 2560px, 100% 2560px, 100% 2560px',
       );
 
       const foregrounds = await body.evaluate((el) => {
@@ -278,8 +295,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
               const blue = data[i + 2];
               if (red === undefined || green === undefined || blue === undefined)
                 throw new Error('Incomplete RGB pixel');
-              min = Math.min(min, red);
-              max = Math.max(max, red);
+              min = Math.min(min, red, green, blue);
+              max = Math.max(max, red, green, blue);
               chroma = Math.max(chroma, Math.abs(red - green), Math.abs(red - blue));
             }
             const center = new Set<number>();
@@ -290,10 +307,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
                 center.add(sample);
               }
             }
-            return { min, max, chroma, grainLevels: center.size };
+            return { min, max, chroma, center: [...center] };
           }, screenshot.toString('base64'));
-          expect(range.chroma).toBeLessThanOrEqual(1);
-          if (offset === 0) expect(range.grainLevels).toBeGreaterThan(1);
+          // Multiple translucent layers can accumulate two levels of compositor
+          // rounding between channels. Contrast uses the worst channel above.
+          expect(range.chroma).toBeLessThanOrEqual(2);
+          // The unlit center at the top must stay pure, without grain lifting black
+          // or darkening white. Grain appears only inside the gradient midtones.
+          if (offset === 0) expect(range.center).toEqual([colorScheme === 'dark' ? 0 : 255]);
           minimum = Math.min(minimum, range.min);
           maximum = Math.max(maximum, range.max);
         }

@@ -7,9 +7,9 @@ export type Language = (typeof languages)[number];
 export type Theme = 'light' | 'dark';
 export const article = 'notes/laravel-queues/';
 export const routes = ['', 'notes/', article] as const;
-export const colors = { light: 'rgb(250, 250, 250)', dark: 'rgb(20, 20, 20)' };
+export const colors = { light: 'rgb(255, 255, 255)', dark: 'rgb(0, 0, 0)' };
 export const textColors = { light: 'rgb(23, 23, 23)', dark: 'rgb(237, 237, 237)' };
-export const themeColors = { light: '#fafafa', dark: '#141414' };
+export const themeColors = { light: '#ffffff', dark: '#000000' };
 export function route(locale: Language, path = ''): string {
   return origin + '/' + locale + '/' + path;
 }

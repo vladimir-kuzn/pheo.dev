@@ -14,7 +14,7 @@ async function background(page: Page, mode: Theme) {
   const body = page.locator('body');
   await expect(body).toHaveCSS('background-color', colors[mode]);
   await expect(body).toHaveCSS('background-image', /grain\.svg.*radial-gradient/);
-  await expect(body).toHaveCSS('--background-glow', mode === 'dark' ? '#2b2b2b' : '#f1f1f1');
+  await expect(body).toHaveCSS('--background-glow', mode === 'dark' ? '#303030' : '#e9e9e9');
 }
 
 export async function staticTheme(page: Page, mode: Theme) {

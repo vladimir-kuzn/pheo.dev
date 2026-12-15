@@ -7,7 +7,7 @@
   --dark-line: #383838;
   --dark-subline: #292929;
   --dark-accent: #d4d4d4;
-  --dark-background-glow: #2b2b2b;
+  --dark-background-glow: #303030;
 
   /* Shared roles, not an exhaustive scale of one-off values. */
   --shell-width: 47.5rem;
@@ -21,7 +21,7 @@
   --radius-small: 4px;
   --space-inline: 16px;
   --bg: var(--theme-bg-light);
-  --background-glow: #f1f1f1;
+  --background-glow: #e9e9e9;
   --ink: #171717;
   --muted: #666;
   --line: #d4d4d4;

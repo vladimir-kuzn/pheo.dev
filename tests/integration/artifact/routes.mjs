@@ -19,8 +19,8 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
       assert.equal(doc.refresh, undefined);
       // Check the emitted palette, not the serializer's whitespace or declaration order.
       for (const [property, color] of [
-        ['--theme-bg-light', '#fafafa'],
-        ['--theme-bg-dark', '#141414'],
+        ['--theme-bg-light', '#ffffff'],
+        ['--theme-bg-dark', '#000000'],
       ]) {
         const pattern = '[;{]\\s*' + property + '\\s*:\\s*' + color + '\\s*[;}]';
         const declaration = new RegExp(pattern, 'i');
