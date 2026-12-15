@@ -244,7 +244,8 @@ jobs:
       - name: Verify preview revision
         env:
           ASSETS: ${{ runner.temp }}/readme-assets
-        run: jq -e --arg sha "$GITHUB_SHA" '. == {sha: $sha}' "$ASSETS/revision.json"
+        run: |
+          jq -e --arg sha "$GITHUB_SHA" '. == {sha: $sha}' "$ASSETS/revision.json"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
