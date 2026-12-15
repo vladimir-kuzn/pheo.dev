@@ -19,17 +19,42 @@ export function other(locale: Language): Language {
 }
 
 // Observe every page in the isolated context, including the second tab.
-export async function guard(context: BrowserContext, failures: string[]): Promise<void> {
+export async function guard(
+  context: BrowserContext,
+  failures: string[],
+  diagnostics: string[] = [],
+): Promise<void> {
   const attach = (page: import('@playwright/test').Page) => {
     page.on('pageerror', (error) => failures.push('pageerror: ' + error.message));
     page.on('console', (message) => {
       if (message.text().startsWith('pheo-csp:')) failures.push(message.text());
+      if (message.text().startsWith('pheo-csp-detail:')) diagnostics.push(message.text());
     });
   };
   for (const page of context.pages()) attach(page);
   context.on('page', attach);
   await context.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(
+        'pheo-csp-detail:' +
+          JSON.stringify({
+            url: location.href,
+            directive: event.effectiveDirective,
+            blockedURI: event.blockedURI,
+            sourceFile: event.sourceFile,
+            line: event.lineNumber,
+            column: event.columnNumber,
+            disposition: event.disposition,
+            sample: event.sample,
+            target: event.target instanceof Element ? event.target.tagName : null,
+            theme: document.documentElement.dataset.theme ?? null,
+            systemDark: matchMedia('(prefers-color-scheme: dark)').matches,
+            styles: Array.from(document.querySelectorAll('style'), (node) => ({
+              length: node.textContent?.length ?? 0,
+              hasSheet: node.sheet !== null,
+            })),
+          }),
+      );
       console.error('pheo-csp:' + event.effectiveDirective + ' ' + event.blockedURI);
     });
   });
@@ -74,9 +99,12 @@ export const test = base.extend<{ guarded: void }>({
   guarded: [
     async ({ context }, use) => {
       const failures: string[] = [];
-      await guard(context, failures);
+      const diagnostics: string[] = [];
+      await guard(context, failures, diagnostics);
       await use();
-      expect(failures, 'unexpected runtime errors/requests').toEqual([]);
+      expect(failures, ['unexpected runtime errors/requests', ...diagnostics].join('\n')).toEqual(
+        [],
+      );
     },
     { auto: true },
   ],
