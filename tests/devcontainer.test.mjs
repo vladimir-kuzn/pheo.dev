@@ -8,8 +8,12 @@ test('Dev Container toolchain matches the validation workflow', () => {
   const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   const steps = workflow.jobs.validate.steps;
   const features = Object.entries(config.features);
-  const node = features.find(([name]) => name.startsWith('ghcr.io/devcontainers/features/node:'))[1];
-  const python = features.find(([name]) => name.startsWith('ghcr.io/devcontainers/features/python:'))[1];
+  const feature = (id) => {
+    const prefix = 'ghcr.io/devcontainers/features/' + id + ':';
+    return features.find(([name]) => name.startsWith(prefix))[1];
+  };
+  const node = feature('node');
+  const python = feature('python');
 
   assert.equal(node.version, readFileSync('.nvmrc', 'utf8').trim());
   assert(
