@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { copyProject, createWorkspace, removeWorkspace, runNode } from '../support/workspace.mjs';
+import { checkImageLayout, checkScrollRegions } from './content/browser.mjs';
 
 const mode = process.argv[2];
 assert(
@@ -19,7 +11,7 @@ assert(
   'Expected no arguments, --browser or --browser-only',
 );
 const repo = process.cwd();
-const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-content-fixtures-'));
+const workspace = createWorkspace('pheo-content-fixtures');
 const notes = resolve(workspace, 'src/content/notes');
 const imagePath = '/assets/review%20figure.png';
 const imageUrl = imagePath + '?version=1';
@@ -28,14 +20,10 @@ const fluidSvgPath = '/assets/fluid-diagram.svg';
 const generatedImageUrl = 'https://pheo.dev/generated/diagram.svg';
 
 function run(script, args = []) {
-  const result = spawnSync(process.execPath, [resolve(repo, script), ...args], {
+  return runNode(resolve(repo, script), args, {
     cwd: workspace,
-    encoding: 'utf8',
     env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', TEST_DIST: resolve(workspace, 'dist') },
   });
-  if (result.error) throw result.error;
-  assert.equal(result.signal, null);
-  return { status: result.status, output: result.stdout + result.stderr };
 }
 
 function note(slug, locale, { draft = false, translated = false, updatedAt = null, body } = {}) {
@@ -100,104 +88,10 @@ See [the authored target](#custom) and [the Russian heading](#%D0%BC%D0%B8%D1%80
   );
 }
 
-async function checkImageLayout(artifact, article) {
-  const { chromium } = await import('@playwright/test');
-  const origin = 'http://127.0.0.1:4173';
-  const pageUrl = origin + '/en/notes/fixture-image/';
-  const figureUrl = origin + imageUrl;
-  const browser = await chromium.launch();
-  const { promise: imageResponse, resolve: releaseImage } = Promise.withResolvers();
-  try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
-    await page.route('**/*', async (route) => {
-      const url = route.request().url();
-      if (url === pageUrl) return route.fulfill({ contentType: 'text/html', body: article });
-      if (url === figureUrl) {
-        await imageResponse;
-        return route.fulfill({ path: resolve(artifact, 'assets/review figure.png') });
-      }
-      return route.abort();
-    });
-
-    await page.goto(pageUrl, { waitUntil: 'domcontentloaded' });
-    const image = page.getByRole('img', { name: 'Example image' });
-    const nextHeading = page.getByRole('heading', { name: 'After the image' });
-    const before = await nextHeading.boundingBox();
-    const imageBefore = await image.boundingBox();
-    assert(before && imageBefore && imageBefore.height > 100 && imageBefore.width < 390);
-    assert.equal(await image.evaluate((img) => img.naturalWidth), 0);
-    releaseImage();
-    await page.waitForLoadState('load');
-    assert.equal(await image.evaluate((img) => img.naturalWidth), 1200);
-    assert.deepEqual(await nextHeading.boundingBox(), before);
-    assert.deepEqual(await image.boundingBox(), imageBefore);
-    console.log('PASS: article reserves image space at 390px before the response');
-  } finally {
-    releaseImage();
-    await browser.close();
-  }
-}
-
 function writeDiagram(path, attributes) {
   writeFileSync(
     resolve(workspace, 'public' + path),
     `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}><rect width="100%" height="100%"/></svg>`,
-  );
-}
-
-async function checkScrollRegions(artifact) {
-  const { chromium, firefox, webkit, expect } = await import('@playwright/test');
-  const url = 'http://127.0.0.1:4173/en/notes/fixture-scroll/';
-  const body = readFileSync(resolve(artifact, 'en/notes/fixture-scroll/index.html'));
-  for (const engine of [chromium, firefox, webkit]) {
-    const browser = await engine.launch();
-    try {
-      for (const javaScriptEnabled of [false, true]) {
-        const page = await browser.newPage({
-          javaScriptEnabled,
-          viewport: { width: 320, height: 800 },
-        });
-        await page.route('**/*', (r) =>
-          r.request().url() === url ? r.fulfill({ contentType: 'text/html', body }) : r.abort(),
-        );
-        await page.goto(url);
-        const code = page.getByRole('group', { name: 'Code example 1' });
-        const table = page.getByRole('group', { name: 'Table 1' });
-        await expect(table.getByRole('table')).toHaveCSS('display', 'table');
-        await expect(table.getByRole('columnheader')).toHaveCount(12);
-        await expect(table.getByRole('cell')).toHaveCount(12);
-        await page.getByRole('link', { name: 'Start here' }).focus();
-        for (const region of [code, table]) {
-          await page.keyboard.press('Tab');
-          await expect(region).toBeFocused();
-          await expect(region).toHaveCSS('outline-style', 'solid');
-          await page.keyboard.down('ArrowRight');
-          const label = await region.getAttribute('aria-label');
-          await expect
-            .poll(() => region.evaluate((n) => n.scrollLeft), {
-              message: engine.name() + ' JS=' + javaScriptEnabled + ' scroll ' + label,
-            })
-            .toBeGreaterThan(0);
-          await page.keyboard.up('ArrowRight');
-          assert.equal(await page.evaluate(() => globalThis.scrollX), 0);
-        }
-        if (javaScriptEnabled) {
-          await page.setViewportSize({ width: 1280, height: 800 });
-          for (const region of [code, table]) {
-            await expect(region).not.toHaveAttribute('tabindex');
-            assert(await region.evaluate((n) => n.scrollWidth <= n.clientWidth));
-          }
-          await page.setViewportSize({ width: 320, height: 800 });
-          for (const region of [code, table]) await expect(region).toHaveAttribute('tabindex', '0');
-        }
-        await page.close();
-      }
-    } finally {
-      await browser.close();
-    }
-  }
-  console.log(
-    'PASS: keyboard scrolling and native table roles in three engines, with and without JS',
   );
 }
 
@@ -255,19 +149,7 @@ async function checkMarkdownDiagnostics() {
 }
 
 async function checkFixtures() {
-  for (const file of [
-    'src',
-    'public',
-    'astro.config.mjs',
-    'package.json',
-    'tsconfig.json',
-    'CNAME',
-    'README.md',
-    'README.ru.md',
-  ]) {
-    cpSync(resolve(repo, file), resolve(workspace, file), { recursive: true });
-  }
-  symlinkSync(resolve(repo, 'node_modules'), resolve(workspace, 'node_modules'), 'dir');
+  copyProject(repo, workspace, ['README.md', 'README.ru.md']);
 
   note('fixture-en-only', 'en');
   note('fixture-ru-only', 'ru');
@@ -423,7 +305,7 @@ async function checkFixtures() {
   );
   assert.match(readingArticle, /· 2 min read/);
   if (mode === '--browser' || mode === '--browser-only') {
-    await checkImageLayout(artifact, imageArticle);
+    await checkImageLayout(artifact, imageArticle, imageUrl);
     await checkScrollRegions(artifact);
     // The required static gate already ran the rebuild and rejection cases.
     if (mode === '--browser-only') return;
@@ -500,5 +382,5 @@ async function checkFixtures() {
 try {
   await checkFixtures();
 } finally {
-  rmSync(workspace, { recursive: true, force: true });
+  removeWorkspace(workspace);
 }

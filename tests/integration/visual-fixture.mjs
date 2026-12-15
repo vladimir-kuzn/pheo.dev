@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { copyProject, createWorkspace, removeWorkspace, runNode } from '../support/workspace.mjs';
 
 const mode = process.argv[2];
 assert(
@@ -11,33 +10,16 @@ assert(
 );
 const repo = process.cwd();
 const fixture = resolve(repo, 'tests/fixtures/visual');
-const workspace = mkdtempSync(resolve(tmpdir(), 'pheo-visual-fixture-'));
+const workspace = createWorkspace('pheo-visual-fixture');
 const artifact = resolve(workspace, 'dist');
 const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', TEST_DIST: artifact };
 
 function run(script, args, cwd) {
-  const result = spawnSync(process.execPath, [resolve(repo, script), ...args], {
-    cwd,
-    stdio: 'inherit',
-    env,
-  });
-  if (result.error) throw result.error;
-  assert.equal(result.signal, null);
-  return result.status;
+  return runNode(resolve(repo, script), args, { cwd, env, stdio: 'inherit' }).status;
 }
 
 try {
-  for (const file of [
-    'src',
-    'public',
-    'astro.config.mjs',
-    'package.json',
-    'tsconfig.json',
-    'CNAME',
-  ]) {
-    cpSync(resolve(repo, file), resolve(workspace, file), { recursive: true });
-  }
-  symlinkSync(resolve(repo, 'node_modules'), resolve(workspace, 'node_modules'), 'dir');
+  copyProject(repo, workspace);
 
   rmSync(resolve(workspace, 'src/content/notes'), { recursive: true });
   cpSync(resolve(fixture, 'content/notes'), resolve(workspace, 'src/content/notes'), {
@@ -60,5 +42,5 @@ try {
     assert.equal(run('tests/integration/visual-mutation.mjs', [], repo), 0);
   }
 } finally {
-  rmSync(workspace, { recursive: true, force: true });
+  removeWorkspace(workspace);
 }

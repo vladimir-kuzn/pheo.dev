@@ -2,16 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'parse5';
 import { decodeLink, one } from './helpers.mjs';
-
-function nodes(node) {
-  return [node, ...(node.childNodes ?? []).flatMap(nodes)];
-}
-function text(node) {
-  return node.nodeName === '#text' ? node.value : (node.childNodes ?? []).map(text).join('');
-}
-const attrs = (node) =>
-  Object.fromEntries((node.attrs ?? []).map(({ name, value }) => [name, value]));
-const classHas = (node, name) => (attrs(node).class ?? '').split(/\s+/).includes(name);
+import { nodes, text, attrs, classHas } from '../../support/html.mjs';
 
 function containingTable(cell) {
   let parent = cell.parentNode;

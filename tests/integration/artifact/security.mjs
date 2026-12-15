@@ -18,7 +18,11 @@ export function validateSecurity(pages) {
       }),
     );
     assert.equal(directives.size, 9, 'Unexpected CSP directives: ' + route);
-    assert.equal(page.policy.split('; ').length, directives.size, 'Repeated CSP directive: ' + route);
+    assert.equal(
+      page.policy.split('; ').length,
+      directives.size,
+      'Repeated CSP directive: ' + route,
+    );
     for (const directive of [
       'default-src',
       'base-uri',

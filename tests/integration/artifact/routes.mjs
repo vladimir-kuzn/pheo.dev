@@ -60,7 +60,10 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
       );
       assert(!doc.scripts.some((s) => s.includes('installTheme')));
       const target = doc.refresh?.split('url=')[1];
-      assert(target && pages.has(target) && !pages.get(target).refresh, 'Invalid redirect: ' + route);
+      assert(
+        target && pages.has(target) && !pages.get(target).refresh,
+        'Invalid redirect: ' + route,
+      );
       assert.equal(doc.canonical, canonical(target));
       checkPreview(doc, 'en', { canonical, preview, origin });
     }

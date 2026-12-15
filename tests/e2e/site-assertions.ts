@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import type { Messages } from '../../src/i18n/index';
-import { expect, type Language, type Theme, colors, textColors, themeColors, route } from './fixtures';
+import { expect, colors, textColors, themeColors, route } from './fixtures';
+import type { Language, Theme } from './fixtures';
 
 export function translate(locale: Language): Messages {
   return JSON.parse(
@@ -55,7 +56,12 @@ export async function theme(
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
-export async function home(page: Page, locale: Language, mode: Theme, override: Theme | null = null) {
+export async function home(
+  page: Page,
+  locale: Language,
+  mode: Theme,
+  override: Theme | null = null,
+) {
   const t = translate(locale);
   await expect(page).toHaveURL(route(locale));
   await expect(page.locator('h1')).toHaveText(t.name + '.');
