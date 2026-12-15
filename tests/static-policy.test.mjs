@@ -85,9 +85,7 @@ test('unexpected resource loads, event handlers and unsafe links fail the build'
 test('the reviewed grain tile does not broaden the document policy', () => {
   for (const value of ['/assets/grain.svg', '"/assets/grain.svg"', "'/assets/grain.svg'"]) {
     const css = '<style>body{background-image:url(' + value + ')}</style>';
-    const hash = createHash('sha256')
-      .update(css.slice(7, -8))
-      .digest('base64');
+    const hash = createHash('sha256').update(css.slice(7, -8)).digest('base64');
     const html = protect(document(script + css), entry);
     assert.ok(html.includes("img-src 'self';"));
     assert.ok(html.includes("style-src 'sha256-" + hash + "';"));
