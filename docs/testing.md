@@ -26,7 +26,7 @@ npm run dev -- --host 0.0.0.0
 
 Stop the development server before running tests if needed. Run `npm run verify:static` and `npm run test:e2e` (the former builds the site). The Python virtual environment is already on `PATH`. After dependency changes, rerun `bash .devcontainer/setup.sh`; rebuild the container after toolchain changes. Use a separate checkout for native development or reinstall dependencies when switching between host and container architectures.
 
-The Dev Container workflow checks initialization, static validation and browser tests on both architectures. Exact visual comparisons and acceptance Lighthouse measurements remain authoritative in the existing Ubuntu 24.04 x86_64 CI job: container fonts, libraries and hardware can differ. No thresholds or snapshots are changed for container compatibility. The full `npm run verify` remains available for diagnostics.
+The Dev Container is a local development environment; CI does not build or test it separately. The main CI workflow runs the full validation and browser suite on Ubuntu 24.04 x86_64, including exact visual comparisons and Lighthouse measurements. Container fonts, libraries and hardware can differ, so the Linux CI job remains the reference environment. The full `npm run verify` remains available for local diagnostics.
 
 ## Full environment
 
