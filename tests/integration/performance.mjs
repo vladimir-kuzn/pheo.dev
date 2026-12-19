@@ -14,7 +14,7 @@ const root = resolve('dist');
 const pages = [
   ['home', ''],
   ['archive', 'notes/'],
-  ['article', 'notes/laravel-queues/'],
+  ['article', 'notes/markdown-playground/'],
 ];
 const gzip = (data) => gzipSync(data, { level: 9 }).length;
 
