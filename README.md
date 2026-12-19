@@ -50,7 +50,7 @@ See [test setup](docs/testing.md) for Python, browsers and the Linux reference e
 ## Making changes
 
 - Start with the [architecture](ARCHITECTURE.md). Edit [portfolio data](src/data/site.ts) and [interface translations](src/i18n) separately from articles.
-- [Write a note or add a translation](docs/content.md). Preserve published URLs, heading IDs and [feed identifiers](docs/routing.md).
+- [Add a project, note or translation](docs/content.md). Link projects and notes in [relations.yaml](src/content/relations.yaml). Preserve published URLs, heading IDs and [feed identifiers](docs/routing.md).
 - Run `npm run verify`, inspect both languages and open a pull request against `main`. Pull requests run checks without publishing. After merge, GitHub Actions publishes the tested main build to GitHub Pages. See [deployment and rollback](docs/deployment.md).
 
 ## License and security

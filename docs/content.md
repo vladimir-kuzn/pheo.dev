@@ -1,4 +1,4 @@
-# Writing notes
+# Writing content
 
 **English** · [Русский](content.ru.md)
 
@@ -59,3 +59,56 @@ Reading time counts runs of letters and digits in text and inline code. It exclu
 Store shared images in `public/assets/` and link from the site root. For example, `![White letter P on a dark square](/assets/favicon.svg)` describes the site icon. Reserve the social preview PNG for metadata. Write alternatives in the article language and explain what an informative image conveys in context.
 
 For a purely decorative image use the explicit marker `![<!-- decorative -->](/assets/favicon.svg)`. The renderer emits an empty alternative. Bare empty Markdown labels fail lint. Missing or whitespace-only alternatives fail the build. Review the rendered dimensions, local paths and [image budgets](testing.md#performance-budgets).
+
+## Projects
+
+Use [pheo.dev](../src/content/projects/pheo-dev) as a working example. Add an entry to the `projects` array in [site.ts](../src/data/site.ts).
+
+```ts
+{
+  name: 'Example',
+  slug: 'example',
+  featured: true,
+  mark: 'E',
+  theme: 'ever',
+  description: 'example',
+  stack: ['PHP', 'Laravel'],
+  link: { url: 'https://example.org/', label: 'website' },
+}
+```
+
+- `name` supplies the heading. A unique `slug` sets the directory and permanent URL. Use the same naming rules as notes.
+- `featured: true` places a card in selected projects and `false` in other projects. Array order determines order within each group. Empty groups are hidden.
+- `mark` and `theme` set the badge letter and color. Choose a theme from the `Project` type. List technologies in `stack`.
+- Add `example` to the `Project.description` union and use it as a short description key in both [dictionaries](../src/i18n). The card and metadata use that description.
+- Optional `link` supplies an external URL and a label of `website`, `source` or `modrinth`. The card always opens the internal page.
+
+Create `src/content/projects/example/en.md` and `ru.md`. Write each file in its own language.
+
+```markdown
+---
+title: Inventory service
+intro: A service for tracking equipment.
+---
+
+## My role
+
+I developed the equipment tracking API.
+```
+
+Required `title` follows the project name in the browser title. Optional `intro` replaces the card description in the opening paragraph. Other fields, including `draft`, are rejected. The template renders the project name as H1. Start sections at H2.
+
+### Linking projects and notes
+
+In [relations.yaml](../src/content/relations.yaml), map project slugs to note directory names without language codes. Each entry links both ways for all translations. After adding `example`, you can link the same note to two projects.
+
+```yaml
+freshcraft:
+  - laravel-queues
+example:
+  - laravel-queues
+```
+
+Omit projects without links. Use `{}` for an empty mapping. The build rejects duplicates and unknown identifiers. Projects list notes newest first and link to the original when a translation is missing. You can link drafts in advance. Links appear after publication.
+
+Remove a link by deleting the YAML entry. To remove a note or project, remove all references to its slug and its translation directory. For a project, also remove the array entry and description key from the type and both dictionaries. Check inbound links to published URLs and run `npm run verify`.

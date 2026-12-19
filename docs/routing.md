@@ -9,7 +9,10 @@
 | Home | `/en/` | `/ru/` |
 | Archive | `/en/notes/` | `/ru/notes/` |
 | Article | `/en/notes/<slug>/` | `/ru/notes/<slug>/` |
+| Project | `/en/projects/<slug>/` | `/ru/projects/<slug>/` |
 | RSS | `/en/rss.xml` | `/ru/rss.xml` |
+
+Each project requires both language versions. They link to each other using `hreflang`, with English as `x-default`. Both pages appear in the sitemap. RSS contains notes only. The project list lives at `/en/#work` or `/ru/#work`.
 
 ## Language selection
 

@@ -11,7 +11,7 @@ Use a Git checkout with the [README toolchain](../README.md#quick-start) and run
 | `npm run verify` | Prettier, ESLint, Stylelint, Markdownlint, strict Astro type checking, unit tests, build and artifact validation |
 | `npm run verify:full` | Everything in `verify` plus workflow lint, Python syntax, mutations, fixtures, Playwright, visual comparisons and Lighthouse |
 
-CI runs the full suite before deployment, on manual runs and on PRs with code, configuration or test changes. PRs limited to root Markdown files, `docs/` and `src/content/notes/` skip mutations, content fixtures and Lighthouse. They still run all functional, accessibility, layout and visual checks on top of `verify`, workflow lint and Python syntax checks.
+CI runs the full suite before deployment, on manual runs and on PRs with code, configuration or test changes. PRs limited to root Markdown files, `docs/`, `src/content/notes/` and project Markdown under `src/content/projects/` skip mutations, content fixtures and Lighthouse. Changes to `src/content/relations.yaml` trigger the full suite. Markdown PRs still run all functional, accessibility, layout and visual checks on top of `verify`, workflow lint and Python syntax checks.
 
 Use `npm run format:check` to check formatting. `npm run format` rewrites files. Markdownlint covers Markdown separately. Run `node tools/actionlint.mjs` to lint workflows. [The actionlint wrapper](../tools/actionlint.mjs) needs Git repository metadata, network access and `tar` on Linux. It checks the pinned archive digest before use and caches the download under `.cache/`.
 
@@ -49,11 +49,13 @@ The virtual environment supplies `python3` for syntax checks. No Python packages
 - `node tests/integration/mutations.mjs` damages temporary copies of a passing build. Each change must trigger the intended diagnostic. A failure for a different reason can hide a regression. Check the unmodified artifact first.
 - `node tests/integration/content-fixtures.mjs` builds isolated notes with single languages, translations, drafts, unusual headings, images and invalid input. HTML fixture assertions inspect parsed elements and attributes. A rejected fixture must fail for the expected reason; temporary changes are restored or removed in `finally`. Full runs use `--browser` to also test delayed images and keyboard scrolling with and without scripts.
 
+Use the [pheo.dev project sources](../src/content/projects/pheo-dev) for project tests. Unit tests check unique slugs, translation pairs, Markdown fields and `relations.yaml`. The artifact validator checks links in both directions. A temporary copy of the project gets an image and a code block. The fixture replaces the image without editing Markdown and checks the new dimensions in HTML. With `--browser` it also verifies the Tab order after viewport changes.
+
 ## Browser failures
 
 Run `npm run test:e2e` after a build. The [Playwright projects](../playwright.config.ts) use isolated contexts, zero retries and a [loopback server](../tests/support/static-server.mjs) with trailing slash and 404 handling. The request guard checks external requests, failed responses, page errors and CSP violations. Only the specific missing-page fixture may return 404. Outbound destinations need separate review.
 
-- Chromium, Firefox and WebKit cover locale selection, themes, history, portfolio rendering and script-free navigation. Functional suites are grouped by behavior under [`tests/e2e/`](../tests/e2e); portfolio assertions derive expectations from the configured projects, while visual fixtures remain independent. The archive navigation test uses reduced motion so smooth scrolling cannot intercept the next click. Chromium and WebKit also check touch events. Firefox runs narrow and wide viewports but skips the two touch cases because it lacks Playwright's `isMobile` support.
+- Chromium, Firefox and WebKit cover locale selection, themes, history, portfolio rendering and script-free navigation. Functional suites are grouped by behavior under [`tests/e2e/`](../tests/e2e); tests check both groups against project configuration and follow links from the card to the project, related note and back. Both translations of the pheo.dev project are covered by theme, language, accessibility, responsive layout and print checks. The archive navigation test uses reduced motion so smooth scrolling cannot intercept the next click. Chromium and WebKit also check touch events. Firefox runs narrow and wide viewports but skips the two touch cases because it lacks Playwright's `isMobile` support.
 - `npx playwright test --project=accessibility` runs Chromium axe checks across themes and viewports, keyboard and forced-color checks, and browser text scaling. `npx playwright test --project=design` exercises responsive geometry, computed text resizing, sequential focus, print and touch layout.
 - Inspect traces and screenshots under `test-artifacts/playwright/` and layout diagnostics under `test-artifacts/design/`. Preserve relevant failures before another Playwright run reuses the output directory. Use `TEST_DIST` to point Playwright at another build or `DESIGN_OUTPUT` to redirect design diagnostics.
 
@@ -61,7 +63,7 @@ Emulation does not establish screen-reader behavior, WCAG conformance or physica
 
 ## Visual references
 
-`npm run test:visual -- --with-mutation` builds a temporary site with only the bilingual [public Markdown playground](../src/content/notes/markdown-playground) and [fixed UI translations and site data](../tests/fixtures/visual). Editing the note can also change its home and archive entries. The suite checks header geometry and 24 full-page screenshots across three pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the environment, filenames, lengths, dimensions and SHA-256 digests of the [reference images](../tests/visual/reference).
+`npm run test:visual -- --with-mutation` builds a temporary site with the bilingual [Markdown playground](../src/content/notes/markdown-playground) and [pheo.dev project](../src/content/projects/pheo-dev). The fixture links these pages together and uses [fixed translations and site data](../tests/fixtures/visual). The Everstyle card represents the second group. Content changes can affect several references. The suite checks header geometry and 32 full-page screenshots across four pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the environment, filenames, lengths, dimensions and SHA-256 digests of the [reference images](../tests/visual/reference).
 
 The reference environment is Linux amd64 running `mcr.microsoft.com/playwright:v1.66.0-noble` with the Ubuntu packages `fonts-dejavu-core`, `fonts-dejavu-mono` and `fonts-dejavu-extra`. The last package supplies the italic faces used in the article.
 
@@ -73,17 +75,17 @@ The [comparison](../tests/e2e/visual.spec.ts) requires exact decoded RGBA equali
 
 ## Performance budgets
 
-Run `npm run test:performance` on a built site with Playwright Chromium installed. [Lighthouse](../tests/integration/performance.mjs) starts a fresh browser for each of three samples per route and profile. The smaller mobile matrix covers the heavier localized home and article. Revisit that selection if the content mix changes.
+Run `npm run test:performance` on a built site with Playwright Chromium installed. [Lighthouse](../tests/integration/performance.mjs) starts a fresh browser for each of three samples per route and profile. The smaller mobile matrix covers the Russian home, article and project. Revisit that selection if the content mix changes.
 
 | Profile | Routes | CSS pixels and DPR | Simulated RTT, throughput, CPU slowdown | LCP | TBT |
 | --- | --- | --- | --- | ---: | ---: |
-| Desktop | EN and RU home, archive and Markdown playground | 1350 × 940, 1 | 40 ms, 10240 Kbps, 1× | ≤ 1500 ms | ≤ 50 ms |
-| Mobile | RU home and Markdown playground | 412 × 823, 1.75 | 150 ms, 1638.4 Kbps, 4× | ≤ 2500 ms | ≤ 100 ms |
+| Desktop | EN and RU home, archive, Markdown playground and pheo.dev project | 1350 × 940, 1 | 40 ms, 10240 Kbps, 1× | ≤ 1500 ms | ≤ 50 ms |
+| Mobile | RU home, Markdown playground and pheo.dev project | 412 × 823, 1.75 | 150 ms, 1638.4 Kbps, 4× | ≤ 2500 ms | ≤ 100 ms |
 
 [Thresholds](../tests/integration/performance-budget.mjs) apply to median Performance (≥ 95), LCP, CLS (≤ 0.01) and TBT. Every sample must score 100 for Accessibility and SEO and at least 95 for Best Practices. Inspect individual reports and `test-artifacts/lighthouse/summary.json` for failures, requests and metrics.
 
-- Level-9 gzip estimates count each initial URL once, including the favicon. Home HTML must fit 15 KiB and initial resources 30 KiB. Measured archives and articles allow 128 KiB for initial resources excluding HTML.
-- Every localized content page allows 4 KiB of inline CSS and 3 KiB of executable JavaScript, already included in HTML. Archive and article shells allow 12 KiB excluding only the inner markup of `.note-list` or `.prose`.
+- Level-9 gzip estimates count each initial URL once, including the favicon. Home HTML must fit 15 KiB and initial resources 30 KiB. Measured archives, articles and projects allow 128 KiB for initial resources excluding HTML.
+- Every localized content page allows 4 KiB of inline CSS and 3 KiB of executable JavaScript, already included in HTML. Archive, article and project shells allow 12 KiB excluding only the inner markup of `.note-list` for archives or `.prose` for articles and projects.
 - Each image, including deferred images, must fit 256 KiB raw. The social preview must stay below 100,000 bytes.
 
 Lab scores cannot establish real-user latency or INP. For production regressions, verify the release, compare response times on different networks and check available field data with its URL or origin scope and collection window.
