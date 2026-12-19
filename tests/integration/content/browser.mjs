@@ -70,10 +70,14 @@ export async function checkScrollRegions(artifact) {
         const projectCode = page
           .locator('.prose pre')
           .filter({ hasText: 'A long line that scrolls on a phone' });
-        await expect(projectCode).toHaveAttribute('tabindex', '0');
+        const projectTable = page.getByRole('group', { name: 'Table 1' });
+        const projectRegions = [projectCode, projectTable];
+        for (const region of projectRegions) await expect(region).toHaveAttribute('tabindex', '0');
         await page.setViewportSize({ width: 1280, height: 800 });
-        if (javaScriptEnabled) await expect(projectCode).not.toHaveAttribute('tabindex');
-        else await expect(projectCode).toHaveAttribute('tabindex', '0');
+        for (const region of projectRegions) {
+          if (javaScriptEnabled) await expect(region).not.toHaveAttribute('tabindex');
+          else await expect(region).toHaveAttribute('tabindex', '0');
+        }
         await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(url);
         const code = page.getByRole('group', { name: 'Code example 1' });

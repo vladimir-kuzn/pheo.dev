@@ -178,59 +178,59 @@
     },
     {
       "name": "project-desktop-en-dark.png",
-      "bytes": 717342,
-      "sha256": "1c42b2453d21067696ceb8bc7d3e0f8d74d4ce4d49a8f8c919b8457deca84e31",
+      "bytes": 2838608,
+      "sha256": "5b948de7566118fc2978b52b14c23b5b2b34c3aed4d68a30f271a1732b6c3c29",
       "width": 1440,
-      "height": 1163
+      "height": 4221
     },
     {
       "name": "project-desktop-en-light.png",
-      "bytes": 580530,
-      "sha256": "eb548c4726a6680191dfb356b55a559b0c29f8b688aa8696eba3c0cb074f5e57",
+      "bytes": 2421715,
+      "sha256": "b0b44ed16dbf2b53a948c8d663f9f747a7a4af57dd13c60e0ab7f56a83e669e7",
       "width": 1440,
-      "height": 1163
+      "height": 4221
     },
     {
       "name": "project-desktop-ru-dark.png",
-      "bytes": 785426,
-      "sha256": "94cb4edfd0b77c2027209a86508df75116a43777e56f91855d84e3c510414e21",
+      "bytes": 2946165,
+      "sha256": "0c14f6d9e45db89377de97c6288e5d20d4aac343a5881b801fbfa95d607bd93b",
       "width": 1440,
-      "height": 1217
+      "height": 4329
     },
     {
       "name": "project-desktop-ru-light.png",
-      "bytes": 637319,
-      "sha256": "280b7b85f01df0c9958ddfe2de85336055dfc2c4f3871c4b53ab4ff434e7e28c",
+      "bytes": 2519174,
+      "sha256": "9fc6bb3a1d10852ca7caa1d3a0f951abff1041b2388a28c38eba4cdca37844de",
       "width": 1440,
-      "height": 1217
+      "height": 4329
     },
     {
       "name": "project-mobile-en-dark.png",
-      "bytes": 355224,
-      "sha256": "18f16fbcdc3a3883775dc813c0ea0b477f345c6bec03b2b4d08430154c3e72e9",
+      "bytes": 1149573,
+      "sha256": "d85895cd86de4076f25acf24a06b81e7fb2f8eeefeee337a654e2632751726e7",
       "width": 390,
-      "height": 1428
+      "height": 5678
     },
     {
       "name": "project-mobile-en-light.png",
-      "bytes": 305502,
-      "sha256": "5b88059d44e2fc8df2f85bbee99df8923fe8a09e87bd9e02aa9f6070002f4eff",
+      "bytes": 1016857,
+      "sha256": "11ab8400ddf00dc7f42d98a419a89ec011c1d58f1f7d2b2b9568be5d6be67fb5",
       "width": 390,
-      "height": 1428
+      "height": 5678
     },
     {
       "name": "project-mobile-ru-dark.png",
-      "bytes": 432028,
-      "sha256": "1262b8be99ec0a49ff6a797bac4379cd0e4b9d59485e2303625bbc8702870388",
+      "bytes": 1221068,
+      "sha256": "134d3067e779179d3bc6f81a353ddeceaec97aa215bcd2e4847e15054964e435",
       "width": 390,
-      "height": 1706
+      "height": 5988
     },
     {
       "name": "project-mobile-ru-light.png",
-      "bytes": 370578,
-      "sha256": "cf9299b9181a2bdf8e3d71245bf474e7893771a7a888c6dcc8825a29f419f72b",
+      "bytes": 1080750,
+      "sha256": "7de54b5ff3776e2e84ea5696962209734565658a49554baa7a7ca4af86ea2429",
       "width": 390,
-      "height": 1706
+      "height": 5988
     }
   ]
 }

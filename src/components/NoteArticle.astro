@@ -6,6 +6,7 @@ import { formatDate, type Note } from '../data/notes';
 import { locales, translate, type Locale } from '../i18n';
 import { noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
 import ProjectCard from './ProjectCard.astro';
+import TableOfContents from './TableOfContents.astro';
 interface Props {
   note: Note;
   locale: Locale;
@@ -69,20 +70,7 @@ for (const language of locales) {
       )}
     </div>
     <div class="note-variant" lang={locale}>
-      {headings.length >= 4 && (
-        <nav class="note-toc" aria-label={t.contents}>
-          <h2>{t.contents}</h2>
-          <ul>
-            {headings
-              .filter((h) => h.depth >= 2 && h.depth <= 3)
-              .map((h) => (
-                <li class:list={[h.depth === 3 && 'toc-sub']}>
-                  <a href={'#' + h.slug.replaceAll('%', '%25')}>{h.text}</a>
-                </li>
-              ))}
-          </ul>
-        </nav>
-      )}
+      <TableOfContents headings={headings} label={t.contents} />
       <div class="prose">
         <Content />
       </div>

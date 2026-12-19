@@ -98,6 +98,8 @@ I developed the equipment tracking API.
 
 Required `title` follows the project name in the browser title. Optional `intro` replaces the card description in the opening paragraph. Other fields, including `draft`, are rejected. The template renders the project name as H1. Start sections at H2.
 
+Projects follow the same [heading and link rules](#headings-and-links) as notes. With four or more headings, a table of contents lists H2 and H3 sections above the introduction. The [pheo.dev page](../src/content/projects/pheo-dev/en.md) uses examples from the project itself. Keep the code, performance limits and related notes in both languages in sync with their sources.
+
 ### Linking projects and notes
 
 In [relations.yaml](../src/content/relations.yaml), map project slugs to note directory names without language codes. Each entry links both ways for all translations. After adding `example`, you can link the same note to two projects.
