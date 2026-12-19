@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 const source = resolve(process.env.TEST_DIST ?? 'dist');
 const workspace = mkdtempSync(join(tmpdir(), 'pheo-mutations-'));
 const home = 'en/index.html';
-const note = 'en/notes/laravel-queues/index.html';
+const note = 'en/notes/markdown-playground/index.html';
 
 function change(root, path, expression, replacement) {
   const target = join(root, path);
@@ -120,19 +120,19 @@ const cases = [
       change(
         root,
         note,
-        /<h2 id="en-core-components">Core components<\/h2>/,
-        '<h3 id="en-core-components">Core components</h3>',
+        /<h2 id="en-text-and-typography">Text and typography<\/h2>/,
+        '<h3 id="en-text-and-typography">Text and typography</h3>',
       ),
   ],
   [
     'contents link points at another existing heading',
     /Table of contents mismatch/,
-    (root) => change(root, note, /href="#en-core-components"/, 'href="#en-1-jobs"'),
+    (root) => change(root, note, /href="#en-text-and-typography"/, 'href="#en-example"'),
   ],
   [
     'wrong contents label',
     /Table of contents mismatch/,
-    (root) => change(root, note, /href="#en-core-components">/, '$&Other '),
+    (root) => change(root, note, /href="#en-text-and-typography">/, '$&Other '),
   ],
   [
     'missing table of contents',
@@ -152,7 +152,7 @@ const cases = [
   ],
   [
     'malformed internal fragment',
-    /Malformed URL encoding: \/en\/notes\/laravel-queues\/ #bad%FF/,
+    /Malformed URL encoding: \/en\/notes\/markdown-playground\/ #bad%FF/,
     (root) => change(root, note, /<\/body>/, '<a href="#bad%FF">Broken</a></body>'),
   ],
   [
@@ -178,7 +178,7 @@ const cases = [
   [
     'consistent HTML dates disagree with frontmatter',
     /Article dates:/,
-    (root) => change(root, note, /2024-07-29/g, '2024-07-28'),
+    (root) => change(root, note, /1900-01-01/g, '1900-01-02'),
   ],
   [
     'feed heading drifts from its source',
@@ -280,7 +280,7 @@ const cases = [
   ],
   [
     'article CSS budget',
-    /CSS budget: \/en\/notes\/laravel-queues\//,
+    /CSS budget: \/en\/notes\/markdown-playground\//,
     (root) => change(root, note, /<\/style>/, '/*' + noise + '*/</style>'),
   ],
   [
