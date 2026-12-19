@@ -7,9 +7,10 @@ interface Props {
 }
 const { project, t } = Astro.props;
 const Tag = project.url ? 'a' : 'article';
+const linkAttributes = project.url ? { href: project.url, target: '_blank', rel: 'noopener' } : {};
 ---
 
-<Tag class="project" href={project.url}>
+<Tag class="project" {...linkAttributes}>
   <span class:list={['mark', project.theme]} aria-hidden="true">
     {project.mark}
   </span>

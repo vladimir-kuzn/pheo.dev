@@ -12,5 +12,7 @@ const t = translate(locale);
   <span>
     © {site.copyrightYear} {site.name}
   </span>
-  <a href={site.source}>{t.source} ↗</a>
+  <a href={site.source} target="_blank" rel="noopener">
+    {t.source} ↗
+  </a>
 </footer>
