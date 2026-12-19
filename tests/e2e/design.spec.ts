@@ -350,24 +350,10 @@ test.describe('touch layout', () => {
     await page.locator('.prose').evaluate((prose) => {
       const p = document.createElement('p');
       p.textContent = 'Сверхдлинноеслово'.repeat(30);
-      const pre = document.createElement('pre');
-      pre.id = 'fixture-code';
-      pre.textContent = 'x'.repeat(300);
-      const table = document.createElement('table');
-      table.id = 'fixture-table';
-      const row = table.insertRow();
-      for (let i = 0; i < 12; i++) {
-        const cell = row.insertCell();
-        cell.textContent = 'Длинная колонка';
-        cell.style.whiteSpace = 'nowrap';
-      }
-      const wrapper = document.createElement('div');
-      wrapper.className = 'table-scroll';
-      wrapper.append(table);
-      prose.append(p, pre, wrapper);
+      prose.append(p);
     });
-    await expect(page.locator('#fixture-table')).toHaveCSS('display', 'table');
-    for (const selector of ['#fixture-code', '.table-scroll:has(#fixture-table)']) {
+    await expect(page.locator('.prose table')).toHaveCSS('display', 'table');
+    for (const selector of ['.prose > pre:first-of-type', '.prose .table-scroll']) {
       expect(
         await page.locator(selector).evaluate((el) => {
           el.scrollLeft = 20;

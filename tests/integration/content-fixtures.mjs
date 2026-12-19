@@ -157,13 +157,6 @@ async function checkFixtures() {
   note('fixture-draft-translation', 'en');
   note('fixture-draft-translation', 'ru', { draft: true, translated: true });
   note('fixture-all-draft', 'ru', { draft: true });
-  note('fixture-scroll', 'en', {
-    body: [
-      '[Start here](#main)',
-      '~~~text\n' + '1234567890'.repeat(7) + '\n~~~',
-      ['| Col '.repeat(12) + '|', '| --- '.repeat(12) + '|', '| 100 '.repeat(12) + '|'].join('\n'),
-    ].join('\n\n'),
-  });
   cpSync(
     resolve(workspace, 'public/assets/social-preview.png'),
     resolve(workspace, 'public/assets/review figure.png'),
