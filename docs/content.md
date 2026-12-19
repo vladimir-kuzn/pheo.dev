@@ -4,6 +4,12 @@
 
 Each directory under [src/content/notes](../src/content/notes) represents one article. Use lowercase ASCII letters and digits with single hyphens between words. The directory name becomes the public slug. Keep it stable after publication.
 
+## Markdown playground
+
+Compare the [source](../src/content/notes/markdown-playground/en.md) with `/en/notes/markdown-playground/`. The date 1900-01-01 keeps the note at the end of the archive. Change `updatedAt` when revising examples. Both versions are published and used in browser tests and Lighthouse.
+
+The note covers typography, nested lists and quotations, tasks, repeated headings, links, footnotes, tables, syntax highlighting, images and HTML. Use `:---`, `:---:` and `---:` to align columns. The converter moves alignment to `data-align` attributes to avoid inline styles. When extending the converter, add an example in both languages and an assertion to the [article tests](../tests/e2e/site.spec.ts). Keep invalid inputs and drafts in isolated builds.
+
 ## Publish an original
 
 Create `src/content/notes/cache-keys/en.md` with the following contents.

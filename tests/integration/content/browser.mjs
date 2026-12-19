@@ -44,8 +44,8 @@ export async function checkImageLayout(artifact, article, imageUrl) {
 
 export async function checkScrollRegions(artifact) {
   const { chromium, firefox, webkit, expect } = await import('@playwright/test');
-  const url = 'http://127.0.0.1:4173/en/notes/fixture-scroll/';
-  const body = readFileSync(resolve(artifact, 'en/notes/fixture-scroll/index.html'));
+  const url = 'http://127.0.0.1:4173/en/notes/markdown-playground/';
+  const body = readFileSync(resolve(artifact, 'en/notes/markdown-playground/index.html'));
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch();
     try {
@@ -56,18 +56,22 @@ export async function checkScrollRegions(artifact) {
         });
         await page.route('**/*', (r) => {
           if (r.request().url() === url) return r.fulfill({ contentType: 'text/html', body });
-          if (r.request().url() === new URL('/assets/grain.svg', url).href)
-            return r.fulfill({ path: resolve(artifact, 'assets/grain.svg') });
+          const path = new URL(r.request().url()).pathname;
+          if (path === '/assets/grain.svg' || path === '/assets/favicon.svg')
+            return r.fulfill({ path: resolve(artifact, '.' + path) });
           return r.abort();
         });
         await page.goto(url);
         const code = page.getByRole('group', { name: 'Code example 1' });
         const table = page.getByRole('group', { name: 'Table 1' });
         await expect(table.getByRole('table')).toHaveCSS('display', 'table');
-        await expect(table.getByRole('columnheader')).toHaveCount(12);
+        await expect(table.getByRole('columnheader')).toHaveCount(4);
         await expect(table.getByRole('cell')).toHaveCount(12);
-        await page.getByRole('link', { name: 'Start here' }).focus();
-        for (const region of [code, table]) {
+        for (const region of [table, code]) {
+          // The article has links between the two regions. Check each tab stop independently.
+          await region.focus();
+          await page.keyboard.press('Shift+Tab');
+          await expect(region).not.toBeFocused();
           await page.keyboard.press('Tab');
           await expect(region).toBeFocused();
           await expect(region).toHaveCSS('outline-style', 'solid');

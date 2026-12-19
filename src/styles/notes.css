@@ -183,6 +183,7 @@
 
 .prose table {
   border-collapse: collapse;
+  overflow-wrap: normal;
 }
 
 .prose th,
@@ -190,6 +191,18 @@
   border: var(--border-width) solid var(--line);
   padding: 6px 12px;
   text-align: start;
+}
+
+.prose [data-align='center'] {
+  text-align: center;
+}
+
+.prose [data-align='right'] {
+  text-align: right;
+}
+
+.prose summary {
+  cursor: pointer;
 }
 
 .prose code {
