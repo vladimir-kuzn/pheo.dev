@@ -66,59 +66,59 @@
     },
     {
       "name": "article-desktop-en-dark.png",
-      "bytes": 2201642,
-      "sha256": "dde6125e3f71ff064bca577ef20162c9b8533e428cb03b08e5a75cae7709a415",
+      "bytes": 2281774,
+      "sha256": "7677fa10f39f7e0f6306cf1c43ab8b744f19f9dc8099eae47fe98324077a9237",
       "width": 1440,
-      "height": 3532
+      "height": 3612
     },
     {
       "name": "article-desktop-en-light.png",
-      "bytes": 1863365,
-      "sha256": "081b054af2c52bb372a68f7b56bb448522da58a0bfaf22e5395fe7eafed961ca",
+      "bytes": 1933768,
+      "sha256": "bf6a7bf2a8bb261f565458579bfe77fef0f1ddcc0ac4942a79c4d257020f8d5e",
       "width": 1440,
-      "height": 3532
+      "height": 3612
     },
     {
       "name": "article-desktop-ru-dark.png",
-      "bytes": 2244855,
-      "sha256": "88e07489d4ce6db4e2b30f801727e9c3f44ac6e922f676412234a039d43919d5",
+      "bytes": 2346950,
+      "sha256": "9e64ba3d211e2d653977dfc1ea3447e4b81ed33f13eebe61f7a6b7e8b34307e4",
       "width": 1440,
-      "height": 3558
+      "height": 3660
     },
     {
       "name": "article-desktop-ru-light.png",
-      "bytes": 1907208,
-      "sha256": "eb2cd31cb06f976ebc824010c65d54229d1f358662be284a3e8bac829e1a41ea",
+      "bytes": 1996140,
+      "sha256": "3ead18bab6e7fb0cc07415131f3737b589d09dc91ba96850390e374ca5816b68",
       "width": 1440,
-      "height": 3558
+      "height": 3660
     },
     {
       "name": "article-mobile-en-dark.png",
-      "bytes": 846750,
-      "sha256": "a733ae268742bb2c6107b24494087f312ee971de1b56944c2f92717a1fdd97ad",
+      "bytes": 888959,
+      "sha256": "b4b1d7b58e52f08197ffc94756a36563209632c9bcf9c3b6e483086c38f0bb39",
       "width": 390,
-      "height": 4239
+      "height": 4404
     },
     {
       "name": "article-mobile-en-light.png",
-      "bytes": 742791,
-      "sha256": "e20de7f5463fb0e954ed809a0acf9e44a07e2d3c187b1e840cce3fcd16e45b62",
+      "bytes": 780917,
+      "sha256": "7456e5d5a02550c691231f306ddb0755b713077779cf3fbc9136dffa372dcc9f",
       "width": 390,
-      "height": 4239
+      "height": 4404
     },
     {
       "name": "article-mobile-ru-dark.png",
-      "bytes": 895711,
-      "sha256": "e7fe5648f805f821f4caf9d30ca73d86b5363ef9ee67517475643870a4e4f9ba",
+      "bytes": 951562,
+      "sha256": "4e6966b209aa063c133ff960b4871ba9e3df4028219a5b2b88b28dae018cea8b",
       "width": 390,
-      "height": 4433
+      "height": 4619
     },
     {
       "name": "article-mobile-ru-light.png",
-      "bytes": 787678,
-      "sha256": "7f87bd24c0eae8f2bde297ec1dc1d963ea36f09e9b0352df134de2e0f2edf0b0",
+      "bytes": 837354,
+      "sha256": "202cb1e3d3cc4885fa0f90faad4c7c18c32a73cd33b7ac0de54718acb1e841e3",
       "width": 390,
-      "height": 4433
+      "height": 4619
     },
     {
       "name": "home-desktop-en-dark.png",
