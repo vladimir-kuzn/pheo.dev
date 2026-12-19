@@ -1,3 +1,5 @@
+import { projectVersions, projectSchema } from '../src/data/project-model.ts';
+import { linkNotes, parseRelations } from '../src/data/relations.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { groupNotes, version, parseNoteId } from '../src/data/note-model.ts';
@@ -118,4 +120,61 @@ test('raw YAML date checks reject normalization before schema validation', () =>
     () => validateRawDates(source('2024-02-29', '2024-02-31'), 'invalid/en.md'),
     /updatedAt/,
   );
+});
+
+test('relations apply to all translations, allow shared notes and hide drafts', () => {
+  const notes = linkNotes(
+    [
+      entry('shared/en'),
+      entry('shared/ru', { translated: true }),
+      entry('draft/en', { draft: true }),
+      entry('other/ru'),
+      entry('free/en'),
+    ],
+    [{ slug: 'a' }, { slug: 'b' }],
+    parseRelations('a: [shared, draft, other]\nb: [shared]'),
+  );
+  assert.deepEqual(
+    notes.map((n) => [n.slug, n.projectSlugs]),
+    [
+      ['free', []],
+      ['other', ['a']],
+      ['shared', ['a', 'b']],
+    ],
+  );
+  assert.deepEqual(Object.keys(notes[2].versions), ['en', 'ru']);
+});
+
+test('relations reject malformed YAML, duplicate links and missing targets', () => {
+  for (const text of ['a: [', 'a: [n]\na: []', 'a: n', 'a: [n/ru]', 'a: [1]', '[]']) {
+    assert.throws(() => parseRelations(text), /relations.yaml/);
+  }
+  const link = (text) => linkNotes([entry('n/en')], [{ slug: 'a' }], parseRelations(text));
+  assert.throws(() => link('a: [n,n]'), /duplicate link a → n/);
+  assert.throws(() => link('b: [n]'), /unknown project b/);
+  assert.throws(() => link('a: [missing]'), /unknown note missing for a/);
+  assert.deepEqual(link('{}')[0].projectSlugs, []);
+});
+
+test('projects require unique slugs, exact translation pairs and strict frontmatter', () => {
+  const project = { slug: 'pheo-dev' };
+  const en = { id: 'pheo-dev/en' };
+  const ru = { id: 'pheo-dev/ru' };
+  assert.equal(projectVersions([project], [en, ru]).get(ru.id), ru);
+  assert.throws(() => projectVersions([project, project], [en, ru]), /Duplicate project/);
+  assert.throws(() => projectVersions([{ slug: 'Bad' }], []), /Invalid project/);
+  assert.throws(
+    () => projectVersions([project], [en]),
+    /Missing project translations: pheo-dev\/ru/,
+  );
+  for (const id of ['extra/en', 'pheo-dev/fr', 'pheo-dev/en', 'pheo-dev/subdir/en']) {
+    assert.throws(() => projectVersions([project], [en, ru, { id }]), /Unexpected project file/);
+  }
+  for (const data of [
+    { title: ' ' },
+    { title: 'Website', intro: '' },
+    { title: 'Website', notes: [] },
+  ]) {
+    assert.equal(projectSchema.safeParse(data).success, false);
+  }
 });

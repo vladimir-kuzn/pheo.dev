@@ -1,11 +1,15 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { groupNotes, type GroupedNote } from './note-model.ts';
+import source from '../content/relations.yaml?raw';
+import { projects } from './site.ts';
+import { linkNotes, parseRelations } from './relations.ts';
+
+const relations = parseRelations(source);
 
 export type NoteEntry = CollectionEntry<'notes'>;
-export type Note = GroupedNote<NoteEntry>;
+export type Note = ReturnType<typeof linkNotes<NoteEntry>>[number];
 
 export async function getNotes(): Promise<Note[]> {
-  return groupNotes(await getCollection('notes'));
+  return linkNotes(await getCollection('notes'), projects, relations);
 }
 
 export { version, formatDate } from './note-model.ts';

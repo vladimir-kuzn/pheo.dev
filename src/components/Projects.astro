@@ -1,16 +1,28 @@
 ---
 import { projects } from '../data/site';
-import type { Messages } from '../i18n';
+import { translate, type Locale } from '../i18n';
 import ProjectCard from './ProjectCard.astro';
 interface Props {
-  t: Messages;
+  locale: Locale;
 }
-const { t } = Astro.props;
+const { locale } = Astro.props;
+const t = translate(locale);
+const groups = [
+  { title: t.projects, items: projects.filter((p) => p.featured) },
+  { title: t.otherProjects, items: projects.filter((p) => !p.featured) },
+];
 ---
 
-<section class="home-section" id="work">
-  <h2 class="eyebrow">{t.projects}</h2>
-  {projects.map((project) => (
-    <ProjectCard project={project} t={t} />
-  ))}
-</section>
+<div id="work">
+  {groups.map(
+    ({ title, items }) =>
+      items.length > 0 && (
+        <section class="home-section">
+          <h2 class="eyebrow">{title}</h2>
+          {items.map((project) => (
+            <ProjectCard project={project} t={t} locale={locale} />
+          ))}
+        </section>
+      ),
+  )}
+</div>

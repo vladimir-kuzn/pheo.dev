@@ -15,6 +15,7 @@ const pages = [
   ['home', ''],
   ['archive', 'notes/'],
   ['article', 'notes/markdown-playground/'],
+  ['project', 'projects/pheo-dev/'],
 ];
 const gzip = (data) => gzipSync(data, { level: 9 }).length;
 
@@ -115,7 +116,7 @@ try {
 
   const failures = [];
   const summary = [];
-  // Sample the larger localized home and article on mobile to limit Lighthouse runtime.
+  // Sample the larger localized home, article and project on mobile to limit Lighthouse runtime.
   const matrix = [
     ...['en', 'ru'].flatMap((locale) =>
       pages.map(([name, path]) => ['desktop', locale, name, path]),

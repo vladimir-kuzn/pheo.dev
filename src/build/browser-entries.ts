@@ -12,8 +12,8 @@ const sources = {
   redirect: redirectSource,
 };
 
-export function documentScript(locale: Locale, article: boolean): string {
-  return documentCode(sources, locale, article);
+export function documentScript(locale: Locale, hasProse: boolean): string {
+  return documentCode(sources, locale, hasProse);
 }
 
 export function redirectScript(): string {

@@ -5,6 +5,7 @@ import {
   missingPage,
   languages,
   article,
+  projectPage,
   routes,
   colors,
   route,
@@ -106,7 +107,9 @@ for (const path of routes) {
     const selectors =
       path === article
         ? ['.note-title span', '.note-meta p', '.note-toc a']
-        : ['.note-row h2, .note-row h3', '.note-row p'];
+        : path === projectPage
+          ? ['.note-title', '.note-meta p', '.prose h2']
+          : ['.note-row h2, .note-row h3', '.note-row p'];
 
     if (path === 'notes/') selectors.push('.archive h1');
 

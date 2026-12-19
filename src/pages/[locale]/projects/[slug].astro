@@ -1,0 +1,72 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import NoteList from '../../../components/NoteList.astro';
+import { projectVersions } from '../../../data/project-model';
+import { projects, type Project } from '../../../data/site';
+import { getNotes, type Note } from '../../../data/notes';
+import { locales, translate, type Locale } from '../../../i18n';
+import { projectUrl, homeUrl } from '../../../i18n/routes';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('projects');
+  const versions = projectVersions(projects, entries);
+  const notes = await getNotes();
+  return projects.flatMap((project) => {
+    const related = notes.filter((note) => note.projectSlugs.includes(project.slug));
+    return locales.map((locale) => {
+      const entry = versions.get(project.slug + '/' + locale);
+      if (!entry) throw new Error('Missing translation: ' + project.slug + '/' + locale);
+      return {
+        params: { locale, slug: project.slug },
+        props: { locale, project, related, entry },
+      };
+    });
+  });
+}
+interface Props {
+  locale: Locale;
+  project: Project;
+  related: Note[];
+  entry: CollectionEntry<'projects'>;
+}
+const { locale, project, related, entry } = Astro.props;
+const t = translate(locale);
+const { Content } = await render(entry);
+const description = t[project.description];
+
+const links = { en: projectUrl('en', project.slug), ru: projectUrl('ru', project.slug) };
+---
+
+<BaseLayout
+  locale={locale}
+  links={links}
+  meta={{ kind: 'project', title: project.name + ' — ' + entry.data.title, description }}
+>
+  <article class="note-article">
+    <a class="back-link" href={homeUrl(locale) + '#work'}>
+      ← {t.backToProjects}
+    </a>
+    <h1 class="note-title">{project.name}</h1>
+    <div class="note-meta">
+      <p>{project.stack.join(' · ')}</p>
+      {project.link && (
+        <div class="links">
+          <a href={project.link.url} target="_blank" rel="noopener">
+            {t[project.link.label]} ↗
+          </a>
+        </div>
+      )}
+    </div>
+    <div class="prose">
+      <p>{entry.data.intro ?? description}</p>
+      <Content />
+    </div>
+  </article>
+  {related.length > 0 && (
+    <section class="home-section">
+      <h2 class="eyebrow">{t.relatedNotes}</h2>
+      <NoteList notes={related} locale={locale} />
+    </section>
+  )}
+</BaseLayout>

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import {
   article,
+  projectPage,
   expect,
   guard,
   languages,
@@ -93,7 +94,7 @@ async function keyboardFocus(page: Page) {
 }
 
 async function printPages(page: Page, locale: Language, theme: Theme) {
-  for (const path of ['', article]) {
+  for (const path of ['', article, projectPage]) {
     expect((await page.goto(route(locale, path)))?.ok()).toBe(true);
     for (const mode of ['auto', 'light', 'dark']) {
       await page.evaluate((value) => {
@@ -112,7 +113,7 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
           .locator('html')
           .evaluate((el) => getComputedStyle(el).getPropertyValue('--ink').trim()),
       ).toBe('#000');
-      if (path) {
+      if (path === article) {
         const blocks = page.locator('.prose .astro-code');
         expect(await blocks.count()).toBeGreaterThan(0);
         for (const block of await blocks.all()) {
@@ -133,7 +134,7 @@ async function printPages(page: Page, locale: Language, theme: Theme) {
           expect(palette.actual).toEqual(palette.expected);
         }
       }
-      const name = path ? 'article' : 'home';
+      const name = path === projectPage ? 'project' : path ? 'article' : 'home';
       await page.pdf({
         path: resolve(output, `print-${locale}-${theme}-${mode}-${name}.pdf`),
         format: 'A4',
@@ -215,8 +216,8 @@ for (const locale of languages) {
         report(`focus-${locale}-${theme}`, focus);
         issues.push(...failures);
         report(`responsive-${locale}-${theme}`, { results, issues });
-        expect(focus).toHaveLength(6);
-        expect(results).toHaveLength(36);
+        expect(focus).toHaveLength(routes.length * 2);
+        expect(results).toHaveLength(routes.length * (widths.length + 1));
         expect(issues).toEqual([]);
       });
     });

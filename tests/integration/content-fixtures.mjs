@@ -152,6 +152,19 @@ async function checkMarkdownDiagnostics() {
 async function checkFixtures() {
   copyProject(repo, workspace, ['README.md', 'README.ru.md']);
 
+  writeFileSync(
+    resolve(workspace, 'src/content/relations.yaml'),
+    'freshcraft: [fixture-en-only, fixture-draft-translation, fixture-all-draft]\npheo-dev: [fixture-en-only, fixture-ru-only]\n',
+  );
+  const projectSource = resolve(workspace, 'src/content/projects/pheo-dev/en.md');
+  const original = readFileSync(projectSource, 'utf8');
+  writeFileSync(
+    projectSource,
+    original +
+      '\n![Project diagram](' +
+      svgPath +
+      ')\n\n```js\nconst example = "A long line that scrolls on a phone";\n```\n',
+  );
   note('fixture-en-only', 'en');
   note('fixture-ru-only', 'ru');
   note('fixture-draft-translation', 'en');
@@ -235,6 +248,13 @@ async function checkFixtures() {
   }
 
   const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');
+  const projectPage = resolve(artifact, 'en/projects/pheo-dev/index.html');
+  function projectDiagram() {
+    const image = articleImages(projectPage).find((image) => image.src === svgPath);
+    assert(image);
+    return [image.width, image.height];
+  }
+  assert.deepEqual(projectDiagram(), ['640', '480']);
   const initialDiagrams = articleImages(diagramArticle);
   assert.equal(initialDiagrams.length, 4);
   for (const diagram of initialDiagrams.slice(0, 2)) {
@@ -259,6 +279,7 @@ async function checkFixtures() {
   writeDiagram(svgPath, 'viewBox="10,  20, 960, 540"');
   const rebuilt = run('node_modules/.bin/astro', ['build']);
   assert.equal(rebuilt.status, 0, rebuilt.output);
+  assert.deepEqual(projectDiagram(), ['960', '540']);
   const [updatedDiagram] = articleImages(diagramArticle);
   assert(updatedDiagram);
   assert.equal(updatedDiagram.src, svgPath);
@@ -313,6 +334,15 @@ async function checkFixtures() {
     }
   }
 
+  const extraTranslation = resolve(workspace, 'src/content/projects/pheo-dev/fr.md');
+  try {
+    writeFileSync(extraTranslation, original);
+    const rejected = run('node_modules/.bin/astro', ['build']);
+    assert.notEqual(rejected.status, 0, rejected.output);
+    assert.match(rejected.output, /Unexpected project file: pheo-dev\/fr\.md/);
+  } finally {
+    rmSync(extraTranslation, { force: true });
+  }
   await checkMarkdownDiagnostics();
   console.log('PASS: isolated locales, drafts, escaping, anchors, images and reading time');
 }

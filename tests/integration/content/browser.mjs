@@ -45,6 +45,8 @@ export async function checkImageLayout(artifact, article, imageUrl) {
 export async function checkScrollRegions(artifact) {
   const { chromium, firefox, webkit, expect } = await import('@playwright/test');
   const url = 'http://127.0.0.1:4173/en/notes/markdown-playground/';
+  const projectUrl = new URL(url).origin + '/en/projects/pheo-dev/';
+  const projectBody = readFileSync(resolve(artifact, 'en/projects/pheo-dev/index.html'));
   const body = readFileSync(resolve(artifact, 'en/notes/markdown-playground/index.html'));
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch();
@@ -52,15 +54,27 @@ export async function checkScrollRegions(artifact) {
       for (const javaScriptEnabled of [false, true]) {
         const page = await browser.newPage({
           javaScriptEnabled,
+          reducedMotion: 'reduce',
           viewport: { width: 320, height: 800 },
         });
         await page.route('**/*', (r) => {
+          if (r.request().url() === projectUrl)
+            return r.fulfill({ contentType: 'text/html', body: projectBody });
           if (r.request().url() === url) return r.fulfill({ contentType: 'text/html', body });
           const path = new URL(r.request().url()).pathname;
           if (path === '/assets/grain.svg' || path === '/assets/favicon.svg')
             return r.fulfill({ path: resolve(artifact, '.' + path) });
           return r.abort();
         });
+        await page.goto(projectUrl);
+        const projectCode = page
+          .locator('.prose pre')
+          .filter({ hasText: 'A long line that scrolls on a phone' });
+        await expect(projectCode).toHaveAttribute('tabindex', '0');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        if (javaScriptEnabled) await expect(projectCode).not.toHaveAttribute('tabindex');
+        else await expect(projectCode).toHaveAttribute('tabindex', '0');
+        await page.setViewportSize({ width: 320, height: 800 });
         await page.goto(url);
         const code = page.getByRole('group', { name: 'Code example 1' });
         const table = page.getByRole('group', { name: 'Table 1' });

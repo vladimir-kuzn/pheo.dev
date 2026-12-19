@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { copyProject, createWorkspace, removeWorkspace, runNode } from '../support/workspace.mjs';
 
@@ -26,11 +26,24 @@ function run(script, args, cwd) {
 try {
   copyProject(repo, workspace);
 
-  rmSync(resolve(workspace, 'src/content/notes'), { recursive: true });
-  const playground = 'src/content/notes/markdown-playground';
-  cpSync(resolve(repo, playground), resolve(workspace, playground), {
-    recursive: true,
-  });
+  for (const [collection, slugs] of Object.entries({
+    notes: ['markdown-playground'],
+    projects: ['pheo-dev'],
+  })) {
+    const path = 'src/content/' + collection;
+    rmSync(resolve(workspace, path), { recursive: true });
+    for (const slug of slugs)
+      cpSync(resolve(repo, path, slug), resolve(workspace, path, slug), { recursive: true });
+  }
+  // Only the secondary card is under test. Keep it independent of other live projects.
+  const secondary = resolve(workspace, 'src/content/projects/everstyle');
+  mkdirSync(secondary);
+  for (const language of ['en', 'ru'])
+    writeFileSync(resolve(secondary, language + '.md'), '---\ntitle: Everstyle\n---\n');
+  writeFileSync(
+    resolve(workspace, 'src/content/relations.yaml'),
+    'pheo-dev: [markdown-playground]\n',
+  );
   for (const path of ['i18n/en.json', 'i18n/ru.json', 'data/site.ts']) {
     const source = path.endsWith('.ts') ? path + '.txt' : path;
     cpSync(resolve(fixture, source), resolve(workspace, 'src', path));

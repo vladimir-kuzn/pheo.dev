@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { test, expect, route, languages, colors, article } from './fixtures';
+import { test, expect, route, languages, colors, article, projectPage } from './fixtures';
 
 const reference = resolve('tests/visual/reference');
 type ReferenceImage = {
@@ -19,13 +19,14 @@ const pages = [
   ['home', ''],
   ['archive', 'notes/'],
   ['article', article],
+  ['project', projectPage],
 ] as const;
 
 // Full-page Chromium captures share renderer resources; serialize the visual matrix.
 test.describe.configure({ mode: 'default' });
 
 test.beforeAll(() => {
-  expect(manifest.files).toHaveLength(24);
+  expect(manifest.files).toHaveLength(pages.length * 8);
   expect(readdirSync(reference).sort()).toEqual(manifest.files.map((file) => file.name).sort());
   for (const file of manifest.files) {
     const data = readFileSync(resolve(reference, file.name));

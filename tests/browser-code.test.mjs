@@ -23,6 +23,7 @@ test('expected executable code is deterministic and specific to the route kind',
     assert.equal(home, documentCode(sources, locale, false));
     assert.equal(archive, home);
     assert.equal(article, documentCode(sources, locale, true));
+    assert.equal(scriptForRoute(sources, '/' + locale + '/projects/pheo-dev/'), article);
     assert.notEqual(article, home);
     assert.notEqual(redirect, home);
     assert.throws(

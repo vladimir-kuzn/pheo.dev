@@ -10,13 +10,14 @@ function containingTable(cell) {
   return parent;
 }
 
-function checkContents(all, prose, locale, path) {
+function checkContents(all, prose, locale, path, article) {
   const headings = nodes(prose).filter((node) => /^h[1-6]$/.test(node.tagName));
   // The navigation heading must not mask a missing H2 in the article itself.
   if (headings.length) assert.equal(headings[0].tagName, 'h2', 'Article must start at H2: ' + path);
   for (const heading of headings)
     assert(attrs(heading).id?.startsWith(locale + '-'), 'Missing localized heading ID: ' + path);
 
+  if (!article) return;
   const toc = all.filter((node) => node.tagName === 'nav' && classHas(node, 'note-toc'));
   assert.equal(toc.length, headings.length >= 4 ? 1 : 0, 'Table of contents count: ' + path);
   if (!toc.length) return;
@@ -135,7 +136,7 @@ function extractReferences(all, path, locales) {
   return { links, languages, alternates, metadata, scripts, jsonld };
 }
 
-export function readPage(path, { origin, locales, notFoundPath }) {
+export function readPage(path, { route, origin, locales, notFoundPath }) {
   const source = readFileSync(path, 'utf8');
   const parseErrors = [];
   const tree = parse(source, {
@@ -175,8 +176,9 @@ export function readPage(path, { origin, locales, notFoundPath }) {
       all.filter((n) => classHas(n, name)),
       path + ': ' + name,
     );
-  const prose = variants.length ? section('prose') : undefined;
-  if (prose) checkContents(all, prose, lang, path);
+  const prose =
+    variants.length || route.startsWith('/' + lang + '/projects/') ? section('prose') : undefined;
+  if (prose) checkContents(all, prose, lang, path, variants.length > 0);
   const metadataNodes = prose ? nodes(section('note-meta')) : [];
   const doc = {
     source,
