@@ -8,8 +8,8 @@ import { articleImages, checkAnchors, checkRenderedContent } from './content/ass
 
 const mode = process.argv[2];
 assert(
-  process.argv.length <= 3 && [undefined, '--browser', '--browser-only'].includes(mode),
-  'Expected no arguments, --browser or --browser-only',
+  process.argv.length <= 3 && [undefined, '--browser'].includes(mode),
+  'Expected no arguments or --browser',
 );
 const repo = process.cwd();
 const workspace = createWorkspace('pheo-content-fixtures');
@@ -236,11 +236,9 @@ async function checkFixtures() {
   const artifact = resolve(workspace, 'dist');
   checkAnchors(artifact);
   const imageArticle = checkRenderedContent(artifact, imageUrl);
-  if (mode === '--browser' || mode === '--browser-only') {
+  if (mode === '--browser') {
     await checkImageLayout(artifact, imageArticle, imageUrl);
     await checkScrollRegions(artifact);
-    // The required static gate already ran the rebuild and rejection cases.
-    if (mode === '--browser-only') return;
   }
 
   const diagramArticle = resolve(artifact, 'en/notes/fixture-diagram/index.html');

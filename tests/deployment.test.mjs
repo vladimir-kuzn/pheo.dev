@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -9,22 +9,54 @@ import { parse } from 'yaml';
 const workflow = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
 const { deploy, production } = workflow.jobs;
 
-test('browser-only fixtures depend on full static checks and run alongside the visual mutation', () => {
-  const { validate, browser } = workflow.jobs;
-  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
-  const verify = scripts.verify.split(' && ');
-  const required = (job, command) =>
-    job.steps.some((step) => step.run === command && !step.if && !step['continue-on-error']);
-  assert.equal(browser.needs, 'validate');
-  assert(required(validate, 'npm run verify:static'));
-  assert.equal(verify[0], 'npm run verify:static');
-  assert(scripts['verify:static'].split(' && ').includes('npm run test:fixtures'));
-  for (const command of [
-    'npm run test:fixtures -- --browser-only',
-    'npm run test:visual -- --with-mutation',
-  ]) {
-    assert(required(browser, command), command);
-    assert(verify.includes(command), command);
+test('only content and documentation PRs skip extended checks', () => {
+  const scope = workflow.jobs.validate.steps.find((step) => step.id === 'scope');
+  const cwd = mkdtempSync(join(tmpdir(), 'pheo-scope-'));
+  const output = join(cwd, '.git', 'output');
+  const env = { PATH: process.env.PATH, HOME: cwd, TMPDIR: tmpdir(), GITHUB_OUTPUT: output };
+  const git = (...args) => execFileSync('git', args, { cwd, env });
+  const commit = () => git('commit', '--allow-empty', '-qm', 'fixture');
+  try {
+    git('init', '-q');
+    git('config', 'user.name', 'Test');
+    git('config', 'user.email', 'test@example.org');
+    commit();
+    for (const [event, paths, full] of [
+      [
+        'pull_request',
+        ['README.md', 'docs/previews/home.png', 'src/content/notes/demo/ru.md'],
+        false,
+      ],
+      ['pull_request', ['docs/testing.md', 'src/build/a.ts'], true],
+      ['pull_request', ['tests/fixtures/sample.md'], true],
+      ['pull_request', ['.github/workflows/ci.yml'], true],
+      ['push', ['README.md'], true],
+      ['workflow_dispatch', ['docs/testing.md'], true],
+    ]) {
+      for (const path of paths) {
+        mkdirSync(dirname(join(cwd, path)), { recursive: true });
+        writeFileSync(join(cwd, path), event);
+      }
+      git('add', ...paths);
+      commit();
+      writeFileSync(output, '');
+      execFileSync('bash', ['-ec', scope.run], { cwd, env: { ...env, GITHUB_EVENT_NAME: event } });
+      assert.equal(readFileSync(output, 'utf8').trim(), 'full=' + full, event + ' ' + paths);
+    }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('only deployment receives write permissions and previews are manual', () => {
+  const previews = parse(readFileSync('.github/workflows/previews.yml', 'utf8'));
+  assert.deepEqual(previews.on, { workflow_dispatch: null });
+  for (const config of [workflow, previews]) {
+    assert.deepEqual(config.permissions, { contents: 'read' });
+    for (const job of Object.values(config.jobs)) {
+      if (job !== deploy)
+        assert.deepEqual(job.permissions ?? config.permissions, { contents: 'read' });
+    }
   }
 });
 
@@ -37,10 +69,10 @@ test('only pushes to main, pull requests and manual runs trigger CI/CD', () => {
 });
 
 test('deployment credentials and jobs are restricted to verified main runs', () => {
-  assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.match(workflow.concurrency.group, /refs\/heads\/main.*pages/);
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
-  assert.deepEqual(deploy.needs, ['validate', 'browser', 'audit']);
+  assert.deepEqual(new Set(deploy.needs), new Set(['validate', 'browser', 'audit']));
+  assert.equal(workflow.jobs.browser.needs, 'validate');
   assert.equal(
     deploy.if,
     "github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')",
@@ -52,15 +84,12 @@ test('deployment credentials and jobs are restricted to verified main runs', () 
     'id-token': 'write',
   });
   assert.equal(deploy.environment.name, 'github-pages');
-  assert.equal(deploy.env.PAGES_ARTIFACT, 'github-pages-${{ github.run_attempt }}');
+  assert.match(deploy.env.PAGES_ARTIFACT, /github\.run_attempt/);
   const archive = deploy.steps.find((step) => step.id === 'pages_archive');
   const publication = deploy.steps.find((step) => step.id === 'deployment');
   assert.equal(archive.with.name, '${{ env.PAGES_ARTIFACT }}');
-  assert.equal(publication.with.artifact_name, '${{ env.PAGES_ARTIFACT }}');
-  assert.equal(
-    deploy.steps.find((step) => step.id === 'deployment').if,
-    "steps.latest.outputs.deploy == 'true'",
-  );
+  assert.equal(publication.with.artifact_name, archive.with.name);
+  assert.equal(publication.if, "steps.latest.outputs.deploy == 'true'");
   for (const job of [workflow.jobs.browser, deploy, production]) {
     const artifact = job.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'));
     assert.equal(artifact.with['digest-mismatch'], 'error');
@@ -68,31 +97,6 @@ test('deployment credentials and jobs are restricted to verified main runs', () 
   }
   assert.equal(production.needs, 'deploy');
   assert.equal(production.if, "needs.deploy.outputs.published == 'true'");
-  assert.equal(production.permissions, undefined);
-});
-
-test('README publication is isolated from pull requests and deployment credentials', () => {
-  const { browser, readme } = workflow.jobs;
-  assert.deepEqual(readme.needs, ['browser', 'production']);
-  assert.equal(
-    readme.if,
-    "github.ref == 'refs/heads/main' && needs.production.result == 'success'",
-  );
-  assert.deepEqual(readme.permissions, { contents: 'write' });
-  assert.equal(browser.permissions, undefined);
-  const capture = browser.steps.findIndex((step) => step.run === 'node tools/readme-preview.mjs');
-  const performance = browser.steps.findIndex((step) => step.run === 'npm run test:performance');
-  assert(capture > performance && performance >= 0);
-  const upload = browser.steps.find((step) => step.with?.name === 'readme-assets');
-  assert.equal(upload.with.path, 'test-artifacts/readme/');
-  const download = readme.steps.find((step) => step.with?.name === 'readme-assets');
-  assert.equal(download.with['digest-mismatch'], 'error');
-  const publish = readme.steps.find(
-    (step) => step.name === 'Publish generated assets to their own branch',
-  );
-  assert(publish.run.includes('git push origin HEAD:refs/heads/readme-assets'));
-  assert(publish.run.includes('https://pheo.dev/version.json'));
-  assert.doesNotMatch(publish.run, /git push[^\n]*--force/);
 });
 
 test('Pages publication waits for the exact archive uploaded by this attempt', () => {

@@ -8,11 +8,12 @@ Use a Git checkout with the [README toolchain](../README.md#quick-start) and run
 
 | Command | Coverage |
 | --- | --- |
-| `npm run verify:local` | Prettier, ESLint, Stylelint, Markdownlint, strict Astro type checking, unit tests, build and artifact validation |
-| `npm run verify:static` | Local checks plus workflow lint, Python syntax, artifact mutations and content fixtures |
-| `npm run verify` | Static checks followed by Playwright, browser fixtures, exact visual comparisons, a visual mutation and Lighthouse |
+| `npm run verify` | Prettier, ESLint, Stylelint, Markdownlint, strict Astro type checking, unit tests, build and artifact validation |
+| `npm run verify:full` | Everything in `verify` plus workflow lint, Python syntax, mutations, fixtures, Playwright, visual comparisons and Lighthouse |
 
-Use `npm run format:check` to check formatting. `npm run format` rewrites files. Markdownlint covers Markdown separately. `npm run lint` includes workflow lint. [The actionlint wrapper](../tools/actionlint.mjs) needs Git repository metadata, network access and `tar` on Linux. It checks the pinned archive digest before use and caches the download under `.cache/`.
+CI runs the full suite before deployment, on manual runs and on PRs with code, configuration or test changes. PRs limited to root Markdown files, `docs/` and `src/content/notes/` skip mutations, content fixtures and Lighthouse. They still run all functional, accessibility, layout and visual checks on top of `verify`, workflow lint and Python syntax checks.
+
+Use `npm run format:check` to check formatting. `npm run format` rewrites files. Markdownlint covers Markdown separately. Run `node tools/actionlint.mjs` to lint workflows. [The actionlint wrapper](../tools/actionlint.mjs) needs Git repository metadata, network access and `tar` on Linux. It checks the pinned archive digest before use and caches the download under `.cache/`.
 
 The [dependency audits](security.md#dependencies) run separately in CI. The [production smoke test](deployment.md#verify-a-release) needs an actual published revision and its artifact.
 
@@ -24,9 +25,9 @@ The [Dev Container](../.devcontainer/devcontainer.json) supports GitHub Codespac
 npm run dev -- --host 0.0.0.0
 ```
 
-Stop the development server before running tests if needed. Run `npm run verify:static` and `npm run test:e2e` (the former builds the site). The Python virtual environment is already on `PATH`. After dependency changes, rerun `bash .devcontainer/setup.sh`; rebuild the container after toolchain changes. Use a separate checkout for native development or reinstall dependencies when switching between host and container architectures.
+Stop the development server before running tests if needed. Run `npm run verify` and `npm run test:e2e` (the former builds the site). The Python virtual environment is already on `PATH`. After dependency changes, rerun `bash .devcontainer/setup.sh`; rebuild the container after toolchain changes. Use a separate checkout for native development or reinstall dependencies when switching between host and container architectures.
 
-The Dev Container is a local development environment; CI does not build or test it separately. The main CI workflow runs the full validation and browser suite on Ubuntu 24.04 x86_64, including exact visual comparisons and Lighthouse measurements. Container fonts, libraries and hardware can differ, so the Linux CI job remains the reference environment. The full `npm run verify` remains available for local diagnostics.
+CI uses Ubuntu 24.04 x86_64 as the reference for exact visual comparisons and Lighthouse. Local fonts, libraries and hardware can differ. CI does not test the Dev Container separately.
 
 ## Full environment
 
@@ -36,24 +37,24 @@ CI uses Ubuntu 24.04 x86_64, Python 3.12.16 and the Node.js and npm versions in 
 python3.12 -m venv .venv
 . .venv/bin/activate
 node node_modules/@playwright/test/cli.js install --with-deps chromium firefox webkit
-npm run verify
+npm run verify:full
 ```
 
-The virtual environment supplies `python` for syntax checks. No Python packages are needed for this suite. On macOS, install the browsers with `node node_modules/@playwright/test/cli.js install chromium firefox webkit`, then run `npm run verify:static`, `npm run test:e2e` and `npm run test:fixtures -- --browser-only`. Use the Linux CI job for exact pixels.
+The virtual environment supplies `python3` for syntax checks. No Python packages are needed for this suite. On macOS, install the browsers with `node node_modules/@playwright/test/cli.js install chromium firefox webkit`, then run `npm run verify`, `npm run test:e2e` and `node tests/integration/content-fixtures.mjs --browser`. Use the Linux CI job for exact pixels.
 
 ## Source and artifact failures
 
-- `npm run check` checks Astro and TypeScript. `npm run test:unit` exercises the content model, preferences, routing, metadata, compiler, policy, performance thresholds and workflow behavior.
+- `npm run check` checks Astro and TypeScript. `npm test` exercises the content model, preferences, routing, metadata, compiler, policy, performance thresholds and workflow behavior.
 - `npm run build` produces `dist/`. Run `npm run test:integration` with the same `GITHUB_SHA` environment as the build. The [validator](../tests/integration/artifact.mjs) derives routes from source, parses HTML and XML, and checks links, IDs, languages, feeds, SEO, CSP, build identity and sizes. The checks are grouped by contract in [`tests/integration/artifact/`](../tests/integration/artifact). For a missing target, inspect the emitted path and fragment as well as the source link.
-- `npm run test:mutations` damages temporary copies of a passing build. Each change must trigger the intended diagnostic. A failure for a different reason can hide a regression. Check the unmodified artifact first.
-- `npm run test:fixtures` builds isolated notes with single languages, translations, drafts, unusual headings, images and invalid input. HTML fixture assertions inspect parsed elements and attributes. A rejected fixture must fail for the expected reason; temporary changes are restored or removed in `finally`. The browser job repeats the initial fixture build with `--browser-only` to test delayed images and keyboard scrolling with and without scripts.
+- `node tests/integration/mutations.mjs` damages temporary copies of a passing build. Each change must trigger the intended diagnostic. A failure for a different reason can hide a regression. Check the unmodified artifact first.
+- `node tests/integration/content-fixtures.mjs` builds isolated notes with single languages, translations, drafts, unusual headings, images and invalid input. HTML fixture assertions inspect parsed elements and attributes. A rejected fixture must fail for the expected reason; temporary changes are restored or removed in `finally`. Full runs use `--browser` to also test delayed images and keyboard scrolling with and without scripts.
 
 ## Browser failures
 
 Run `npm run test:e2e` after a build. The [Playwright projects](../playwright.config.ts) use isolated contexts, zero retries and a [loopback server](../tests/support/static-server.mjs) with trailing slash and 404 handling. The request guard checks external requests, failed responses, page errors and CSP violations. Only the specific missing-page fixture may return 404. Outbound destinations need separate review.
 
 - Chromium, Firefox and WebKit cover locale selection, themes, history, portfolio rendering and script-free navigation. Functional suites are grouped by behavior under [`tests/e2e/`](../tests/e2e); portfolio assertions derive expectations from the configured projects, while visual fixtures remain independent. The archive navigation test uses reduced motion so smooth scrolling cannot intercept the next click. Chromium and WebKit also check touch events. Firefox runs narrow and wide viewports but skips the two touch cases because it lacks Playwright's `isMobile` support.
-- `npm run test:a11y` runs Chromium axe checks across themes and viewports, keyboard and forced-color checks, and browser text scaling. `npm run test:design` exercises responsive geometry, computed text resizing, sequential focus, print and touch layout.
+- `npx playwright test --project=accessibility` runs Chromium axe checks across themes and viewports, keyboard and forced-color checks, and browser text scaling. `npx playwright test --project=design` exercises responsive geometry, computed text resizing, sequential focus, print and touch layout.
 - Inspect traces and screenshots under `test-artifacts/playwright/` and layout diagnostics under `test-artifacts/design/`. Preserve relevant failures before another Playwright run reuses the output directory. Use `TEST_DIST` to point Playwright at another build or `DESIGN_OUTPUT` to redirect design diagnostics.
 
 Emulation does not establish screen-reader behavior, WCAG conformance or physical device support. For manual coverage, record the revision, OS, browser and assistive technology versions. Check language switching, article fragments, theme changes, 200% text, local scrolling, focus and touch on available devices. Include iOS Safari, Android Chrome, Windows Firefox and Edge when possible. Record gaps separately.
@@ -62,7 +63,7 @@ Emulation does not establish screen-reader behavior, WCAG conformance or physica
 
 `npm run test:visual -- --with-mutation` builds [fixed content](../tests/fixtures/visual) in a temporary directory. It checks header geometry and 24 full-page states spanning three pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the reference environment, filenames, lengths, dimensions and SHA-256 digests. Four dark article images in [approved](../tests/visual/approved) take precedence over their [reference](../tests/visual/reference) counterparts.
 
-The [comparison](../tests/e2e/visual.spec.ts) requires exact decoded RGBA equality. The mutation changes a heading color and its CSP hash on a copy. It must fail the selected comparison with actual, expected and diff PNGs. Use `npm run test:visual` or `npm run test:visual-mutation` to isolate a failure.
+The [comparison](../tests/e2e/visual.spec.ts) requires exact decoded RGBA equality. The mutation changes a heading color and its CSP hash on a copy. It must fail the selected comparison with actual, expected and diff PNGs. Use `npm run test:visual` or `npm run test:visual -- --mutation` to isolate a failure.
 
 1. Inspect all three images. Check Chromium version, OS, fonts, device scale and fixture data before attributing differences to layout.
 2. For an intentional visual change, review the affected states on the reference Linux runner. Automatic snapshot updates are disabled. Use the reviewed actual PNG attachments for the affected filenames in the appropriate directory. Preserve original references when updating approved overrides.

@@ -7,7 +7,7 @@
 ## From commit to Pages
 
 1. `validate` installs locked dependencies, runs [static verification](testing.md#choose-a-check) and checks for unexpected files or edits. It uploads the tested `dist/` as `static-site`. [version.json](../src/pages/version.json.ts) contains the workflow's full `GITHUB_SHA`. Without that variable a local build reports `local`.
-2. `browser` downloads the artifact, fails on a ZIP digest mismatch and checks the exact revision object. It runs functional, accessibility, design, fixture, visual and [performance checks](testing.md#performance-budgets). Fixture builds are disposable.
+2. `browser` verifies the artifact digest and revision, then runs functional, accessibility, layout and visual checks. Full runs also include browser fixtures, a visual mutation and [Lighthouse](testing.md#performance-budgets).
 3. `audit` runs independently and checks npm and Python dependencies. All three jobs must pass before deployment.
 4. `deploy` checks that the workflow SHA is still current on `main`, downloads the same artifact, verifies its digest and revision, then packages it for Pages without rebuilding. Each attempt uses a unique archive name. The job checks that exactly one unexpired archive with the uploaded ID is visible, then checks `main` again before publishing.
 5. `production` runs only after publication. It downloads the verified artifact and compares it with the live site.
@@ -16,11 +16,11 @@ Main runs are serialized. A newer push can replace a pending run or arrive after
 
 ## README assets
 
-After the production smoke test succeeds, the `readme` job publishes four localized light and dark homepage screenshots and a Lighthouse performance badge to the generated-only `readme-assets` branch. The browser job captures the tested artifact and derives the badge from the lowest median performance score across the existing Lighthouse matrix. The generated revision file identifies the build. No changes are pushed to `main`, and no external service or write token is needed during capture. Shields.io and GitHub image caching may delay visible updates. If publishing fails, rerun the failed job before the artifact expires and while that revision is still live; the previous previews remain available.
+The README files use four static screenshots from [docs/previews](previews). After a design change, run `npm run build` and `node tools/readme-preview.mjs` with Playwright Chromium installed. Alternatively, run [README previews](../.github/workflows/previews.yml) manually and extract the `readme-previews` artifact into `docs/previews/`. Review and commit the images with the change. The workflow has read-only repository access.
 
 ## Verify a release
 
-Open the relevant push or manual run on `main` and confirm all six jobs succeeded. Use its full commit SHA, which can differ from the PR head after a squash merge. Check [the live revision](https://pheo.dev/version.json) independently.
+Open the relevant push or manual run on `main` and confirm all five jobs succeeded. Use its full commit SHA, which can differ from the PR head after a squash merge. Check [the live revision](https://pheo.dev/version.json) independently.
 
 ```sh
 curl -fsS -H 'Cache-Control: no-cache' https://pheo.dev/version.json
