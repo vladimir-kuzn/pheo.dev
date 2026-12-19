@@ -63,7 +63,7 @@ npm run verify:full
 
 `npm run test:visual -- --with-mutation` собирает во временном каталоге только [публичную демонстрацию Markdown](../src/content/notes/markdown-playground) на двух языках с [фиксированными переводами интерфейса и данными сайта](../tests/fixtures/visual). Правки заметки могут изменить и её карточку на главной и в архиве. Команда проверяет геометрию шапки и 24 полностраничных снимка для трёх страниц, двух языков, двух тем и двух размеров окна. [Манифест](../tests/visual/reference-manifest.json) фиксирует окружение, имена, размеры и хеши SHA-256 [эталонов](../tests/visual/reference).
 
-Эталоны сняты на Linux amd64 в `mcr.microsoft.com/playwright:v1.65.2-noble` с пакетами Ubuntu `fonts-dejavu-core`, `fonts-dejavu-mono` и `fonts-dejavu-extra`. Последний пакет содержит курсивные начертания для статьи.
+Эталонное окружение — Linux amd64 с образом `mcr.microsoft.com/playwright:v1.66.0-noble` с пакетами Ubuntu `fonts-dejavu-core`, `fonts-dejavu-mono` и `fonts-dejavu-extra`. Последний пакет содержит курсивные начертания для статьи.
 
 [Сравнение](../tests/e2e/visual.spec.ts) требует точного совпадения декодированных значений RGBA. Мутация меняет цвет заголовка и соответствующий хеш CSP в копии сборки. Выбранное сравнение должно завершиться ошибкой и выдать фактическое и ожидаемое изображения и их разницу в PNG. Чтобы изолировать сбой, используйте `npm run test:visual` или `npm run test:visual -- --mutation`.
 

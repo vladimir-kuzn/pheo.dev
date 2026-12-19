@@ -63,7 +63,7 @@ Emulation does not establish screen-reader behavior, WCAG conformance or physica
 
 `npm run test:visual -- --with-mutation` builds a temporary site with only the bilingual [public Markdown playground](../src/content/notes/markdown-playground) and [fixed UI translations and site data](../tests/fixtures/visual). Editing the note can also change its home and archive entries. The suite checks header geometry and 24 full-page screenshots across three pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the environment, filenames, lengths, dimensions and SHA-256 digests of the [reference images](../tests/visual/reference).
 
-The reference screenshots were captured on Linux amd64 in `mcr.microsoft.com/playwright:v1.65.2-noble` with the Ubuntu packages `fonts-dejavu-core`, `fonts-dejavu-mono` and `fonts-dejavu-extra`. The last package supplies the italic faces used in the article.
+The reference environment is Linux amd64 running `mcr.microsoft.com/playwright:v1.66.0-noble` with the Ubuntu packages `fonts-dejavu-core`, `fonts-dejavu-mono` and `fonts-dejavu-extra`. The last package supplies the italic faces used in the article.
 
 The [comparison](../tests/e2e/visual.spec.ts) requires exact decoded RGBA equality. The mutation changes a heading color and its CSP hash on a copy. It must fail the selected comparison with actual, expected and diff PNGs. Use `npm run test:visual` or `npm run test:visual -- --mutation` to isolate a failure.
 

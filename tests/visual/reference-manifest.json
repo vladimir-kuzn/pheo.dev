@@ -1,8 +1,8 @@
 {
   "profile": {
-    "browser": "159.0.8154.6",
+    "browser": "160.0.8195.19",
     "os": "Ubuntu 24.04 x86_64",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "dpr": 1,
     "storage": "fresh context for each page and state",
     "fonts": "Playwright noble with fonts-dejavu-core, fonts-dejavu-mono and fonts-dejavu-extra 2.37-8"
@@ -66,8 +66,8 @@
     },
     {
       "name": "article-desktop-en-dark.png",
-      "bytes": 2109256,
-      "sha256": "6367885ed7ad988f58211c7e1d6445acb78b3afcf12755a29c090ab3ec99c10a",
+      "bytes": 2109254,
+      "sha256": "bec31c84bfd304a2e79f2d22d9b7fb78c14d3fb2aeb56e677a1c89e26021aecb",
       "width": 1440,
       "height": 3400
     },
@@ -80,8 +80,8 @@
     },
     {
       "name": "article-desktop-ru-dark.png",
-      "bytes": 2151190,
-      "sha256": "0a7d40561c3b64ea00f4965b3ac54b4106545ba84bc2087e9ac8c43ce2957ab5",
+      "bytes": 2151214,
+      "sha256": "5092c9b4c02dc27e20370a67c0974a50aa9a969250f1a2e321022f2bb116f008",
       "width": 1440,
       "height": 3426
     },
@@ -94,8 +94,8 @@
     },
     {
       "name": "article-mobile-en-dark.png",
-      "bytes": 821205,
-      "sha256": "1f70228903ebc19ee0bf3ea0f6e7b9f4e4cf930c278488c4073f2558ee95181d",
+      "bytes": 821219,
+      "sha256": "fa0b3ac6a959bd18e1bb2468192fd2e6248c2029a7c0cc5e93e6da0baa94817f",
       "width": 390,
       "height": 4107
     },
@@ -108,8 +108,8 @@
     },
     {
       "name": "article-mobile-ru-dark.png",
-      "bytes": 867874,
-      "sha256": "d0b6a3e90325b7cabc36a2f8ac6d38a5441e23e2e461f227fbb12a93e182d551",
+      "bytes": 867897,
+      "sha256": "ec09d6bf87529cc691841591cb56b26bb18f0a24537e056b2bdd55582e14e34a",
       "width": 390,
       "height": 4301
     },
