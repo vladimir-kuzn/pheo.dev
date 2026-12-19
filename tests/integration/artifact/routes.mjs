@@ -114,6 +114,12 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
       'ru-4-супервизор-supervisor',
     ],
   })) {
+    const playground = pages.get('/' + locale + '/notes/markdown-playground/');
+    assert(playground, 'Missing Markdown playground: ' + locale);
+    const example = locale === 'ru' ? 'пример' : 'example';
+    for (const id of [example, example + '-1', 'source', 'footnote-label']) {
+      assert(playground.ids.has(locale + '-' + id), 'Missing playground anchor: ' + id);
+    }
     const doc = pages.get('/' + locale + '/notes/laravel-queues/');
     for (const id of anchors) assert(doc.ids.has(id), 'Missing article anchor: ' + id);
     assert(![...doc.ids].some((id) => id.startsWith((locale === 'en' ? 'ru' : 'en') + '-')));

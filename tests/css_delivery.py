@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-ROUTES = ('en/', 'en/notes/', 'en/notes/laravel-queues/')
+ROUTES = ('en/', 'en/notes/', 'en/notes/markdown-playground/')
 
 
 class Styles(HTMLParser):

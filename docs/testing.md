@@ -61,12 +61,14 @@ Emulation does not establish screen-reader behavior, WCAG conformance or physica
 
 ## Visual references
 
-`npm run test:visual -- --with-mutation` builds [fixed content](../tests/fixtures/visual) in a temporary directory. It checks header geometry and 24 full-page states spanning three pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the reference environment, filenames, lengths, dimensions and SHA-256 digests. Four dark article images in [approved](../tests/visual/approved) take precedence over their [reference](../tests/visual/reference) counterparts.
+`npm run test:visual -- --with-mutation` builds a temporary site with only the bilingual [public Markdown playground](../src/content/notes/markdown-playground) and [fixed UI translations and site data](../tests/fixtures/visual). Editing the note can also change its home and archive entries. The suite checks header geometry and 24 full-page screenshots across three pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the environment, filenames, lengths, dimensions and SHA-256 digests of the [reference images](../tests/visual/reference).
+
+The reference screenshots were captured on Linux amd64 in `mcr.microsoft.com/playwright:v1.65.2-noble` with the Ubuntu packages `fonts-dejavu-core`, `fonts-dejavu-mono` and `fonts-dejavu-extra`. The last package supplies the italic faces used in the article.
 
 The [comparison](../tests/e2e/visual.spec.ts) requires exact decoded RGBA equality. The mutation changes a heading color and its CSP hash on a copy. It must fail the selected comparison with actual, expected and diff PNGs. Use `npm run test:visual` or `npm run test:visual -- --mutation` to isolate a failure.
 
 1. Inspect all three images. Check Chromium version, OS, fonts, device scale and fixture data before attributing differences to layout.
-2. For an intentional visual change, review the affected states on the reference Linux runner. Automatic snapshot updates are disabled. Use the reviewed actual PNG attachments for the affected filenames in the appropriate directory. Preserve original references when updating approved overrides.
+2. For an intentional visual change, review the affected states on the reference Linux runner. Automatic snapshot updates are disabled. Use the reviewed actual PNG attachments for the affected filenames in `tests/visual/reference/`.
 3. Update matching manifest entries and any intentionally changed environment information. Review the binary diff and rerun the full visual command including the mutation.
 
 ## Performance budgets
@@ -75,8 +77,8 @@ Run `npm run test:performance` on a built site with Playwright Chromium installe
 
 | Profile | Routes | CSS pixels and DPR | Simulated RTT, throughput, CPU slowdown | LCP | TBT |
 | --- | --- | --- | --- | ---: | ---: |
-| Desktop | EN and RU home, archive and Laravel queues article | 1350 × 940, 1 | 40 ms, 10240 Kbps, 1× | ≤ 1500 ms | ≤ 50 ms |
-| Mobile | RU home and Laravel queues article | 412 × 823, 1.75 | 150 ms, 1638.4 Kbps, 4× | ≤ 2500 ms | ≤ 100 ms |
+| Desktop | EN and RU home, archive and Markdown playground | 1350 × 940, 1 | 40 ms, 10240 Kbps, 1× | ≤ 1500 ms | ≤ 50 ms |
+| Mobile | RU home and Markdown playground | 412 × 823, 1.75 | 150 ms, 1638.4 Kbps, 4× | ≤ 2500 ms | ≤ 100 ms |
 
 [Thresholds](../tests/integration/performance-budget.mjs) apply to median Performance (≥ 95), LCP, CLS (≤ 0.01) and TBT. Every sample must score 100 for Accessibility and SEO and at least 95 for Best Practices. Inspect individual reports and `test-artifacts/lighthouse/summary.json` for failures, requests and metrics.
 

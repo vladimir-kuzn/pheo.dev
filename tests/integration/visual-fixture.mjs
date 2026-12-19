@@ -27,7 +27,8 @@ try {
   copyProject(repo, workspace);
 
   rmSync(resolve(workspace, 'src/content/notes'), { recursive: true });
-  cpSync(resolve(fixture, 'content/notes'), resolve(workspace, 'src/content/notes'), {
+  const playground = 'src/content/notes/markdown-playground';
+  cpSync(resolve(repo, playground), resolve(workspace, playground), {
     recursive: true,
   });
   for (const path of ['i18n/en.json', 'i18n/ru.json', 'data/site.ts']) {
