@@ -47,7 +47,7 @@ ${
 
 See [the first heading](#example).
 
-See [the next heading](#example-1), [the published anchor](#${locale}-example-1),
+See [the next heading](#example-1),
 [the page landmark](#main), [the non-ASCII heading](#caf%C3%A9),
 [the locale-named heading](#${locale}-example)
 and [the emoji heading](#heading-2).
@@ -80,6 +80,8 @@ See [the authored target](#custom) and [the Russian heading](#%D0%BC%D0%B8%D1%80
 
 ## Footnote label
 
+## Main
+
 <span aria-labelledby="custom main" aria-details="custom">Related</span>
 
 [^citation]: Local reference.
@@ -107,6 +109,8 @@ async function checkMarkdownDiagnostics() {
   );
 
   for (const [source, reason] of [
+    ['<span id="1">Reserved</span>', /Numeric ID "1" is reserved/],
+    ['<span id="main">Page</span>', /Duplicate ID "main"/],
     ['<p id="">Empty</p>', /Invalid ID ""/],
     ['<h2 id="two words">Title</h2>', /Invalid ID "two words"/],
     ['<img alt="Diagram">', /Missing image source/],
@@ -214,7 +218,7 @@ async function checkFixtures() {
       '<time datetime="2000-01-01">A historical date</time>',
       '<table><tr><th id="region">Region</th><th id="year">Year</th></tr>' +
         '<tr><td headers="region">North</td><td headers="year">2026</td></tr></table>',
-      '[Other article](/ru/notes/laravel-queues/#ru-основные-компоненты)',
+      '[Other article](/ru/notes/laravel-queues/#1)',
     ].join('\n\n'),
   });
   note('fixture-diagram', 'en', {

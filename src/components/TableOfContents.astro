@@ -16,7 +16,7 @@ const { headings, label } = Astro.props;
         .filter((h) => h.depth >= 2 && h.depth <= 3)
         .map((h) => (
           <li class:list={[h.depth === 3 && 'toc-sub']}>
-            <a href={'#' + h.slug.replaceAll('%', '%25')}>{h.text}</a>
+            <a href={'#' + h.slug}>{h.text}</a>
           </li>
         ))}
     </ul>

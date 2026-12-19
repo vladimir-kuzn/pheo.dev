@@ -2,7 +2,7 @@
 title: How Markdown becomes a page
 description: From the opening line to the footnotes, explore a generated table of contents, highlighted code and a table you can scroll with the keyboard.
 publishedAt: 1900-01-01
-updatedAt: 2026-12-19
+updatedAt: 2026-12-20
 translated: true
 tags: [Markdown, HTML, Astro]
 ---
@@ -32,7 +32,7 @@ The page title comes from the `title` field. Once the body has at least four hea
 
 ### Example
 
-Both subsections have the same name. The [first one](#example) has an address ending in `#en-example`. This one ends in `#en-example-1`.
+Both subsections have the same name. The [first one](#example) has an address ending in `#2`. This one ends in `#4`.
 
 #### Level 4
 

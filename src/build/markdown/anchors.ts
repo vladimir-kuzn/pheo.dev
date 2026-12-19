@@ -1,57 +1,65 @@
 import GithubSlugger from 'github-slugger';
 import type { HastPluginDefinition, PluginFactoryContext } from 'satteri';
-import { markdownElements, noteLocale, type Element } from './context.ts';
+import { markdownElements, noteLocale } from './context.ts';
 
-// Preserve published locale-prefixed heading and Markdown reference IDs.
+// Keep readable fragment links in Markdown, but publish headings in document order.
 export function noteAnchors({ fileURL }: PluginFactoryContext): HastPluginDefinition | null {
-  const locale = noteLocale(fileURL);
-  if (!fileURL || !locale) return null;
+  if (!fileURL || !noteLocale(fileURL)) return null;
   return {
     name: 'note-anchors',
     before(root, ctx) {
       const slugger = new GithubSlugger();
-      const prefix = locale + '-';
-      const unprefixedIds = new Set<string>();
-      const emptyHeadings: Readonly<Element>[] = [];
+      const sourceIds = new Set(['main', 'language-preference', 'theme-preference']);
+      const targets = new Map<string, string>();
+      const emptyHeadings: string[] = [];
       const elements = [...markdownElements(root)];
 
-      // Authored targets and footnotes own their IDs regardless of document order.
+      // Reserve authored IDs and footnotes before resolving links by heading text.
       for (const node of elements) {
         const id = node.properties?.id;
         if (id === undefined) continue;
         if (typeof id !== 'string' || !id || /[\t\n\f\r ]/.test(id))
           throw new Error(`Invalid ID "${id}" in ${fileURL.pathname}`);
-        if (unprefixedIds.has(id)) throw new Error(`Duplicate ID "${id}" in ${fileURL.pathname}`);
-        unprefixedIds.add(id);
-        ctx.setProperty(node, 'id', prefix + id);
+        if (sourceIds.has(id)) throw new Error(`Duplicate ID "${id}" in ${fileURL.pathname}`);
+        if (/^[1-9]\d*$/.test(id))
+          throw new Error(`Numeric ID "${id}" is reserved for headings in ${fileURL.pathname}`);
+        sourceIds.add(id);
       }
 
+      let headingNumber = 0;
       for (const node of elements) {
-        if (node.properties?.id || !/^h[1-6]$/.test(node.tagName)) continue;
-        const text = ctx.textContent(node);
-        let id = slugger.slug(text);
-        while (unprefixedIds.has(id)) id = slugger.slug(text);
-        if (!id) {
-          emptyHeadings.push(node);
+        if (!/^h[1-6]$/.test(node.tagName)) continue;
+        const fragment = String(++headingNumber);
+        const authored = node.properties?.id;
+        ctx.setProperty(node, 'id', fragment);
+        if (typeof authored === 'string') {
+          targets.set(authored, fragment);
           continue;
         }
-        unprefixedIds.add(id);
-        ctx.setProperty(node, 'id', prefix + id);
+        const text = ctx.textContent(node);
+        let id = slugger.slug(text);
+        while (sourceIds.has(id)) id = slugger.slug(text);
+        if (!id) {
+          emptyHeadings.push(fragment);
+          continue;
+        }
+        sourceIds.add(id);
+        targets.set(id, fragment);
       }
 
-      // Reserve existing slugs before assigning IDs to headings with no slug characters.
+      // Fallbacks for emoji-only headings must not shadow real Markdown slugs.
       let suffix = 0;
-      for (const node of emptyHeadings) {
+      for (const fragment of emptyHeadings) {
         let id;
         do {
           id = suffix === 0 ? 'heading' : 'heading-' + suffix;
           suffix++;
-        } while (unprefixedIds.has(id));
-        unprefixedIds.add(id);
-        ctx.setProperty(node, 'id', prefix + id);
+        } while (sourceIds.has(id));
+        sourceIds.add(id);
+        targets.set(id, fragment);
       }
 
-      const localize = (id: string) => (unprefixedIds.has(id) ? prefix + id : id);
+      const resolveId = (id: string) => targets.get(id) ?? id;
       for (const node of elements) {
         const props = node.properties ?? {};
         if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
@@ -63,9 +71,8 @@ export function noteAnchors({ fileURL }: PluginFactoryContext): HastPluginDefini
             // Treat a malformed escape as part of the literal authored ID.
             fragment = fragment.replaceAll('%', '%25');
           }
-          // Unprefixed IDs take precedence over matching prefixed IDs in Markdown links.
-          if (unprefixedIds.has(id)) {
-            ctx.setProperty(node, 'href', '#' + prefix + fragment);
+          if (targets.has(id) || sourceIds.has(id)) {
+            ctx.setProperty(node, 'href', '#' + (targets.get(id) ?? fragment));
           }
         }
         for (const key of [
@@ -85,12 +92,12 @@ export function noteAnchors({ fileURL }: PluginFactoryContext): HastPluginDefini
         ]) {
           const value = props[key];
           if (typeof value === 'string')
-            ctx.setProperty(node, key, value.replace(/\S+/g, localize));
+            ctx.setProperty(node, key, value.replace(/\S+/g, resolveId));
           else if (Array.isArray(value))
             ctx.setProperty(
               node,
               key,
-              value.map((id) => (typeof id === 'string' ? localize(id) : id)),
+              value.map((id) => (typeof id === 'string' ? resolveId(id) : id)),
             );
         }
       }

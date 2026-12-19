@@ -50,7 +50,9 @@ Dates have no time component. A future date does not schedule publication. Use a
 
 The template supplies H1. Start with H2, use descriptive text and avoid skipped levels. Four or more headings produce a contents list of H2 and H3 entries in document order.
 
-The [Markdown plugin](../src/build/markdown/anchors.ts) reserves explicit IDs and footnotes, derives unique heading slugs and prefixes article IDs with the locale. A heading without usable slug characters receives a unique fallback such as `heading`. Within the example article, `[Key format](#include-the-language)` resolves to `#en-include-the-language`. For links from another page, copy the final fragment from the built page. Check existing links before renaming or reordering headings, especially duplicate headings.
+The [Markdown plugin](../src/build/markdown/anchors.ts) numbers headings in document order, starting at `#1`. Nested headings count even when the contents list omits them. Keep the same section order and heading levels in both translations so that changing `/en/` to `/ru/` preserves the target. The integration test compares the heading levels in order.
+
+Within the same Markdown file, link by heading text as usual. In the example above, `[Key format](#include-the-language)` becomes a link to `#1`. For a link from another page, copy the number from the built page. Adding, removing or moving headings can change those numbers. Reserve positive integer IDs for the renderer. Other HTML targets such as `<details id="source">` keep their IDs.
 
 Reading time counts runs of letters and digits in text and inline code. It excludes fenced code, rounds up at 200 words per minute and displays at least one minute.
 

@@ -121,19 +121,29 @@ const cases = [
       change(
         root,
         note,
-        /<h2 id="en-text-and-typography">Text and typography<\/h2>/,
-        '<h3 id="en-text-and-typography">Text and typography</h3>',
+        /<h2 id="1">Text and typography<\/h2>/,
+        '<h3 id="1">Text and typography</h3>',
       ),
   ],
   [
     'contents link points at another existing heading',
     /Table of contents mismatch/,
-    (root) => change(root, note, /href="#en-text-and-typography"/, 'href="#en-example"'),
+    (root) => change(root, note, /href="#1"/, 'href="#2"'),
+  ],
+  [
+    'wrong heading number outside the contents list',
+    /Heading number mismatch/,
+    (root) => change(root, note, /id="5"/, 'id="different"'),
+  ],
+  [
+    'translation has a different heading level',
+    /Translation outlines differ/,
+    (root) => change(root, note, /<h6 id="7">Level 6<\/h6>/, '<h5 id="7">Level 6</h5>'),
   ],
   [
     'wrong contents label',
     /Table of contents mismatch/,
-    (root) => change(root, note, /href="#en-text-and-typography">/, '$&Other '),
+    (root) => change(root, note, /href="#1">/, '$&Other '),
   ],
   [
     'missing table of contents',

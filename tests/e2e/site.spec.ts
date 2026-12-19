@@ -183,20 +183,15 @@ test.describe('mobile touch', () => {
 });
 
 for (const locale of languages) {
-  for (const { path, heading, footnote } of [
-    { path: article, heading: locale === 'ru' ? 'пример' : 'example', footnote: 'code' },
-    {
-      path: projectPage,
-      heading: locale === 'ru' ? 'без-javascript' : 'without-javascript',
-      footnote: 'limits',
-    },
+  for (const { path, second, footnote } of [
+    { path: article, second: '4', footnote: 'code' },
+    { path: projectPage, second: '11', footnote: 'limits' },
   ]) {
     test('Markdown and local navigation on ' + locale + '/' + path, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(route(locale, path));
       const prose = page.locator('.prose');
-      const second = locale + '-' + heading + '-1';
-      await prose.locator('p a[href$="-1"]').first().click();
+      await prose.locator('p a[href="#' + second + '"]').click();
       await expect(prose.locator(':target')).toHaveAttribute('id', second);
       await expect(page.locator('.note-toc a[href="#' + second + '"]')).toHaveCount(1);
       if (path === article) await expect(page.locator('.note-meta time')).toHaveCount(2);
@@ -237,12 +232,30 @@ for (const locale of languages) {
       await prose.locator('[data-footnote-backref]').last().click();
       await expect(prose.locator('[data-footnote-ref]').last()).toHaveJSProperty(
         'hash',
-        '#' + locale + '-user-content-fn-' + footnote,
+        '#user-content-fn-' + footnote,
       );
       await expect(prose.locator(':target')).toHaveAttribute(
         'id',
-        locale + '-user-content-fnref-' + footnote + '-2',
+        'user-content-fnref-' + footnote + '-2',
       );
     });
   }
+}
+
+for (const { path, fragment, ru, en } of [
+  { path: article, fragment: '10', ru: 'Изображения и HTML', en: 'Images and HTML' },
+  {
+    path: projectPage,
+    fragment: '4',
+    ru: 'Как заметка попадает в портфолио',
+    en: 'How a note gets into the portfolio',
+  },
+]) {
+  test('changing only the locale preserves the target on ' + path, async ({ page }) => {
+    const url = route('ru', path) + '#' + fragment;
+    await page.goto(url);
+    await expect(page.locator('.prose :target')).toHaveText(ru);
+    await page.goto(url.replace('/ru/', '/en/'));
+    await expect(page.locator('.prose :target')).toHaveText(en);
+  });
 }
