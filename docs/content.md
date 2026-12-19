@@ -21,7 +21,7 @@ tags: [Caching]
 Use a key such as `home:en` for the English home page.
 ```
 
-Run `npm run verify:local` and then `npm run preview`. Check `/en/notes/cache-keys/`, both archives and the [feeds](routing.md#feeds). Until a Russian translation exists, the Russian archive links to the English article and marks its language. The article shows the unavailable language as plain text.
+Run `npm run verify` and then `npm run preview`. Check `/en/notes/cache-keys/`, both archives and the [feeds](routing.md#feeds). Until a Russian translation exists, the Russian archive links to the English article and marks its language. The article shows the unavailable language as plain text.
 
 ## Add a translation
 

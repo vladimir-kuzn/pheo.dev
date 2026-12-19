@@ -1,19 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { lighthouseBadge } from './readme-badge.mjs';
 
 const origin = 'http://127.0.0.1:4173';
-const output = resolve('test-artifacts/readme');
+const output = resolve('docs/previews');
 const sha = process.env.GITHUB_SHA ?? 'local';
 assert.deepEqual(JSON.parse(readFileSync('dist/version.json', 'utf8')), { sha });
-const badge = lighthouseBadge(
-  JSON.parse(readFileSync('test-artifacts/lighthouse/summary.json', 'utf8')),
-);
-
 mkdirSync(output, { recursive: true });
 const server = spawn(process.execPath, ['tests/support/static-server.mjs'], {
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -31,7 +26,7 @@ try {
     for (const colorScheme of ['light', 'dark']) {
       const context = await browser.newContext({
         viewport: { width: 1280, height: 800 },
-        deviceScaleFactor: 2,
+        deviceScaleFactor: 1,
         locale: locale === 'ru' ? 'ru-RU' : 'en-US',
         colorScheme,
         reducedMotion: 'reduce',
@@ -62,8 +57,6 @@ try {
       }
     }
   }
-  writeFileSync(resolve(output, 'lighthouse.json'), JSON.stringify(badge, null, 2) + '\n');
-  writeFileSync(resolve(output, 'revision.json'), JSON.stringify({ sha }) + '\n');
 } finally {
   try {
     await browser?.close();

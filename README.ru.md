@@ -7,21 +7,18 @@
 [![Astro](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Fmain%2Fpackage.json&query=%24.devDependencies.astro&label=Astro&logo=astro)](https://astro.build)
 [![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Fmain%2Fpackage.json&query=%24.engines.node&label=Node.js&logo=nodedotjs)](./package.json)
 [![Code license](https://img.shields.io/github/license/vladimir-kuzn/pheo.dev)](./LICENSE)
-[![Lighthouse performance](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvladimir-kuzn%2Fpheo.dev%2Freadme-assets%2Flighthouse.json)](https://github.com/vladimir-kuzn/pheo.dev/actions/workflows/ci.yml)
 
 [pheo.dev](https://pheo.dev) — портфолио и технический блог на английском и русском языках. Astro собирает статические страницы из TypeScript, Markdown и CSS. Сайт работает без клиентского фреймворка и сторонних ресурсов.
 
 <!-- markdownlint-disable MD033 -->
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-ru-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-ru-light.png">
-  <img alt="Предпросмотр главной страницы на русском языке" src="https://raw.githubusercontent.com/vladimir-kuzn/pheo.dev/readme-assets/preview-ru-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/previews/preview-ru-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/previews/preview-ru-light.png">
+  <img alt="Предпросмотр главной страницы на русском языке" src="docs/previews/preview-ru-light.png">
 </picture>
 
 <!-- markdownlint-enable MD033 -->
-
-Превью и бейдж производительности Lighthouse соответствуют последней успешно опубликованной и проверенной сборке. Бейдж показывает минимальную медианную оценку производительности по всей матрице Lighthouse.
 
 ## Быстрый старт
 
@@ -44,9 +41,9 @@ npm run dev
 | --- | --- |
 | `npm run build` | Собрать статический сайт в `dist/` |
 | `npm run preview` | Запустить локальный просмотр последней сборки |
-| `npm run verify:local` | Проверить форматирование, исходники линтерами, типы, модульные тесты, сборку и готовые HTML/XML |
+| `npm run verify` | Проверить форматирование, исходники линтерами, типы, модульные тесты, сборку и готовые HTML/XML |
 | `npm run test:e2e` | Проверить поведение, доступность и вёрстку собранного сайта |
-| `npm run verify` | Запустить полный набор проверок, включая тестовые сборки, визуальные сравнения и Lighthouse |
+| `npm run verify:full` | Запустить полный набор проверок, включая тестовые сборки, визуальные сравнения и Lighthouse |
 
 Установка Python и браузеров, а также эталонное окружение Linux описаны в [руководстве по тестированию](docs/testing.ru.md). Если npm блокирует установочный скрипт, следуйте [правилам проверки зависимостей](docs/security.ru.md#зависимости).
 
@@ -54,7 +51,7 @@ npm run dev
 
 - Изучите [архитектуру](ARCHITECTURE.ru.md). [Данные портфолио](src/data/site.ts) и [переводы интерфейса](src/i18n) хранятся отдельно от статей.
 - [Добавьте заметку или перевод](docs/content.ru.md). Сохраняйте опубликованные URL, ID заголовков и [идентификаторы записей RSS](docs/routing.ru.md).
-- Выполните `npm run verify:local`, просмотрите обе языковые версии и откройте pull request в `main`. В PR проходят проверки без публикации. После слияния GitHub Actions публикует проверенную сборку из `main` на GitHub Pages. Подробнее о [публикации и откате](docs/deployment.ru.md).
+- Выполните `npm run verify`, просмотрите обе языковые версии и откройте pull request в `main`. В PR проходят проверки без публикации. После слияния GitHub Actions публикует проверенную сборку из `main` на GitHub Pages. Подробнее о [публикации и откате](docs/deployment.ru.md).
 
 ## Лицензия и безопасность
 
