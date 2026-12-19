@@ -7,10 +7,16 @@
 ## From source to HTML
 
 1. [Site configuration](src/config/site.ts) supplies the origin, supported locales, preference keys, theme colors and preview metadata. [Portfolio data](src/data/site.ts) and [interface dictionaries](src/i18n) provide the copy for shared components.
-2. [Astro's collection](src/content.config.ts) loads Markdown. The [schema](src/data/note-schema.ts) checks fields and dates. Astro can coerce timestamps before validation, so the synchronous ID callback also checks the original YAML without date coercion. This extra read prevents silent normalization of impossible dates.
+2. [Astro collections](src/content.config.ts) load Markdown for projects and notes. The [schema](src/data/note-schema.ts) checks fields and dates. Astro can coerce timestamps before validation, so the synchronous ID callback also checks the original YAML without date coercion. This extra read prevents silent normalization of impossible dates.
 3. [The note model](src/data/note-model.ts) groups entries by slug, validates originals and translations, excludes drafts and orders publications. It has no dependency on Astro's runtime. [The adapter](src/data/notes.ts) supplies collection entries to pages and feeds.
 4. [Pages](src/pages) select a language and compose [components](src/components) in [BaseLayout](src/layouts/BaseLayout.astro). Explicit locale paths give each translation a stable URL and allow [language selection at the root](docs/routing.md#language-selection) without middleware.
 5. [DocumentHead](src/components/DocumentHead.astro) emits discovery metadata and the route's inline script. After Astro finishes inlining styles, the [build integration](src/build/static-policy.ts) checks each document against the expected script bytes and inserts a [hash-based content security policy](docs/security.md#document-policy).
+
+## Projects and notes
+
+[Portfolio data](src/data/site.ts) defines card order, groups, technology stacks and external links. UI dictionaries supply short descriptions. The [project model](src/data/project-model.ts) matches unique slugs to [project files](src/content/projects). Astro generates a page for each project and language pair. Both translations are required.
+
+[Relations](src/content/relations.yaml) map each project to a list of notes. A note can belong to several projects. The [resolver](src/data/relations.ts) checks identifiers against all source entries, rejects duplicates and attaches project slugs to published notes. Both pages derive links from this single source. Projects link to the original when a note translation is missing. Drafts remain hidden.
 
 ## Markdown rendering
 
@@ -37,6 +43,6 @@ Inlining CSS avoids a render-blocking request on a cold visit and allows a hash-
 
 ## Discovery and delivery
 
-The [SEO model](src/data/seo.ts) derives canonical URLs, language alternates and Open Graph fields from the same published versions as navigation. Localized home pages describe a website and profile in JSON-LD, sharing person and website identifiers. Articles emit a blog posting with the original publication date and an optional modification date. Archives omit JSON-LD. Social metadata references a local 1200 × 630 PNG. The root provides an English preview for crawlers that do not follow scripts.
+The [SEO model](src/data/seo.ts) derives canonical URLs, language alternates and Open Graph fields from the same published versions as navigation. Localized home pages describe a website and profile in JSON-LD, sharing person and website identifiers. Articles emit a blog posting with the original publication date and an optional modification date. Archives and project pages omit JSON-LD. The sitemap includes projects. RSS feeds contain notes only. Social metadata references a local 1200 × 630 PNG. The root provides an English preview for crawlers that do not follow scripts.
 
 The [feeds](src/data/rss.ts) and [sitemap](src/pages/sitemap.xml.ts) use the same note groups and URL helpers. [Tests](docs/testing.md) independently derive the expected inventory from source, validate the generated files and exercise the built site in browsers. [CI/CD](docs/deployment.md) publishes the verified artifact and checks its revision and contents against the public site.

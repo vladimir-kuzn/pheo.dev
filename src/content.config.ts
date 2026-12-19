@@ -1,3 +1,4 @@
+import { projectSchema } from './data/project-model';
 import { readFileSync } from 'node:fs';
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
@@ -20,4 +21,13 @@ const notes = defineCollection({
   }),
   schema: noteSchema,
 });
-export const collections = { notes };
+const projects = defineCollection({
+  schema: projectSchema,
+  loader: glob({
+    base: './src/content/projects',
+    pattern: '**/*.md',
+    deferRender: true,
+    generateId: ({ entry }) => entry.replace(/\.md$/, ''),
+  }),
+});
+export const collections = { notes, projects };

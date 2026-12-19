@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getNotes } from '../data/notes';
 import { locales } from '../i18n';
-import { homeUrl, notesUrl, noteUrl } from '../i18n/routes';
+import { projects } from '../data/site';
+import { projectUrl, homeUrl, notesUrl, noteUrl } from '../i18n/routes';
 import { absoluteUrl } from '../utils/url';
 import { xml } from '../utils/xml';
 export const GET: APIRoute = async ({ site }) => {
@@ -9,6 +10,7 @@ export const GET: APIRoute = async ({ site }) => {
   const urls = locales.flatMap((locale) => [
     homeUrl(locale),
     notesUrl(locale),
+    ...projects.map((project) => projectUrl(locale, project.slug)),
     ...notes.filter((note) => note.versions[locale]).map((note) => noteUrl(locale, note.slug)),
   ]);
   return new Response(

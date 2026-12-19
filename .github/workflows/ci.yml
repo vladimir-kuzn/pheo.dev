@@ -26,7 +26,7 @@ jobs:
         run: |
           full=true
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
-            git diff --quiet HEAD^1 HEAD -- . ':(exclude,top,glob)*.md' ':!docs/' ':!src/content/notes/'; then
+            git diff --quiet HEAD^1 HEAD -- . ':(exclude,top,glob)*.md' ':!docs/' ':!src/content/notes/' ':(exclude,top,glob)src/content/projects/**/*.md'; then
             full=false
           fi
           echo "full=$full" >> "$GITHUB_OUTPUT"

@@ -8,7 +8,7 @@ import {
   type Locale,
 } from '../config/site.ts';
 import { translate } from '../i18n/index.ts';
-import { homeLinks, homeUrl, notesUrl, noteUrl } from '../i18n/routes.ts';
+import { homeLinks, homeUrl, projectUrl, notesUrl, noteUrl } from '../i18n/routes.ts';
 import { isNoteSlug } from '../data/note-model.ts';
 import type { rememberLanguageLinks } from '../browser/language-links.ts';
 import type { installTheme, ThemeLabels } from '../browser/theme.ts';
@@ -21,7 +21,7 @@ export interface BrowserSources {
   readonly redirect: string;
 }
 
-export function documentCode(sources: BrowserSources, locale: Locale, article: boolean): string {
+export function documentCode(sources: BrowserSources, locale: Locale, hasProse: boolean): string {
   const t = translate(locale);
   const labels: ThemeLabels = {
     themeDark: t.themeDark,
@@ -39,7 +39,7 @@ export function documentCode(sources: BrowserSources, locale: Locale, article: b
     key: preferences.languageKey,
     locales,
   } satisfies Parameters<typeof rememberLanguageLinks>[0]);
-  return theme + language + (article ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '');
+  return theme + language + (hasProse ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '');
 }
 
 export function redirectCode(sources: BrowserSources): string {
@@ -60,7 +60,11 @@ export function scriptForRoute(sources: BrowserSources, route: string): string |
     if (route === homeUrl(locale) || route === notesUrl(locale)) {
       return documentCode(sources, locale, false);
     }
-    if (slug && isNoteSlug(slug) && route === noteUrl(locale, slug)) {
+    if (
+      slug &&
+      isNoteSlug(slug) &&
+      (route === noteUrl(locale, slug) || route === projectUrl(locale, slug))
+    ) {
       return documentCode(sources, locale, true);
     }
   }

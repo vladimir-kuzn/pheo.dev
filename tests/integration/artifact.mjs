@@ -89,6 +89,11 @@ assert(png.length < 100_000);
 
 // Independently derive exact route inventory from source frontmatter.
 const expected = new Set(['/', '/404.html', '/en/', '/ru/', '/en/notes/', '/ru/notes/']);
+for (const dir of readdirSync(resolve(repo, 'src/content/projects'), { withFileTypes: true })) {
+  if (!dir.isDirectory()) continue;
+  const slug = dir.name;
+  for (const locale of locales) expected.add('/' + locale + '/projects/' + slug + '/');
+}
 const published = new Map();
 for (const path of walk(resolve(repo, 'src/content/notes')).filter((p) => p.endsWith('.md'))) {
   const [slug, filename] = relative(resolve(repo, 'src/content/notes'), path).split(sep);
@@ -116,10 +121,34 @@ const pages = new Map(
           .split(sep)
           .join('/')
           .replace(/index\.html$/, '');
-      return [route, readPage(p, { origin, locales, notFoundPath: file('/404.html') })];
+      return [route, readPage(p, { route, origin, locales, notFoundPath: file('/404.html') })];
     }),
 );
 assert.deepEqual(new Set(pages.keys()), expected, 'Exact HTML inventory');
+
+const relations = parseDocument(read('src/content/relations.yaml')).toJS();
+for (const [project, slugs] of Object.entries(relations)) {
+  for (const locale of locales) {
+    const projectPath = `/${locale}/projects/${project}/`;
+    const links = pages.get(projectPath).links;
+    for (const slug of slugs) {
+      const versions = published.get(slug);
+      const version =
+        versions?.find((v) => v.locale === locale) ?? versions?.find((v) => !v.data.translated);
+      if (!version) {
+        assert(
+          !links.some((link) => link.endsWith('/notes/' + slug + '/')),
+          'Draft linked: ' + slug,
+        );
+        continue;
+      }
+      const path = `/${version.locale}/notes/${slug}/`;
+      assert(links.includes(path), projectPath + ' missing ' + path);
+      if (version.locale === locale)
+        assert(pages.get(path).links.includes(projectPath), path + ' missing ' + projectPath);
+    }
+  }
+}
 
 const indexable = new Map(
   [...pages].filter(([, doc]) => !doc.refresh && doc.robots !== 'noindex,follow'),

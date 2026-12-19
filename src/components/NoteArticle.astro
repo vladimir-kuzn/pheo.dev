@@ -1,14 +1,16 @@
 ---
 import { render } from 'astro:content';
+import { projects } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatDate, type Note } from '../data/notes';
 import { locales, translate, type Locale } from '../i18n';
-import { noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
+import { projectUrl, noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
 interface Props {
   note: Note;
   locale: Locale;
 }
 const { note, locale } = Astro.props;
+const related = projects.filter((project) => note.projectSlugs.includes(project.slug));
 const entry = note.versions[locale];
 if (!entry) throw new Error('Missing published version: ' + note.slug + '/' + locale);
 const t = translate(locale);
@@ -85,4 +87,14 @@ for (const language of locales) {
       </div>
     </div>
   </article>
+  {related.length > 0 && (
+    <section class="home-section">
+      <h2 class="eyebrow">{t.relatedProjects}</h2>
+      {related.map((project) => (
+        <p>
+          <a href={projectUrl(locale, project.slug)}>{project.name} →</a>
+        </p>
+      ))}
+    </section>
+  )}
 </BaseLayout>

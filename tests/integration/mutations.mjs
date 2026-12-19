@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 const source = resolve(process.env.TEST_DIST ?? 'dist');
 const workspace = mkdtempSync(join(tmpdir(), 'pheo-mutations-'));
 const home = 'en/index.html';
+const project = 'en/projects/pheo-dev/index.html';
 const note = 'en/notes/markdown-playground/index.html';
 
 function change(root, path, expression, replacement) {
@@ -288,7 +289,7 @@ const cases = [
     /JS budget: \/en\/notes\//,
     (root) => change(root, 'en/notes/index.html', /<script>/i, '$&/*' + noise + '*/'),
   ],
-  ...[note, 'en/notes/index.html'].map((path) => [
+  ...[note, project, 'en/notes/index.html'].map((path) => [
     'shell budget ' + path,
     /HTML shell budget:/,
     (root) => change(root, path, /<\/body>/, '<!--' + noise + '--></body>'),
@@ -330,7 +331,8 @@ try {
   // The same bytes must remain permissible inside the article or the growing archive.
   const expanded = join(workspace, 'expanded');
   cpSync(source, expanded, { recursive: true });
-  change(expanded, note, /<div class="prose">/, '$&<p>' + noise + '</p>');
+  for (const path of [note, project])
+    change(expanded, path, /<div class="prose">/, '$&<p>' + noise + '</p>');
   change(expanded, 'en/notes/index.html', /<div class="note-list">/, '$&<p>' + noise + '</p>');
   const accepted = check(expanded);
   assert.equal(accepted.status, 0, accepted.output);

@@ -13,7 +13,7 @@
   "emptyNotes": "No notes published yet.",
   "source": "Source code",
   "freshcraft": "Minecraft modpack distribution platform.",
-  "everstyle": "Open-source cosmetic mod for Minecraft.",
+  "everstyle": "A client-side Minecraft mod with a custom rendering engine for cosmetic items. It supports Bedrock models and animations, MoLang expressions and particle systems.",
   "data": "Data & Messaging",
   "infra": "Infrastructure",
   "observability": "Observability",
@@ -40,5 +40,12 @@
   "originalOnly": "This note is not available in your selected language. The original is shown.",
   "translation": "English translation",
   "archiveDescription": "Technical notes on backend development, infrastructure and software engineering.",
-  "rss": "RSS"
+  "rss": "RSS",
+  "otherProjects": "Other projects",
+  "backToProjects": "Back to projects",
+  "relatedProjects": "Related projects",
+  "relatedNotes": "Related notes",
+  "website": "Project website",
+  "modrinth": "Modrinth",
+  "pheo": "A bilingual portfolio and technical blog built with Astro. It features static page generation, custom Markdown processing and automated accessibility and performance checks."
 }

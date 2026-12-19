@@ -9,7 +9,7 @@ export function validateBudgets({ indexable, files, root }) {
   // Measure every published page, including articles outside the Lighthouse sample.
   for (const [route, doc] of indexable) {
     const home = route === '/' + doc.lang + '/';
-    const content = home ? null : doc.variants.length ? doc.prose : doc.noteList;
+    const content = home ? null : (doc.prose ?? doc.noteList);
     // Remove only the variable inner markup, retaining the exact emitted shell bytes.
     const shell = content
       ? doc.source.slice(0, content.startTag.endOffset) +

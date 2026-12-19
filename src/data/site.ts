@@ -10,18 +10,22 @@ export const site = {
 } as const;
 
 export interface Project {
+  slug: string;
+  featured: boolean;
   name: string;
-  url?: string;
+  link?: { url: string; label: 'website' | 'source' | 'modrinth' };
   mark: string;
   theme: 'fresh' | 'rent' | 'ever' | 'webhooks' | 'pheo';
   description: 'freshcraft' | 'rentInHand' | 'everstyle' | 'serverWebhooks' | 'pheo';
   stack: readonly string[];
 }
 
-export const projects = [
+export const projects: readonly Project[] = [
   {
     name: 'FreshCraft',
-    url: 'https://freshcraft.org/',
+    slug: 'freshcraft',
+    featured: true,
+    link: { url: 'https://freshcraft.org/', label: 'website' },
     mark: 'F',
     theme: 'fresh',
     description: 'freshcraft',
@@ -29,14 +33,28 @@ export const projects = [
   },
   {
     name: 'Rent In Hand',
-    url: 'https://rentinhand.ru/',
+    slug: 'rent-in-hand',
+    featured: true,
+    link: { url: 'https://rentinhand.ru/', label: 'website' },
     mark: 'R',
     theme: 'rent',
     description: 'rentInHand',
-    stack: ['PHP', 'Backend', 'REST API', 'Business Logic'],
+    stack: ['PHP', 'REST API'],
+  },
+  {
+    name: 'pheo.dev',
+    slug: 'pheo-dev',
+    featured: true,
+    link: { url: site.source, label: 'source' },
+    mark: 'P',
+    theme: 'pheo',
+    description: 'pheo',
+    stack: ['Astro', 'TypeScript', 'Playwright', 'GitHub Actions'],
   },
   {
     name: 'Everstyle',
+    slug: 'everstyle',
+    featured: false,
     mark: 'E',
     theme: 'ever',
     description: 'everstyle',
@@ -44,27 +62,21 @@ export const projects = [
   },
   {
     name: 'Server Webhooks',
-    url: 'https://modrinth.com/project/qdAcOGwb',
+    slug: 'server-webhooks',
+    featured: false,
+    link: { url: 'https://modrinth.com/project/qdAcOGwb', label: 'modrinth' },
     mark: 'S',
     theme: 'webhooks',
     description: 'serverWebhooks',
     stack: ['Java', 'Forge', 'HTTP', 'Webhooks', 'Gradle'],
   },
-  {
-    name: 'pheo.dev',
-    url: site.source,
-    mark: 'P',
-    theme: 'pheo',
-    description: 'pheo',
-    stack: ['Astro', 'TypeScript', 'Playwright', 'GitHub Actions', 'Open Source'],
-  },
-] as const satisfies readonly Project[];
+];
 
 export function skills(t: Messages): { name: string; stack: string }[] {
   return [
-    { name: 'Backend', stack: 'PHP, Laravel, Symfony' },
-    { name: t.data, stack: 'PostgreSQL, Redis, Kafka' },
-    { name: t.infra, stack: 'Docker, Kubernetes, CI/CD' },
-    { name: t.observability, stack: 'Grafana, Loki, Prometheus' },
+    { name: 'Backend', stack: 'PHP, Laravel' },
+    { name: t.data, stack: 'PostgreSQL, Redis' },
+    { name: t.infra, stack: 'Docker, CI/CD' },
+    { name: t.observability, stack: 'Grafana, Loki' },
   ];
 }

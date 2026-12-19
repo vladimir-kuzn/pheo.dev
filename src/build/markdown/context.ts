@@ -2,7 +2,9 @@ import type { HastNode } from 'satteri';
 import { isLocale } from '../../config/site.ts';
 
 export function noteLocale(fileURL: URL | undefined) {
-  const language = /\/src\/content\/notes\/[^/]+\/([^/]+)\.md$/.exec(fileURL?.pathname ?? '')?.[1];
+  const language = /\/src\/content\/(?:notes|projects)\/[^/]+\/([^/]+)\.md$/.exec(
+    fileURL?.pathname ?? '',
+  )?.[1];
   return isLocale(language) ? language : undefined;
 }
 

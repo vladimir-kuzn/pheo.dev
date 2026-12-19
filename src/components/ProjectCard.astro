@@ -1,16 +1,17 @@
 ---
 import type { Project } from '../data/site';
-import type { Messages } from '../i18n';
+import { projectUrl } from '../i18n/routes';
+import type { Locale, Messages } from '../i18n';
 interface Props {
+  locale: Locale;
   project: Project;
   t: Messages;
 }
 const { project, t } = Astro.props;
-const Tag = project.url ? 'a' : 'article';
-const linkAttributes = project.url ? { href: project.url, target: '_blank', rel: 'noopener' } : {};
+const href = projectUrl(Astro.props.locale, project.slug);
 ---
 
-<Tag class="project" {...linkAttributes}>
+<a class="project" href={href}>
   <span class:list={['mark', project.theme]} aria-hidden="true">
     {project.mark}
   </span>
@@ -19,9 +20,7 @@ const linkAttributes = project.url ? { href: project.url, target: '_blank', rel:
     <p>{t[project.description]}</p>
     <p class="stack">{project.stack.join(' · ')}</p>
   </div>
-  {project.url && (
-    <span class="arrow" aria-hidden="true">
-      ↗
-    </span>
-  )}
-</Tag>
+  <span class="arrow" aria-hidden="true">
+    →
+  </span>
+</a>

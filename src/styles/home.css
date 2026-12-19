@@ -95,10 +95,6 @@
   color: #eee;
 }
 
-article.project {
-  grid-template-columns: 48px minmax(0, 1fr);
-}
-
 .project h3,
 .skill h3 {
   margin: 0;

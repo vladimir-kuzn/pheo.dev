@@ -15,7 +15,7 @@ interface Props {
 }
 const { locale, meta, canonicalPath, links } = Astro.props;
 const t = translate(locale);
-const script = documentScript(locale, meta.kind === 'article');
+const script = documentScript(locale, meta.kind === 'article' || meta.kind === 'project');
 ---
 
 <meta charset="utf-8" />
