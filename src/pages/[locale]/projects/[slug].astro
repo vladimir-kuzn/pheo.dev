@@ -1,6 +1,7 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import TableOfContents from '../../../components/TableOfContents.astro';
 import NoteList from '../../../components/NoteList.astro';
 import { projectVersions } from '../../../data/project-model';
 import { projects, type Project } from '../../../data/site';
@@ -32,7 +33,7 @@ interface Props {
 }
 const { locale, project, related, entry } = Astro.props;
 const t = translate(locale);
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const description = t[project.description];
 
 const links = { en: projectUrl('en', project.slug), ru: projectUrl('ru', project.slug) };
@@ -58,6 +59,7 @@ const links = { en: projectUrl('en', project.slug), ru: projectUrl('ru', project
         </div>
       )}
     </div>
+    <TableOfContents headings={headings} label={t.contents} />
     <div class="prose">
       <p>{entry.data.intro ?? description}</p>
       <Content />

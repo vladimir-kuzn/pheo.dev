@@ -1,4 +1,13 @@
-import { test, expect, languages, type Language, article, route, other } from './fixtures';
+import {
+  test,
+  expect,
+  languages,
+  type Language,
+  article,
+  projectPage,
+  route,
+  other,
+} from './fixtures';
 import { home, theme, switchLanguage } from './site-assertions';
 
 for (const locale of languages) {
@@ -174,50 +183,66 @@ test.describe('mobile touch', () => {
 });
 
 for (const locale of languages) {
-  test('Markdown examples and local navigation ' + locale, async ({ page }) => {
-    await page.goto(route(locale, article));
-    const prose = page.locator('.prose');
-    const example = locale === 'ru' ? 'пример' : 'example';
-    const second = locale + '-' + example + '-1';
-    await prose.locator('p a[href$="-1"]').first().click();
-    await expect(prose.locator(':target')).toHaveAttribute('id', second);
-    await expect(page.locator('.note-toc a[href="#' + second + '"]')).toHaveCount(1);
-    await expect(page.locator('.note-meta time')).toHaveCount(2);
+  for (const { path, heading, footnote } of [
+    { path: article, heading: locale === 'ru' ? 'пример' : 'example', footnote: 'code' },
+    {
+      path: projectPage,
+      heading: locale === 'ru' ? 'без-javascript' : 'without-javascript',
+      footnote: 'limits',
+    },
+  ]) {
+    test('Markdown and local navigation on ' + locale + '/' + path, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(route(locale, path));
+      const prose = page.locator('.prose');
+      const second = locale + '-' + heading + '-1';
+      await prose.locator('p a[href$="-1"]').first().click();
+      await expect(prose.locator(':target')).toHaveAttribute('id', second);
+      await expect(page.locator('.note-toc a[href="#' + second + '"]')).toHaveCount(1);
+      if (path === article) await expect(page.locator('.note-meta time')).toHaveCount(2);
+      await expect(page.locator('.note-toc a')).toHaveText(
+        await prose.locator('h2, h3').allTextContents(),
+      );
 
-    for (const selector of [
-      'strong em',
-      'del',
-      'blockquote blockquote',
-      'ol ul',
-      'h4',
-      'h5',
-      'h6',
-    ]) {
-      await expect(prose.locator(selector).first()).toBeVisible();
-    }
-    await expect(prose.getByRole('checkbox', { checked: true })).toHaveCount(2);
-    await expect(prose.getByRole('checkbox', { checked: false })).toHaveCount(1);
-    await expect(prose.locator('th').nth(1)).toHaveCSS('text-align', 'center');
-    await expect(prose.locator('td').nth(3)).toHaveCSS('text-align', 'right');
-    await expect(prose.locator('img[alt=""]')).toHaveCount(1);
-    const icon = prose.getByRole('img');
-    await expect(icon).toHaveAttribute('width', '64');
-    await expect(icon).toHaveAttribute('height', '64');
-    await prose.locator('summary').click();
-    await expect(prose.locator('details pre')).toBeVisible();
+      for (const selector of [
+        'strong em',
+        'del',
+        'blockquote blockquote',
+        'ol ul',
+        'h4',
+        'h5',
+        'h6',
+      ]) {
+        await expect(prose.locator(selector).first()).toBeVisible();
+      }
+      await expect(prose.getByRole('checkbox', { checked: true })).toHaveCount(2);
+      await expect(prose.getByRole('checkbox', { checked: false })).toHaveCount(1);
+      await expect(prose.locator('th').nth(1)).toHaveCSS('text-align', 'center');
+      await expect(prose.locator('td').nth(3)).toHaveCSS('text-align', 'right');
+      await expect(prose.locator('img[alt=""]')).toHaveCount(1);
+      const icon = prose.getByRole('img');
+      await expect(icon).toHaveAttribute('width', '64');
+      await expect(icon).toHaveAttribute('height', '64');
+      await prose
+        .locator('details')
+        .filter({ has: page.locator('pre') })
+        .locator('summary')
+        .click();
+      await expect(prose.locator('details pre')).toBeVisible();
 
-    await prose.locator('[data-footnote-ref]').last().click();
-    await expect(prose.locator('[data-footnotes] h2')).toHaveText(
-      locale === 'ru' ? 'Сноски' : 'Footnotes',
-    );
-    await prose.locator('[data-footnote-backref]').last().click();
-    await expect(prose.locator('[data-footnote-ref]').last()).toHaveJSProperty(
-      'hash',
-      '#' + locale + '-user-content-fn-code',
-    );
-    await expect(prose.locator(':target')).toHaveAttribute(
-      'id',
-      locale + '-user-content-fnref-code-2',
-    );
-  });
+      await prose.locator('[data-footnote-ref]').last().click();
+      await expect(prose.locator('[data-footnotes] h2')).toHaveText(
+        locale === 'ru' ? 'Сноски' : 'Footnotes',
+      );
+      await prose.locator('[data-footnote-backref]').last().click();
+      await expect(prose.locator('[data-footnote-ref]').last()).toHaveJSProperty(
+        'hash',
+        '#' + locale + '-user-content-fn-' + footnote,
+      );
+      await expect(prose.locator(':target')).toHaveAttribute(
+        'id',
+        locale + '-user-content-fnref-' + footnote + '-2',
+      );
+    });
+  }
 }

@@ -1,0 +1,24 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  label: string;
+}
+const { headings, label } = Astro.props;
+---
+
+{headings.length >= 4 && (
+  <nav class="note-toc" aria-label={label}>
+    <h2>{label}</h2>
+    <ul>
+      {headings
+        .filter((h) => h.depth >= 2 && h.depth <= 3)
+        .map((h) => (
+          <li class:list={[h.depth === 3 && 'toc-sub']}>
+            <a href={'#' + h.slug.replaceAll('%', '%25')}>{h.text}</a>
+          </li>
+        ))}
+    </ul>
+  </nav>
+)}
