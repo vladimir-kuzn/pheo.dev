@@ -4,7 +4,8 @@ import { projects } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatDate, type Note } from '../data/notes';
 import { locales, translate, type Locale } from '../i18n';
-import { projectUrl, noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
+import { noteUrl, notesUrl, type LanguageLinks } from '../i18n/routes';
+import ProjectCard from './ProjectCard.astro';
 interface Props {
   note: Note;
   locale: Locale;
@@ -91,9 +92,7 @@ for (const language of locales) {
     <section class="home-section">
       <h2 class="eyebrow">{t.relatedProjects}</h2>
       {related.map((project) => (
-        <p>
-          <a href={projectUrl(locale, project.slug)}>{project.name} →</a>
-        </p>
+        <ProjectCard project={project} t={t} locale={locale} />
       ))}
     </section>
   )}
