@@ -130,7 +130,11 @@ function checkResource(node: Element): void {
   }
 }
 
-export function protect(source: string, expected: string | undefined, allowAnalytics = false): string {
+export function protect(
+  source: string,
+  expected: string | undefined,
+  allowAnalytics = false,
+): string {
   const all = elements(parse(source, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   const charset = all.find(
     (node) => node.tagName === 'meta' && node.attrs.some((attr) => attr.name === 'charset'),
@@ -170,14 +174,14 @@ export function protect(source: string, expected: string | undefined, allowAnaly
     "object-src 'none'",
     "form-action 'none'",
     "img-src 'self'" +
-      (allowAnalytics ? ' https://www.google-analytics.com https://region1.google-analytics.com' : ''),
+      (allowAnalytics
+        ? ' https://www.google-analytics.com https://region1.google-analytics.com'
+        : ''),
     'connect-src ' +
       (allowAnalytics
         ? 'https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com'
         : "'none'"),
-    'script-src ' +
-      sources(scripts) +
-      (allowAnalytics ? ' https://www.googletagmanager.com' : ''),
+    'script-src ' + sources(scripts) + (allowAnalytics ? ' https://www.googletagmanager.com' : ''),
     "script-src-attr 'none'",
     'style-src ' + sources(styles),
     'style-src-attr ' + (attributes.length ? "'unsafe-hashes' " + sources(attributes) : "'none'"),
