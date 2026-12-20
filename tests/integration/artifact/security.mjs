@@ -36,7 +36,14 @@ export function validateSecurity(pages) {
         'CSP ' + directive + ': ' + route,
       );
     }
-    const analytics = route.startsWith('/en/') || route.startsWith('/ru/');
+    const analytics =
+      Boolean(process.env.GA_MEASUREMENT_ID) &&
+      (route.startsWith('/en/') || route.startsWith('/ru/'));
+    assert.equal(
+      page.scripts.some((script) => script.includes('googletagmanager.com/gtag/js')),
+      analytics,
+      'Analytics bootstrap: ' + route,
+    );
     const analyticsHosts = [
       'https://www.google-analytics.com',
       'https://region1.google-analytics.com',

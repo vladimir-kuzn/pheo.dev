@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validate:
+    env:
+      GA_MEASUREMENT_ID: ${{ github.ref != 'refs/heads/main' && 'G-TEST000000' || vars.GA_MEASUREMENT_ID }}
     outputs:
       full: ${{ steps.scope.outputs.full }}
     runs-on: ubuntu-24.04

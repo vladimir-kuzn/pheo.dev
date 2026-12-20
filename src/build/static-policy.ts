@@ -3,6 +3,7 @@ import { readFile, writeFile, glob } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_ORIGIN } from '../config/site.ts';
+import { measurementId } from './analytics-config.ts';
 import { scriptForRoute } from './browser-code.ts';
 import type { AstroIntegration } from 'astro';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
@@ -130,11 +131,7 @@ function checkResource(node: Element): void {
   }
 }
 
-export function protect(
-  source: string,
-  expected: string | undefined,
-  allowAnalytics = false,
-): string {
+export function protect(source: string, expected: string | undefined, allowAnalytics = false): string {
   const all = elements(parse(source, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   const charset = all.find(
     (node) => node.tagName === 'meta' && node.attrs.some((attr) => attr.name === 'charset'),
@@ -214,7 +211,7 @@ export function staticPolicy(): AstroIntegration {
           language: await readSource('language-links.ts'),
           scroll: await readSource('note-scroll.ts'),
           redirect: await readSource('redirect.ts'),
-          tagManager: await readSource('tag-manager.ts'),
+          analytics: await readSource('analytics.ts'),
         };
         const expectedRoutes = new Set(pages.map(({ pathname }) => htmlRoute(pathname)));
         expectedRoutes.add('/404.html');
@@ -230,7 +227,7 @@ export function staticPolicy(): AstroIntegration {
               protect(
                 await readFile(path, 'utf8'),
                 expected,
-                route.startsWith('/en/') || route.startsWith('/ru/'),
+                Boolean(measurementId()) && (route.startsWith('/en/') || route.startsWith('/ru/')),
               ),
             );
           } catch (error) {

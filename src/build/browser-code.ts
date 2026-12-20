@@ -1,7 +1,6 @@
 import { inlineModule } from '../utils/inline-script.ts';
 import {
   DEFAULT_LOCALE,
-  GOOGLE_TAG_MANAGER_ID,
   SITE_ORIGIN,
   isLocale,
   locales,
@@ -15,14 +14,15 @@ import { isNoteSlug } from '../data/note-model.ts';
 import type { rememberLanguageLinks } from '../browser/language-links.ts';
 import type { installTheme, ThemeLabels } from '../browser/theme.ts';
 import type { RedirectConfig } from '../browser/redirect.ts';
-import type { installTagManager } from '../browser/tag-manager.ts';
+import type { installAnalytics } from '../browser/analytics.ts';
+import { measurementId } from './analytics-config.ts';
 
 export interface BrowserSources {
   readonly theme: string;
   readonly language: string;
   readonly scroll: string;
   readonly redirect: string;
-  readonly tagManager: string;
+  readonly analytics: string;
 }
 
 export function documentCode(sources: BrowserSources, locale: Locale, hasProse: boolean): string {
@@ -43,10 +43,13 @@ export function documentCode(sources: BrowserSources, locale: Locale, hasProse: 
     key: preferences.languageKey,
     locales,
   } satisfies Parameters<typeof rememberLanguageLinks>[0]);
-  const analytics = inlineModule(sources.tagManager, 'installTagManager', {
-    containerId: GOOGLE_TAG_MANAGER_ID,
-    hostname: new URL(SITE_ORIGIN).hostname,
-  } satisfies Parameters<typeof installTagManager>[0]);
+  const id = measurementId();
+  const analytics = id
+    ? inlineModule(sources.analytics, 'installAnalytics', {
+        measurementId: id,
+        hostname: new URL(SITE_ORIGIN).hostname,
+      } satisfies Parameters<typeof installAnalytics>[0])
+    : '';
   return (
     theme +
     language +
