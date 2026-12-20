@@ -131,7 +131,11 @@ function checkResource(node: Element): void {
   }
 }
 
-export function protect(source: string, expected: string | undefined, allowAnalytics = false): string {
+export function protect(
+  source: string,
+  expected: string | undefined,
+  allowAnalytics = false,
+): string {
   const all = elements(parse(source, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   const charset = all.find(
     (node) => node.tagName === 'meta' && node.attrs.some((attr) => attr.name === 'charset'),
