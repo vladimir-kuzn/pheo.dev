@@ -37,7 +37,10 @@ export function validateSecurity(pages) {
       );
     }
     const analytics = route.startsWith('/en/') || route.startsWith('/ru/');
-    const analyticsHosts = ['https://www.google-analytics.com', 'https://region1.google-analytics.com'];
+    const analyticsHosts = [
+      'https://www.google-analytics.com',
+      'https://region1.google-analytics.com',
+    ];
     assert.deepEqual(
       directives.get('img-src'),
       new Set(["'self'", ...(analytics ? analyticsHosts : [])]),
@@ -52,7 +55,8 @@ export function validateSecurity(pages) {
       ['style-src-attr', page.styleAttributes],
     ]) {
       const expected = hashes(values);
-      if (directive === 'script-src' && analytics) expected.add('https://www.googletagmanager.com');
+      if (directive === 'script-src' && analytics)
+        expected.add('https://www.googletagmanager.com');
       if (!expected.size) expected.add("'none'");
       else if (directive === 'style-src-attr') expected.add("'unsafe-hashes'");
       assert.deepEqual(
