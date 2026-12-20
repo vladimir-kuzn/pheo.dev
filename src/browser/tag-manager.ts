@@ -13,6 +13,8 @@ export function installTagManager(config: TagManagerConfig): void {
 
   const script = document.createElement('script');
   script.async = true;
-  script.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(config.containerId);
+  script.src =
+    'https://www.googletagmanager.com/gtm.js?id=' +
+    encodeURIComponent(config.containerId);
   document.head.appendChild(script);
 }
