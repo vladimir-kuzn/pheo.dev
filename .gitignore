@@ -6,3 +6,6 @@ dist/
 .astro/
 audit-reports/
 .cache/
+.env
+.env.*
+!.env.example

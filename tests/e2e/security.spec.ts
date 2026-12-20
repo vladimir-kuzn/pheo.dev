@@ -43,6 +43,13 @@ test('article data and highlighting survive CSP, unapproved code is blocked', as
   }
 });
 
+test('analytics never loads outside the production hostname', async ({ page }) => {
+  await page.goto(route('en'));
+  expect(await page.evaluate(() => window.location.hostname)).toBe('127.0.0.1');
+  expect(await page.locator('script[src*="googletagmanager.com"]').count()).toBe(0);
+  expect(await page.evaluate(() => 'dataLayer' in window)).toBe(false);
+});
+
 test('the network guard distinguishes a link from an automatic request', async ({ browser }) => {
   const page = await browser.newPage();
   try {

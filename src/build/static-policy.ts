@@ -3,6 +3,7 @@ import { readFile, writeFile, glob } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_ORIGIN } from '../config/site.ts';
+import { measurementId } from './analytics-config.ts';
 import { scriptForRoute } from './browser-code.ts';
 import type { AstroIntegration } from 'astro';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
@@ -130,7 +131,11 @@ function checkResource(node: Element): void {
   }
 }
 
-export function protect(source: string, expected: string | undefined): string {
+export function protect(
+  source: string,
+  expected: string | undefined,
+  allowAnalytics = false,
+): string {
   const all = elements(parse(source, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   const charset = all.find(
     (node) => node.tagName === 'meta' && node.attrs.some((attr) => attr.name === 'charset'),
@@ -169,8 +174,15 @@ export function protect(source: string, expected: string | undefined): string {
     "base-uri 'none'",
     "object-src 'none'",
     "form-action 'none'",
-    "img-src 'self'",
-    'script-src ' + sources(scripts),
+    "img-src 'self'" +
+      (allowAnalytics
+        ? ' https://www.google-analytics.com https://region1.google-analytics.com'
+        : ''),
+    'connect-src ' +
+      (allowAnalytics
+        ? 'https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com'
+        : "'none'"),
+    'script-src ' + sources(scripts) + (allowAnalytics ? ' https://www.googletagmanager.com' : ''),
     "script-src-attr 'none'",
     'style-src ' + sources(styles),
     'style-src-attr ' + (attributes.length ? "'unsafe-hashes' " + sources(attributes) : "'none'"),
@@ -203,6 +215,7 @@ export function staticPolicy(): AstroIntegration {
           language: await readSource('language-links.ts'),
           scroll: await readSource('note-scroll.ts'),
           redirect: await readSource('redirect.ts'),
+          analytics: await readSource('analytics.ts'),
         };
         const expectedRoutes = new Set(pages.map(({ pathname }) => htmlRoute(pathname)));
         expectedRoutes.add('/404.html');
@@ -213,7 +226,14 @@ export function staticPolicy(): AstroIntegration {
           try {
             if (!expectedRoutes.delete(route)) throw new Error('Unexpected HTML route');
             const expected = scriptForRoute(sources, route);
-            await writeFile(path, protect(await readFile(path, 'utf8'), expected));
+            await writeFile(
+              path,
+              protect(
+                await readFile(path, 'utf8'),
+                expected,
+                Boolean(measurementId()) && (route.startsWith('/en/') || route.startsWith('/ru/')),
+              ),
+            );
           } catch (error) {
             throw new Error('CSP ' + route + ': ' + (error as Error).message, { cause: error });
           }
