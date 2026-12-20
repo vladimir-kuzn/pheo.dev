@@ -9,6 +9,8 @@ export function installAnalytics(config: AnalyticsConfig): void {
   const global = window as Window & { dataLayer?: unknown[] };
   const dataLayer = (global.dataLayer ??= []);
   function gtag(..._args: unknown[]): void {
+    // Preserve the Arguments object required by the standard Google tag bootstrap.
+    // eslint-disable-next-line prefer-rest-params
     if (_args.length) dataLayer.push(arguments);
   }
 
