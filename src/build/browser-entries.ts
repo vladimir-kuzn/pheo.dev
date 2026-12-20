@@ -11,7 +11,7 @@ const sources = {
   language: languageSource,
   scroll: scrollSource,
   redirect: redirectSource,
-  tagManager: tagManagerSource;
+  tagManager: tagManagerSource,
 };
 
 export function documentScript(locale: Locale, hasProse: boolean): string {
