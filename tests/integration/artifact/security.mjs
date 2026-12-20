@@ -17,7 +17,7 @@ export function validateSecurity(pages) {
         return [name, new Set(sources)];
       }),
     );
-    assert.equal(directives.size, 9, 'Unexpected CSP directives: ' + route);
+    assert.equal(directives.size, 10, 'Unexpected CSP directives: ' + route);
     assert.equal(
       page.policy.split('; ').length,
       directives.size,
@@ -36,13 +36,23 @@ export function validateSecurity(pages) {
         'CSP ' + directive + ': ' + route,
       );
     }
-    assert.deepEqual(directives.get('img-src'), new Set(["'self'"]));
+    const analytics = route.startsWith('/en/') || route.startsWith('/ru/');
+    const analyticsHosts = ['https://www.google-analytics.com', 'https://region1.google-analytics.com'];
+    assert.deepEqual(
+      directives.get('img-src'),
+      new Set(["'self'", ...(analytics ? analyticsHosts : [])]),
+    );
+    assert.deepEqual(
+      directives.get('connect-src'),
+      new Set(analytics ? [...analyticsHosts, 'https://analytics.google.com'] : ["'none'"]),
+    );
     for (const [directive, values] of [
       ['script-src', page.scripts],
       ['style-src', page.inlineStyles],
       ['style-src-attr', page.styleAttributes],
     ]) {
       const expected = hashes(values);
+      if (directive === 'script-src' && analytics) expected.add('https://www.googletagmanager.com');
       if (!expected.size) expected.add("'none'");
       else if (directive === 'style-src-attr') expected.add("'unsafe-hashes'");
       assert.deepEqual(

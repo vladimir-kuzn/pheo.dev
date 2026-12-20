@@ -28,6 +28,17 @@ test('only the approved entry has execution permission, JSON-LD stays data', () 
   );
 });
 
+test('analytics endpoints are narrowly allowed only for localized pages', () => {
+  const html = protect(document(script), entry, true);
+  assert.match(html, /script-src [^;]*https:\/\/www\.googletagmanager\.com/);
+  assert.match(html, /connect-src https:\/\/www\.google-analytics\.com/);
+  assert.match(html, /img-src 'self' https:\/\/www\.google-analytics\.com/);
+  const root = protect(document(script), entry);
+  assert.match(root, /connect-src 'none'/);
+  assert.doesNotMatch(root, /googletagmanager/);
+  assert.match(protect(document(''), undefined), /script-src 'none'/);
+});
+
 test('missing, replaced, repeated, misplaced and unregistered scripts fail closed', () => {
   assert.throws(() => protect(document(''), entry), /Missing approved/);
   assert.throws(() => protect(script + charset, entry), /before CSP/);

@@ -10,6 +10,7 @@ const sources = {
   language: source('language-links.ts'),
   scroll: source('note-scroll.ts'),
   redirect: source('redirect.ts'),
+  tagManager: source('tag-manager.ts'),
 };
 
 test('expected executable code is deterministic and specific to the route kind', () => {
@@ -21,6 +22,8 @@ test('expected executable code is deterministic and specific to the route kind',
     const archive = scriptForRoute(sources, '/' + locale + '/notes/');
     const article = scriptForRoute(sources, '/' + locale + '/notes/example/');
     assert.equal(home, documentCode(sources, locale, false));
+    assert.match(home, /GTM-KZQWBFNJ/);
+    assert.match(home, /googletagmanager/);
     assert.equal(archive, home);
     assert.equal(article, documentCode(sources, locale, true));
     assert.equal(scriptForRoute(sources, '/' + locale + '/projects/pheo-dev/'), article);

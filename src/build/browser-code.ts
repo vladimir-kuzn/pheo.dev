@@ -1,6 +1,8 @@
 import { inlineModule } from '../utils/inline-script.ts';
 import {
   DEFAULT_LOCALE,
+  GOOGLE_TAG_MANAGER_ID,
+  SITE_ORIGIN,
   isLocale,
   locales,
   preferences,
@@ -13,12 +15,14 @@ import { isNoteSlug } from '../data/note-model.ts';
 import type { rememberLanguageLinks } from '../browser/language-links.ts';
 import type { installTheme, ThemeLabels } from '../browser/theme.ts';
 import type { RedirectConfig } from '../browser/redirect.ts';
+import type { installTagManager } from '../browser/tag-manager.ts';
 
 export interface BrowserSources {
   readonly theme: string;
   readonly language: string;
   readonly scroll: string;
   readonly redirect: string;
+  readonly tagManager: string;
 }
 
 export function documentCode(sources: BrowserSources, locale: Locale, hasProse: boolean): string {
@@ -39,7 +43,16 @@ export function documentCode(sources: BrowserSources, locale: Locale, hasProse: 
     key: preferences.languageKey,
     locales,
   } satisfies Parameters<typeof rememberLanguageLinks>[0]);
-  return theme + language + (hasProse ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '');
+  const analytics = inlineModule(sources.tagManager, 'installTagManager', {
+    containerId: GOOGLE_TAG_MANAGER_ID,
+    hostname: new URL(SITE_ORIGIN).hostname,
+  } satisfies Parameters<typeof installTagManager>[0]);
+  return (
+    theme +
+    language +
+    (hasProse ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '') +
+    analytics
+  );
 }
 
 export function redirectCode(sources: BrowserSources): string {
