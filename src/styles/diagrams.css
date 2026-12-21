@@ -20,7 +20,7 @@
   display: flex;
   position: relative;
   justify-content: center;
-  gap: 12px;
+  gap: var(--flow-column-gap);
 }
 
 .flow .flow-row + .flow-row {
