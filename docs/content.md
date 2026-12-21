@@ -22,7 +22,7 @@ publishedAt: 2026-01-15
 tags: [Caching]
 ---
 
-## Include the language
+## Include the language {#cache-key}
 
 Use a key such as `home:en` for the English home page.
 ```
@@ -50,7 +50,9 @@ Dates have no time component. A future date does not schedule publication. Use a
 
 The template supplies H1. Start with H2, use descriptive text and avoid skipped levels. Four or more headings produce a contents list of H2 and H3 entries in document order.
 
-The [Markdown plugin](../src/build/markdown/anchors.ts) reserves explicit IDs and footnotes, derives unique heading slugs and prefixes article IDs with the locale. A heading without usable slug characters receives a unique fallback such as `heading`. Within the example article, `[Key format](#include-the-language)` resolves to `#en-include-the-language`. For links from another page, copy the final fragment from the built page. Check existing links before renaming or reordering headings, especially duplicate headings.
+Give each heading a short English ID after the title, such as `## Checks before publishing {#ci}`. Start with a lowercase ASCII letter and use lowercase letters, digits and single hyphens. Omit language prefixes. Use the same ID in both translations, even if the headings appear in a different order. Keep the ID when renaming or moving a section.
+
+Link directly to the ID, for example `[Key format](#cache-key)` or `/ru/projects/pheo-dev/#ci`. The [Markdown plugin](../src/build/markdown/anchors.ts) removes the marker from the displayed title and rejects missing, invalid or duplicate IDs. HTML targets and footnotes share the same ID space. The integration test compares the set of heading IDs across published translations.
 
 Reading time counts runs of letters and digits in text and inline code. It excludes fenced code, rounds up at 200 words per minute and displays at least one minute.
 
@@ -91,7 +93,7 @@ title: Inventory service
 intro: A service for tracking equipment.
 ---
 
-## My role
+## My role {#my-role}
 
 I developed the equipment tracking API.
 ```

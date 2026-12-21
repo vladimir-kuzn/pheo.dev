@@ -10,17 +10,23 @@ function containingTable(cell) {
   return parent;
 }
 
-function checkContents(all, prose, locale, path, article) {
+function checkContents(all, prose, path) {
   const headings = nodes(prose).filter((node) => /^h[1-6]$/.test(node.tagName));
   // The navigation heading must not mask a missing H2 in the article itself.
   if (headings.length) assert.equal(headings[0].tagName, 'h2', 'Article must start at H2: ' + path);
-  for (const heading of headings)
-    assert(attrs(heading).id?.startsWith(locale + '-'), 'Missing localized heading ID: ' + path);
+  for (const heading of headings) {
+    assert.match(
+      attrs(heading).id ?? '',
+      /^(?!(?:en|ru)-)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/,
+      'Invalid heading anchor: ' + path,
+    );
+    assert.doesNotMatch(text(heading), /\{#[^}]+\}$/, 'Visible heading marker: ' + path);
+  }
 
-  if (!article) return;
   const toc = all.filter((node) => node.tagName === 'nav' && classHas(node, 'note-toc'));
   assert.equal(toc.length, headings.length >= 4 ? 1 : 0, 'Table of contents count: ' + path);
-  if (!toc.length) return;
+  const anchors = new Set(headings.map((node) => attrs(node).id));
+  if (!toc.length) return anchors;
   const expected = headings
     .filter((node) => ['h2', 'h3'].includes(node.tagName))
     .map((node) => [attrs(node).id, text(node).trim()]);
@@ -32,6 +38,7 @@ function checkContents(all, prose, locale, path, article) {
       return [decodeLink(href.slice(1), path, href), text(node).trim()];
     });
   assert.deepEqual(entries, expected, 'Table of contents mismatch: ' + path);
+  return anchors;
 }
 
 function validateStructure(all, path, origin) {
@@ -178,7 +185,6 @@ export function readPage(path, { route, origin, locales, notFoundPath }) {
     );
   const prose =
     variants.length || route.startsWith('/' + lang + '/projects/') ? section('prose') : undefined;
-  if (prose) checkContents(all, prose, lang, path, variants.length > 0);
   const metadataNodes = prose ? nodes(section('note-meta')) : [];
   const doc = {
     source,
@@ -197,6 +203,7 @@ export function readPage(path, { route, origin, locales, notFoundPath }) {
     robots: meta('robots', true),
     refresh: meta('refresh', true),
     prose: prose?.sourceCodeLocation,
+    headingIds: prose ? checkContents(all, prose, path) : undefined,
     noteList: all.find((n) => classHas(n, 'note-list'))?.sourceCodeLocation,
     variants,
     dates: metadataNodes.filter((n) => n.tagName === 'time').map((n) => attrs(n).datetime),

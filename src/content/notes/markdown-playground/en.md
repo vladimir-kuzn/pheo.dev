@@ -2,20 +2,20 @@
 title: How Markdown becomes a page
 description: From the opening line to the footnotes, explore a generated table of contents, highlighted code and a table you can scroll with the keyboard.
 publishedAt: 1900-01-01
-updatedAt: 2026-12-19
+updatedAt: 2026-12-21
 translated: true
 tags: [Markdown, HTML, Astro]
 ---
 
 This note has two dates. January 1, 1900 keeps it at the very end of the [archive](/en/notes/). The update date tells you when I last changed the examples.
 
-Try jumping to the [second example](#example-1), switching themes or opening this page on your phone. The same converter renders these examples and every other note on the site.
+Try jumping to the [second example](#structure-example), switching themes or opening this page on your phone. The same converter renders these examples and every other note on the site.
 
-## Text and typography
+## Text and typography {#typography}
 
 I typed `**important**`, `*quietly*` and `~~yesterday~~`. The page reads **important**, *quietly* and ~~yesterday~~ today. You can **mix bold with *italics*** or escape the asterisks \*like this\*.
 
-### Example
+### Example {#text-example}
 
 Compare `"Hello" --- she said...` with "Hello" --- she said... Inside code, the quotes, hyphens and dots stay exactly as typed.[^code]
 
@@ -26,27 +26,27 @@ Compare `"Hello" --- she said...` with "Hello" --- she said... Inside code, the 
 
 ---
 
-## Page structure
+## Page structure {#page-structure}
 
 The page title comes from the `title` field. Once the body has at least four headings, the table of contents lists levels two and three.
 
-### Example
+### Example {#structure-example}
 
-Both subsections have the same name. The [first one](#example) has an address ending in `#en-example`. This one ends in `#en-example-1`.
+Both subsections are called “Example”. The [first one](#text-example) has the anchor `#text-example`. This one uses `#structure-example`.
 
-#### Level 4
+#### Level 4 {#level-4}
 
 This is where the outline continues beyond the table of contents.
 
-##### Level 5
+##### Level 5 {#level-5}
 
 Each step down adds one more hash sign in the source.
 
-###### Level 6
+###### Level 6 {#level-6}
 
 This is the last level. [Return to the start of the section](#page-structure).
 
-## Lists and links
+## Lists and links {#lists-and-links}
 
 1. Open the [Markdown specification][spec].
 2. Find the section on lists.
@@ -63,7 +63,7 @@ An address in angle brackets becomes a link too — <https://spec.commonmark.org
 
 [spec]: https://spec.commonmark.org/ "CommonMark"
 
-## Tables and code
+## Tables and code {#tables-and-code}
 
 On a narrow screen, press `Tab` to focus the table and use the arrow keys to scroll. Try the same thing with the long line of code below.
 
@@ -87,7 +87,7 @@ Here is the plain text output.
 2
 ```
 
-## Images and HTML
+## Images and HTML {#images-and-html}
 
 The site icon lives at `/assets/favicon.svg`. The converter gets the dimensions from the SVG and the description for screen readers from the square brackets.
 

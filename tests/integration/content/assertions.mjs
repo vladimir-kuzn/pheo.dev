@@ -24,45 +24,33 @@ export function checkAnchors(artifact) {
       ),
     );
     for (const [fragment, label] of [
-      [locale + '-example', 'the first heading'],
-      [locale + '-example-1', 'the next heading'],
-      [locale + '-example-1', 'the published anchor'],
+      ['first', 'the first heading'],
+      ['second', 'the next heading'],
       ['main', 'the page landmark'],
-      [locale + '-caf%C3%A9', 'the non-ASCII heading'],
-      [locale + '-' + locale + '-example', 'the locale-named heading'],
-      [locale + '-heading-2', 'the emoji heading'],
-      [locale + '-custom', 'the authored target'],
-      [locale + '-%D0%BC%D0%B8%D1%80', 'the Russian heading'],
+      ['rocket', 'the emoji heading'],
+      ['custom', 'the authored target'],
+      ['world', 'the Russian heading'],
     ]) {
       assertElement(all, 'a', { href: '#' + fragment }, label);
     }
-    assertElement(all, 'h2', { id: locale + '-example' }, 'Example');
-    assertElement(
-      all,
-      'h2',
-      { id: locale + '-' + locale + '-example' },
-      locale.toUpperCase() + ' Example',
-    );
     const toc = all.find((node) => node.tagName === 'nav' && classHas(node, 'note-toc'));
     assert(toc);
-    assertElement(all, 'span', { 'aria-labelledby': locale + '-custom main' });
-    assertElement(all, 'span', { 'aria-details': locale + '-custom' });
-    assert(all.some((node) => attrs(node)['aria-describedby'] === locale + '-footnote-label'));
+    assertElement(all, 'span', { 'aria-labelledby': 'custom main' });
+    assertElement(all, 'span', { 'aria-details': 'custom' });
+    assert(all.some((node) => attrs(node)['aria-describedby'] === 'footnote-label'));
     for (const [id, label] of [
-      [locale + '-heading-2', '🚀'],
-      [locale + '-heading', 'Heading'],
-      [locale + '-heading-1', 'Heading-1'],
-      [locale + '--1', '🌙'],
-      [locale + '-custom-1', 'Custom'],
-      [locale + '-мир', 'Мир'],
-      [locale + '-footnote-label-1', 'Footnote label'],
+      ['first', 'Example'],
+      ['second', 'Example'],
+      ['coffee', 'Café'],
+      ['rocket', '🚀'],
+      ['custom', 'Authored'],
+      ['world', 'Мир'],
+      ['overview', 'Main'],
+      ['footnote-label', locale === 'ru' ? 'Сноски' : 'Footnotes'],
     ]) {
       assertElement(nodes(toc), 'a', { href: '#' + id }, label);
-      assertElement(all, 'h2', { id }, label);
+      assertElement(all, id === 'custom' ? 'h3' : 'h2', { id }, label);
     }
-    assertElement(all, 'h3', { id: locale + '-custom' }, 'Authored');
-    assertElement(nodes(toc), 'a', { href: '#' + locale + '-custom' }, 'Authored');
-    assertElement(nodes(toc), 'a', { href: '#' + locale + '-rate%2525' }, 'Rate');
   }
 }
 
@@ -74,9 +62,10 @@ export function checkRenderedContent(artifact, imageUrl) {
   assertElement(elements(decoration), 'img', { alt: 'Diagram' });
   assert.doesNotMatch(decoration, /decorative/);
   const outline = elements(readArticle('fixture-outline'));
+  assertElement(outline, 'h2', { id: 'formatted' }, 'A & B inline Link');
   assertElement(outline, 'img', { alt: '' });
-  assertElement(outline, 'td', { headers: 'en-region' }, 'North');
-  assertElement(outline, 'td', { headers: 'en-year' }, '2026');
+  assertElement(outline, 'td', { headers: 'region' }, 'North');
+  assertElement(outline, 'td', { headers: 'year' }, '2026');
   assertElement(outline, 'time', { datetime: '2024-03-01' });
   const imageArticle = readArticle('fixture-image');
   const image = elements(imageArticle).find((node) => node.tagName === 'img');

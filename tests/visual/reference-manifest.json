@@ -66,57 +66,57 @@
     },
     {
       "name": "article-desktop-en-dark.png",
-      "bytes": 2281774,
-      "sha256": "7677fa10f39f7e0f6306cf1c43ab8b744f19f9dc8099eae47fe98324077a9237",
+      "bytes": 2281678,
+      "sha256": "7c0f6137f660327fb413c91d61106d53d220301588626816fe7fd12f7fcbccd5",
       "width": 1440,
       "height": 3612
     },
     {
       "name": "article-desktop-en-light.png",
-      "bytes": 1933768,
-      "sha256": "bf6a7bf2a8bb261f565458579bfe77fef0f1ddcc0ac4942a79c4d257020f8d5e",
+      "bytes": 1933337,
+      "sha256": "2e585dc0c0ef71a5e55f89bb2ec03b3eff4c18e4d95cad092c80034acb72e6f0",
       "width": 1440,
       "height": 3612
     },
     {
       "name": "article-desktop-ru-dark.png",
-      "bytes": 2346950,
-      "sha256": "9e64ba3d211e2d653977dfc1ea3447e4b81ed33f13eebe61f7a6b7e8b34307e4",
+      "bytes": 2344951,
+      "sha256": "2dc6a14570bfd0e0005073cd40aed7c422526f0cb8160035203b5de224a3969a",
       "width": 1440,
       "height": 3660
     },
     {
       "name": "article-desktop-ru-light.png",
-      "bytes": 1996140,
-      "sha256": "3ead18bab6e7fb0cc07415131f3737b589d09dc91ba96850390e374ca5816b68",
+      "bytes": 1993867,
+      "sha256": "9f732791aa6e8807cbe26849b8d5871f2800e82d602a7b1151f6a26ac64139f7",
       "width": 1440,
       "height": 3660
     },
     {
       "name": "article-mobile-en-dark.png",
-      "bytes": 888959,
-      "sha256": "b4b1d7b58e52f08197ffc94756a36563209632c9bcf9c3b6e483086c38f0bb39",
+      "bytes": 888340,
+      "sha256": "e2b73a3007863ebf338d91d882a0f99118bec965511f47254640889f7572c1ac",
       "width": 390,
       "height": 4404
     },
     {
       "name": "article-mobile-en-light.png",
-      "bytes": 780917,
-      "sha256": "7456e5d5a02550c691231f306ddb0755b713077779cf3fbc9136dffa372dcc9f",
+      "bytes": 780532,
+      "sha256": "9b32b8a38b1df44e0e2e85538197d63fa03c01e5705199e3011de999cab06e4f",
       "width": 390,
       "height": 4404
     },
     {
       "name": "article-mobile-ru-dark.png",
-      "bytes": 951562,
-      "sha256": "4e6966b209aa063c133ff960b4871ba9e3df4028219a5b2b88b28dae018cea8b",
+      "bytes": 948129,
+      "sha256": "ea0a493c2aad8aedc95cf840a802c978929eda30f785ec5b460688dad50380c0",
       "width": 390,
       "height": 4619
     },
     {
       "name": "article-mobile-ru-light.png",
-      "bytes": 837354,
-      "sha256": "202cb1e3d3cc4885fa0f90faad4c7c18c32a73cd33b7ac0de54718acb1e841e3",
+      "bytes": 833844,
+      "sha256": "acddd3e3839114f5c93269926a92d03b58cf45021eda9d7209a940f244b322a3",
       "width": 390,
       "height": 4619
     },

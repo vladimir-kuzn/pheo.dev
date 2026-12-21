@@ -1,98 +1,46 @@
-import GithubSlugger from 'github-slugger';
-import type { HastPluginDefinition, PluginFactoryContext } from 'satteri';
-import { markdownElements, noteLocale, type Element } from './context.ts';
+import type { HastPluginDefinition, MdastPluginDefinition, PluginFactoryContext } from 'satteri';
+import { markdownElements, noteLocale } from './context.ts';
 
-// Preserve published locale-prefixed heading and Markdown reference IDs.
+// Strip the marker before counting words or collecting the table of contents.
+export function headingAnchors({ fileURL }: PluginFactoryContext): MdastPluginDefinition | null {
+  if (!fileURL || !noteLocale(fileURL)) return null;
+  return {
+    name: 'heading-anchors',
+    heading(node, ctx) {
+      const last = node.children.at(-1);
+      const marker = last?.type === 'text' && /\s+\{#([^{}\s]+)\}$/.exec(last.value);
+      if (!marker)
+        throw new Error(
+          `Expected {#anchor} after heading "${ctx.textContent(node)}" in ${fileURL.pathname}`,
+        );
+      const title = marker.input.slice(0, marker.index);
+      if (/\{#[^{}\s]+\}$/.test(title))
+        throw new Error(
+          `Multiple anchors on heading "${ctx.textContent(node)}" in ${fileURL.pathname}`,
+        );
+      ctx.setField(last, 'value', title);
+      ctx.setField(node, 'data', { ...node.data, hProperties: { id: marker[1] } });
+    },
+  };
+}
+
+// Check the final tree so authored HTML and generated footnotes share the same namespace.
 export function noteAnchors({ fileURL }: PluginFactoryContext): HastPluginDefinition | null {
-  const locale = noteLocale(fileURL);
-  if (!fileURL || !locale) return null;
+  if (!fileURL || !noteLocale(fileURL)) return null;
   return {
     name: 'note-anchors',
-    before(root, ctx) {
-      const slugger = new GithubSlugger();
-      const prefix = locale + '-';
-      const unprefixedIds = new Set<string>();
-      const emptyHeadings: Readonly<Element>[] = [];
-      const elements = [...markdownElements(root)];
-
-      // Authored targets and footnotes own their IDs regardless of document order.
-      for (const node of elements) {
+    before(root) {
+      const ids = new Set(['main', 'language-preference', 'theme-preference']);
+      for (const node of markdownElements(root)) {
         const id = node.properties?.id;
-        if (id === undefined) continue;
+        const heading = /^h[1-6]$/.test(node.tagName);
+        if (id === undefined && !heading) continue;
         if (typeof id !== 'string' || !id || /[\t\n\f\r ]/.test(id))
           throw new Error(`Invalid ID "${id}" in ${fileURL.pathname}`);
-        if (unprefixedIds.has(id)) throw new Error(`Duplicate ID "${id}" in ${fileURL.pathname}`);
-        unprefixedIds.add(id);
-        ctx.setProperty(node, 'id', prefix + id);
-      }
-
-      for (const node of elements) {
-        if (node.properties?.id || !/^h[1-6]$/.test(node.tagName)) continue;
-        const text = ctx.textContent(node);
-        let id = slugger.slug(text);
-        while (unprefixedIds.has(id)) id = slugger.slug(text);
-        if (!id) {
-          emptyHeadings.push(node);
-          continue;
-        }
-        unprefixedIds.add(id);
-        ctx.setProperty(node, 'id', prefix + id);
-      }
-
-      // Reserve existing slugs before assigning IDs to headings with no slug characters.
-      let suffix = 0;
-      for (const node of emptyHeadings) {
-        let id;
-        do {
-          id = suffix === 0 ? 'heading' : 'heading-' + suffix;
-          suffix++;
-        } while (unprefixedIds.has(id));
-        unprefixedIds.add(id);
-        ctx.setProperty(node, 'id', prefix + id);
-      }
-
-      const localize = (id: string) => (unprefixedIds.has(id) ? prefix + id : id);
-      for (const node of elements) {
-        const props = node.properties ?? {};
-        if (typeof props.href === 'string' && props.href.startsWith('#') && props.href.length > 1) {
-          let fragment = props.href.slice(1);
-          let id = fragment;
-          try {
-            id = decodeURIComponent(fragment);
-          } catch {
-            // Treat a malformed escape as part of the literal authored ID.
-            fragment = fragment.replaceAll('%', '%25');
-          }
-          // Unprefixed IDs take precedence over matching prefixed IDs in Markdown links.
-          if (unprefixedIds.has(id)) {
-            ctx.setProperty(node, 'href', '#' + prefix + fragment);
-          }
-        }
-        for (const key of [
-          'ariaActiveDescendant',
-          'ariaControls',
-          'ariaDescribedBy',
-          'ariaDetails',
-          'ariaErrorMessage',
-          'ariaFlowTo',
-          'ariaLabelledBy',
-          'ariaOwns',
-          'headers',
-          'htmlFor',
-          'list',
-          'form',
-          'itemRef',
-        ]) {
-          const value = props[key];
-          if (typeof value === 'string')
-            ctx.setProperty(node, key, value.replace(/\S+/g, localize));
-          else if (Array.isArray(value))
-            ctx.setProperty(
-              node,
-              key,
-              value.map((id) => (typeof id === 'string' ? localize(id) : id)),
-            );
-        }
+        if (heading && !/^(?!(?:en|ru)-)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id))
+          throw new Error(`Invalid heading anchor "${id}" in ${fileURL.pathname}`);
+        if (ids.has(id)) throw new Error(`Duplicate ID "${id}" in ${fileURL.pathname}`);
+        ids.add(id);
       }
     },
   };

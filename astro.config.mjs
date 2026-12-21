@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import githubLight from '@shikijs/themes/github-light';
 import githubDark from '@shikijs/themes/github-dark';
-import { noteAnchors } from './src/build/markdown/anchors.ts';
+import { headingAnchors, noteAnchors } from './src/build/markdown/anchors.ts';
 import { noteFormatting } from './src/build/markdown/formatting.ts';
 import { noteImageDimensions, noteImageUrls } from './src/build/markdown/images.ts';
 import { noteReadingTime } from './src/build/markdown/reading-time.ts';
@@ -43,7 +43,7 @@ export default defineConfig({
   markdown: {
     processor: satteri({
       features: { rawHtml: true },
-      mdastPlugins: [noteReadingTime, noteImageUrls],
+      mdastPlugins: [headingAnchors, noteReadingTime, noteImageUrls],
       hastPlugins: [noteFormatting, noteAnchors, noteImageDimensions, noteScrollRegions],
     }),
     shikiConfig: { themes: { light: accessibleLight, dark: accessibleDark }, defaultColor: false },

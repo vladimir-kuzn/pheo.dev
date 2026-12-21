@@ -104,24 +104,32 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
       );
     }
   }
-  for (const [locale, anchors] of Object.entries({
-    en: ['en-core-components', 'en-1-jobs', 'en-2-queues', 'en-3-workers', 'en-4-supervisor'],
-    ru: [
-      'ru-основные-компоненты',
-      'ru-1-задачи-jobs',
-      'ru-2-очереди-queues',
-      'ru-3-воркеры-workers',
-      'ru-4-супервизор-supervisor',
-    ],
-  })) {
-    const playground = pages.get('/' + locale + '/notes/markdown-playground/');
-    assert(playground, 'Missing Markdown playground: ' + locale);
-    const example = locale === 'ru' ? 'пример' : 'example';
-    for (const id of [example, example + '-1', 'source', 'footnote-label']) {
-      assert(playground.ids.has(locale + '-' + id), 'Missing playground anchor: ' + id);
+  for (const [route, doc] of pages) {
+    if (!doc.headingIds || doc.lang !== 'en') continue;
+    const translation = pages.get(route.replace(/^\/en\//, '/ru/'));
+    if (translation) {
+      assert.deepEqual(
+        translation.headingIds,
+        doc.headingIds,
+        'Translation anchors differ: ' + route,
+      );
     }
-    const doc = pages.get('/' + locale + '/notes/laravel-queues/');
-    for (const id of anchors) assert(doc.ids.has(id), 'Missing article anchor: ' + id);
-    assert(![...doc.ids].some((id) => id.startsWith((locale === 'en' ? 'ru' : 'en') + '-')));
+  }
+
+  for (const locale of locales) {
+    for (const [path, anchors] of Object.entries({
+      'notes/laravel-queues': ['components', 'jobs', 'queues', 'workers', 'supervisor'],
+      'notes/markdown-playground': [
+        'text-example',
+        'structure-example',
+        'images-and-html',
+        'source',
+      ],
+      'projects/pheo-dev': ['note-integration', 'ci', 'tables-without-js', 'relations'],
+    })) {
+      const route = '/' + locale + '/' + path + '/';
+      for (const id of anchors)
+        assert(pages.get(route)?.ids.has(id), 'Missing anchor: ' + route + '#' + id);
+    }
   }
 }

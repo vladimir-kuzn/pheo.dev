@@ -43,42 +43,26 @@ translated: ${translated}
 
 ${
   body ??
-  `## Example
+  `## Example {#first}
 
-See [the first heading](#example).
+See [the first heading](#first), [the next heading](#second),
+[the page landmark](#main) and [the emoji heading](#rocket).
 
-See [the next heading](#example-1), [the published anchor](#${locale}-example-1),
-[the page landmark](#main), [the non-ASCII heading](#caf%C3%A9),
-[the locale-named heading](#${locale}-example)
-and [the emoji heading](#heading-2).
-
-## Example
+## Example {#second}
 
 A second heading and a footnote.[^citation]
 
-## Café
+## Café {#coffee}
 
-## ${locale.toUpperCase()} Example
+## 🚀 {#rocket}
 
-## 🚀
-
-## Heading
-
-## Heading-1
-
-## 🌙
-
-See [the authored target](#custom) and [the Russian heading](#%D0%BC%D0%B8%D1%80).
-
-## Custom
+See [the authored target](#custom) and [the Russian heading](#world).
 
 <h3 id="custom">Authored</h3>
 
-<h3 id="rate%25">Rate</h3>
+## Мир {#world}
 
-## Мир
-
-## Footnote label
+## Main {#overview}
 
 <span aria-labelledby="custom main" aria-details="custom">Related</span>
 
@@ -107,6 +91,16 @@ async function checkMarkdownDiagnostics() {
   );
 
   for (const [source, reason] of [
+    ['## Missing', /Expected .*anchor.*Missing/],
+    ['## Two {#first} {#second}', /Multiple anchors/],
+    ['## Bad {#1}', /Invalid heading anchor/],
+    ['## Bad {#ru-example}', /Invalid heading anchor/],
+    ['## Bad {#Mixed_Case}', /Invalid heading anchor/],
+    ['## Bad {#пример}', /Invalid heading anchor/],
+    ['## One {#same}\n\n## Two {#same}', /Duplicate ID "same"/],
+    ['## One {#same}\n\n<span id="same">Two</span>', /Duplicate ID "same"/],
+    ['## Example {#footnote-label}\n\nA.[^a]\n\n[^a]: Note', /Duplicate ID "footnote-label"/],
+    ['<span id="main">Page</span>', /Duplicate ID "main"/],
     ['<p id="">Empty</p>', /Invalid ID ""/],
     ['<h2 id="two words">Title</h2>', /Invalid ID "two words"/],
     ['<img alt="Diagram">', /Missing image source/],
@@ -120,6 +114,10 @@ async function checkMarkdownDiagnostics() {
       return true;
     });
   }
+
+  const boundary = await render('## **Example** {#reading-time}\n\n' + 'word '.repeat(199));
+  assert.equal(boundary.metadata.frontmatter.readingMinutes, 1);
+  assert.match(boundary.code, /<h2 id="reading-time"><strong>Example<\/strong><\/h2>/);
 
   const linked = '/assets/linked.svg';
   symlinkSync(resolve(workspace, 'public' + svgPath), resolve(workspace, 'public' + linked));
@@ -165,6 +163,8 @@ async function checkFixtures() {
       svgPath +
       ')\n\n```js\nconst example = "A long line that scrolls on a phone";\n```\n',
   );
+  note('fixture-reordered', 'en', { body: '## One {#one}\n\n## Two {#two}' });
+  note('fixture-reordered', 'ru', { translated: true, body: '## Два {#two}\n\n## Один {#one}' });
   note('fixture-en-only', 'en');
   note('fixture-ru-only', 'ru');
   note('fixture-draft-translation', 'en');
@@ -175,7 +175,7 @@ async function checkFixtures() {
     resolve(workspace, 'public/assets/review figure.png'),
   );
   note('fixture-image', 'en', {
-    body: `## Start\n\n![Example image](${imageUrl})\n\n## After the image\n\nMore text.\n`,
+    body: `## Start {#start}\n\n![Example image](${imageUrl})\n\n## After the image {#end}\n\nMore text.\n`,
   });
   writeDiagram(svgPath, 'viewBox="0 0 640 480"');
   writeDiagram(fluidSvgPath, 'width="100%" height="100%"');
@@ -206,15 +206,15 @@ async function checkFixtures() {
   note('fixture-outline', 'en', {
     updatedAt: '2024-03-01',
     body: [
-      '## A & **B** `inline` [Link](#main)',
-      '### Résumé',
-      '#### Detail',
-      '##### Example',
+      '## A & **B** `inline` [Link](#main) {#formatted}',
+      '### Résumé {#summary}',
+      '#### Detail {#detail}',
+      '##### Example {#example}',
       '![](/assets/diagram.svg)',
       '<time datetime="2000-01-01">A historical date</time>',
       '<table><tr><th id="region">Region</th><th id="year">Year</th></tr>' +
         '<tr><td headers="region">North</td><td headers="year">2026</td></tr></table>',
-      '[Other article](/ru/notes/laravel-queues/#ru-основные-компоненты)',
+      '[Other article](/ru/notes/laravel-queues/#components)',
     ].join('\n\n'),
   });
   note('fixture-diagram', 'en', {
