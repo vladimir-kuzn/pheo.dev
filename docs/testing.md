@@ -63,6 +63,8 @@ Emulation does not establish screen-reader behavior, WCAG conformance or physica
 
 ## Visual references
 
+The FreshCraft diagrams have a separate check against the built site. Run `node_modules/.bin/playwright test --project=design -g "FreshCraft diagrams"` after `npm run build`. The tests check the card layout, connectors and arrows in both languages and themes at 320 and 1440 pixels. On Linux x86_64 they also compare each diagram with its [reference image](../tests/visual/diagrams) using the Chromium environment described below. Review the actual and diff attachments before replacing any affected PNGs. These 16 images are separate from the full-page fixture and its manifest.
+
 `npm run test:visual -- --with-mutation` builds a temporary site with the bilingual [Markdown playground](../src/content/notes/markdown-playground) and [pheo.dev project](../src/content/projects/pheo-dev). The fixture links these pages together and uses [fixed translations and site data](../tests/fixtures/visual). The Everstyle card represents the second group. Content changes can affect several references. The suite checks header geometry and 32 full-page screenshots across four pages, two languages, two themes and two viewports. The [manifest](../tests/visual/reference-manifest.json) records the environment, filenames, lengths, dimensions and SHA-256 digests of the [reference images](../tests/visual/reference).
 
 The reference environment is Linux amd64 running `mcr.microsoft.com/playwright:v1.66.0-noble` with the Ubuntu packages `fonts-dejavu-core`, `fonts-dejavu-mono` and `fonts-dejavu-extra`. The last package supplies the italic faces used in the article.
