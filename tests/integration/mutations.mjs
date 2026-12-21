@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  truncateSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -304,6 +313,73 @@ const cases = [
     /HTML shell budget:/,
     (root) => change(root, path, /<\/body>/, '<!--' + noise + '--></body>'),
   ]),
+  ...[
+    '/assets/social-preview.png',
+    '../laravel-queues/social-preview.png?v=1',
+    './social-preview.png',
+  ].map((src) => [
+    'preview embedded in article: ' + src,
+    /Preview must not be loaded by page: \/en\/notes\/markdown-playground\//,
+    (root) =>
+      change(
+        root,
+        note,
+        /<\/article>/,
+        '<img src="' + src + '" alt="Preview" width="1200" height="630">$&',
+      ),
+  ]),
+  [
+    'preview from another article in the same language',
+    /Preview does not match page: \/en\/notes\/laravel-queues\//,
+    (root) =>
+      cpSync(
+        join(root, 'en/notes/markdown-playground/social-preview.png'),
+        join(root, 'en/notes/laravel-queues/social-preview.png'),
+      ),
+  ],
+  [
+    'swapped English and Russian previews',
+    /Preview does not match page:/,
+    (root) => {
+      for (const path of globSync('*/*/social-preview.png', { cwd: join(source, 'en') })) {
+        if (!existsSync(join(source, 'ru', path))) continue;
+        cpSync(join(source, 'en', path), join(root, 'ru', path));
+        cpSync(join(source, 'ru', path), join(root, 'en', path));
+      }
+    },
+  ],
+  [
+    'truncated preview with intact PNG header',
+    /Cannot decode preview: .*freshcraft.*social-preview.png/,
+    (root) => truncateSync(join(root, 'en/projects/freshcraft/social-preview.png'), 33),
+  ],
+  [
+    'preview without text',
+    /Missing preview title: \/en\/notes\/markdown-playground\//,
+    (root) =>
+      cpSync(
+        'src/build/social-preview-background.png',
+        join(root, 'en/notes/markdown-playground/social-preview.png'),
+      ),
+  ],
+  [
+    'English label on Russian project preview',
+    /Untranslated preview label: \/ru\/projects\/pheo-dev\//,
+    (root) =>
+      cpSync(
+        join(root, 'en/projects/pheo-dev/social-preview.png'),
+        join(root, 'ru/projects/pheo-dev/social-preview.png'),
+      ),
+  ],
+  [
+    'localized preview budget',
+    /Image budget: en\/projects\/pheo-dev\/social-preview.png/,
+    (root) =>
+      writeFileSync(
+        join(root, 'en/projects/pheo-dev/social-preview.png'),
+        Buffer.alloc(256 * 1024 + 1),
+      ),
+  ],
   [
     'image budget',
     /Image budget: large.png/,

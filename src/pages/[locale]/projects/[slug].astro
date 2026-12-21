@@ -42,7 +42,12 @@ const links = { en: projectUrl('en', project.slug), ru: projectUrl('ru', project
 <BaseLayout
   locale={locale}
   links={links}
-  meta={{ kind: 'project', title: project.name + ' — ' + entry.data.title, description }}
+  meta={{
+    kind: 'project',
+    name: project.name,
+    title: project.name + ' — ' + entry.data.title,
+    description,
+  }}
 >
   <article class="note-article">
     <a class="back-link" href={homeUrl(locale) + '#work'}>

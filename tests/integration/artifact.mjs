@@ -5,6 +5,7 @@ import { parseDocument } from 'yaml';
 import { readPage } from './artifact/html.mjs';
 import { validateRoutes } from './artifact/routes.mjs';
 import { validateFeeds } from './artifact/feeds.mjs';
+import { validatePreviews } from './artifact/previews.mjs';
 import { validateSeo } from './artifact/seo.mjs';
 import { validateBudgets } from './artifact/budgets.mjs';
 import { validateSecurity } from './artifact/security.mjs';
@@ -80,12 +81,6 @@ assert.deepEqual(
   },
   'Build revision in version.json',
 );
-const png = readFileSync(file(preview));
-assert.deepEqual(png, readFileSync('public' + preview));
-assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-assert.equal(png.subarray(12, 16).toString(), 'IHDR');
-assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
-assert(png.length < 100_000);
 
 // Independently derive exact route inventory from source frontmatter.
 const expected = new Set(['/', '/404.html', '/en/', '/ru/', '/en/notes/', '/ru/notes/']);
@@ -156,7 +151,8 @@ const indexable = new Map(
 
 validateRoutes({ pages, locales, canonical, origin, preview, file, root });
 validateFeeds({ files, file, read, locales, canonical, indexable, published });
-validateSeo({ pages, indexable, locales, domain, canonical, preview, origin, read, published });
+validateSeo({ pages, indexable, locales, domain, canonical, preview, read, published });
 validateBudgets({ indexable, files, root });
+await validatePreviews({ pages, files, file, preview });
 validateSecurity(pages);
 console.log('PASS: artifact, routes, references, feeds, budgets, version and CSP');

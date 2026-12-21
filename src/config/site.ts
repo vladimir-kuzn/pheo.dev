@@ -27,13 +27,16 @@ export const openGraphLocales = { en: 'en_GB', ru: 'ru_RU' } as const satisfies 
   string
 >;
 
+const previewFilename = 'social-preview.png';
+
 export const socialPreview = {
-  path: '/assets/social-preview.png',
+  filename: previewFilename,
+  path: '/assets/' + previewFilename,
   width: 1200,
   height: 630,
   type: 'image/png',
   alt: {
-    en: 'pheo.dev on a graphite background',
-    ru: 'pheo.dev на графитовом фоне',
+    en: 'pheo.dev on a black background with a grainy glow in the bottom right',
+    ru: 'pheo.dev на чёрном фоне с зернистым свечением в правом нижнем углу',
   },
 } as const;

@@ -3,6 +3,7 @@ import { translate, type Locale } from '../i18n';
 import { site } from '../data/site';
 import type { LanguageLinks } from '../i18n/routes';
 import { buildSeo, type PageMeta } from '../data/seo';
+import { pagePreview } from '../data/social-preview';
 import { scriptJson } from '../utils/script-json';
 import SocialImage from './SocialImage.astro';
 
@@ -40,7 +41,7 @@ const seo = buildSeo(Astro.site, locale, canonicalPath, links, meta, {
 {seo.dates && <meta property="article:published_time" content={seo.dates.published} />}
 {seo.dates?.modified && <meta property="article:modified_time" content={seo.dates.modified} />}
 {meta.kind === 'article' && meta.tags.map((tag) => <meta property="article:tag" content={tag} />)}
-<SocialImage locale={locale} />
+<SocialImage locale={locale} preview={pagePreview(locale, canonicalPath, meta)} />
 <meta name="twitter:title" content={meta.title} />
 <meta name="twitter:description" content={meta.description} />
 {seo.structuredData && (
