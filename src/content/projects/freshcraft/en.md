@@ -48,9 +48,9 @@ I organized the application into three main layers.
 </figure>
 <!-- markdownlint-enable MD033 -->
 
-The diagram groups the stages of request processing, not source-code dependencies. Infrastructure implements contracts defined by the inner layers; the Domain does not depend on concrete infrastructure implementations.
+The arrows show how a request is processed. I use interfaces for repositories and external services. Some domain services also use Eloquent directly. For example, when a player changes plans, the modpack purchase service locks the access record for the duration of the transaction.
 
-When a player buys a modpack, for example, a handler coordinates payment and access. Domain services decide which purchases and plan changes are allowed. I defined interfaces for the payment provider and bound their implementations through Laravel’s service container. This lets me test the purchase flow without contacting the provider.
+When a player buys a modpack, a handler coordinates payment and access. Domain services decide which purchases and plan changes are allowed. I defined interfaces for the payment provider and bound their implementations through Laravel’s service container. This lets me test the purchase flow without contacting the provider.
 
 I document key decisions in Architecture Decision Records (ADRs). Each record describes the problem, the approach I chose and its consequences.
 
@@ -69,11 +69,11 @@ I can register a dedicated handler for a new type of purchase while keeping the 
     <div><strong>Payment created</strong>Amount, currency and purpose</div>
   </div>
   <div class="flow-row">
-    <div><strong>Awaiting confirmation</strong>A timeout leaves the payment pending</div>
+    <div><strong>Awaiting confirmation</strong>The outcome of the charge is still unknown</div>
   </div>
   <div class="flow-row flow-pair">
     <div><strong>UnitPay webhook</strong>The provider sends an update</div>
-    <div><strong>Reconciliation</strong>FreshCraft checks the status</div>
+    <div><strong>Status lookup</strong>FreshCraft queries UnitPay by payment ID</div>
   </div>
   <div class="flow-row">
     <div><strong>Payment verification</strong>Check payment details and current status</div>
@@ -91,7 +91,9 @@ UnitPay can send a `PAY` confirmation even after an `ERROR` notification. FreshC
 
 By the time a request times out, the provider may already have charged the customer. Retrying immediately could charge them twice.
 
-I added a background process that reconciles payments with UnitPay. While the outcome is unknown, the payment stays pending and the scheduler blocks a second charge for the same renewal.
+If the outcome is unknown after FreshCraft sends a charge request, the payment stays pending and the scheduler blocks a second charge for the same renewal.
+
+I added a background process that reconciles these payments with UnitPay. It can only check a payment if FreshCraft has received the provider’s payment ID. Without that ID, we need to wait for a webhook or check the payment manually.
 
 Reconciliation results and incoming webhooks go through the same handler. The application locks the payment record in PostgreSQL while updating its status. If confirmation arrives before the application handles the timeout, the payment retains its successful status. A duplicate notification leaves the wallet balance unchanged.
 
@@ -123,7 +125,7 @@ In a single transaction, the application debits the wallet, records the access p
 
 By the time a worker picks up a task, circumstances may have changed. A player might renew their subscription while a command to disconnect them is still in the queue. The worker checks access again before sending the command and skips stale tasks. A lock keyed by player and server IDs prevents two workers from changing the same player’s access to that server at once.
 
-Workers retry temporary failures at increasing intervals. If all five attempts to add the player to the whitelist fail, FreshCraft returns the coins to the player’s wallet.
+Workers retry temporary failures at increasing intervals. If the final attempt to add a player to the whitelist fails, the handler refunds the coins to their wallet. This only works if Horizon allows enough attempts for the handler to reach its own retry limit.
 
 ## Administration and operations {#operations}
 
