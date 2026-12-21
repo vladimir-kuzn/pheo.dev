@@ -17,7 +17,10 @@ export function validateSecurity(pages) {
         return [name, new Set(sources)];
       }),
     );
-    assert.equal(directives.size, 10, 'Unexpected CSP directives: ' + route);
+    const localized = route.startsWith('/en/') || route.startsWith('/ru/');
+    const google = localized && Boolean(process.env.GA_MEASUREMENT_ID);
+    const metrika = localized && Boolean(process.env.PUBLIC_YANDEX_METRIKA_ID);
+    assert.equal(directives.size, metrika ? 11 : 10, 'Unexpected CSP directives: ' + route);
     assert.equal(
       page.policy.split('; ').length,
       directives.size,
@@ -36,25 +39,28 @@ export function validateSecurity(pages) {
         'CSP ' + directive + ': ' + route,
       );
     }
-    const analytics =
-      Boolean(process.env.GA_MEASUREMENT_ID) &&
-      (route.startsWith('/en/') || route.startsWith('/ru/'));
     assert.equal(
       page.scripts.some((script) => script.includes('googletagmanager.com/gtag/js')),
-      analytics,
-      'Analytics bootstrap: ' + route,
+      google,
+      'Google Analytics bootstrap: ' + route,
     );
-    const analyticsHosts = [
-      'https://www.google-analytics.com',
-      'https://region1.google-analytics.com',
+    assert.equal(
+      page.scripts.some((script) => script.includes('mc.yandex.ru/metrika/tag.js')),
+      metrika,
+      'Metrika bootstrap: ' + route,
+    );
+    const hosts = [
+      ...(google
+        ? ['https://www.google-analytics.com', 'https://region1.google-analytics.com']
+        : []),
+      ...(metrika ? ['https://mc.yandex.ru'] : []),
     ];
+    assert.deepEqual(directives.get('img-src'), new Set(["'self'", ...hosts]));
+    if (google) hosts.push('https://analytics.google.com');
+    assert.deepEqual(directives.get('connect-src'), new Set(hosts.length ? hosts : ["'none'"]));
     assert.deepEqual(
-      directives.get('img-src'),
-      new Set(["'self'", ...(analytics ? analyticsHosts : [])]),
-    );
-    assert.deepEqual(
-      directives.get('connect-src'),
-      new Set(analytics ? [...analyticsHosts, 'https://analytics.google.com'] : ["'none'"]),
+      directives.get('frame-src'),
+      metrika ? new Set(['blob:', 'https://mc.yandex.ru']) : undefined,
     );
     for (const [directive, values] of [
       ['script-src', page.scripts],
@@ -62,7 +68,8 @@ export function validateSecurity(pages) {
       ['style-src-attr', page.styleAttributes],
     ]) {
       const expected = hashes(values);
-      if (directive === 'script-src' && analytics) expected.add('https://www.googletagmanager.com');
+      if (directive === 'script-src' && google) expected.add('https://www.googletagmanager.com');
+      if (directive === 'script-src' && metrika) expected.add('https://mc.yandex.ru/metrika/');
       if (!expected.size) expected.add("'none'");
       else if (directive === 'style-src-attr') expected.add("'unsafe-hashes'");
       assert.deepEqual(

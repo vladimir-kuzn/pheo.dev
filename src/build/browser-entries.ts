@@ -5,6 +5,7 @@ import languageSource from '../browser/language-links.ts?raw';
 import scrollSource from '../browser/note-scroll.ts?raw';
 import redirectSource from '../browser/redirect.ts?raw';
 import analyticsSource from '../browser/analytics.ts?raw';
+import metrikaSource from '../browser/metrika.ts?raw';
 
 const sources = {
   theme: themeSource,
@@ -12,6 +13,7 @@ const sources = {
   scroll: scrollSource,
   redirect: redirectSource,
   analytics: analyticsSource,
+  metrika: metrikaSource,
 };
 
 export function documentScript(locale: Locale, hasProse: boolean): string {

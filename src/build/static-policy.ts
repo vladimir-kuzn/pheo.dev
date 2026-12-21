@@ -3,7 +3,7 @@ import { readFile, writeFile, glob } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_ORIGIN } from '../config/site.ts';
-import { measurementId } from './analytics-config.ts';
+import { measurementId, metrikaId } from './analytics-config.ts';
 import { scriptForRoute } from './browser-code.ts';
 import type { AstroIntegration } from 'astro';
 import { parse, type DefaultTreeAdapterMap } from 'parse5';
@@ -134,7 +134,7 @@ function checkResource(node: Element): void {
 export function protect(
   source: string,
   expected: string | undefined,
-  allowAnalytics = false,
+  analytics: { google?: boolean; metrika?: boolean } = {},
 ): string {
   const all = elements(parse(source, { sourceCodeLocationInfo: true, scriptingEnabled: false }));
   const charset = all.find(
@@ -169,20 +169,29 @@ export function protect(
   const attributes = all.flatMap((node) =>
     node.attrs.filter((attr) => attr.name === 'style').map((attr) => attr.value),
   );
+  const images = ["'self'"];
+  const connections: string[] = [];
+  const scriptHosts: string[] = [];
+  if (analytics.google) {
+    const hosts = ['https://www.google-analytics.com', 'https://region1.google-analytics.com'];
+    images.push(...hosts);
+    connections.push(...hosts, 'https://analytics.google.com');
+    scriptHosts.push('https://www.googletagmanager.com');
+  }
+  if (analytics.metrika) {
+    images.push('https://mc.yandex.ru');
+    connections.push('https://mc.yandex.ru');
+    scriptHosts.push('https://mc.yandex.ru/metrika/');
+  }
   const policy = [
     "default-src 'none'",
     "base-uri 'none'",
     "object-src 'none'",
     "form-action 'none'",
-    "img-src 'self'" +
-      (allowAnalytics
-        ? ' https://www.google-analytics.com https://region1.google-analytics.com'
-        : ''),
-    'connect-src ' +
-      (allowAnalytics
-        ? 'https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com'
-        : "'none'"),
-    'script-src ' + sources(scripts) + (allowAnalytics ? ' https://www.googletagmanager.com' : ''),
+    'img-src ' + images.join(' '),
+    'connect-src ' + (connections.join(' ') || "'none'"),
+    ['script-src', sources(scripts), ...scriptHosts].join(' '),
+    ...(analytics.metrika ? ['frame-src blob: https://mc.yandex.ru'] : []),
     "script-src-attr 'none'",
     'style-src ' + sources(styles),
     'style-src-attr ' + (attributes.length ? "'unsafe-hashes' " + sources(attributes) : "'none'"),
@@ -216,7 +225,9 @@ export function staticPolicy(): AstroIntegration {
           scroll: await readSource('note-scroll.ts'),
           redirect: await readSource('redirect.ts'),
           analytics: await readSource('analytics.ts'),
+          metrika: await readSource('metrika.ts'),
         };
+        const analytics = { google: Boolean(measurementId()), metrika: Boolean(metrikaId()) };
         const expectedRoutes = new Set(pages.map(({ pathname }) => htmlRoute(pathname)));
         expectedRoutes.add('/404.html');
         const output = fileURLToPath(dir);
@@ -231,7 +242,7 @@ export function staticPolicy(): AstroIntegration {
               protect(
                 await readFile(path, 'utf8'),
                 expected,
-                Boolean(measurementId()) && (route.startsWith('/en/') || route.startsWith('/ru/')),
+                route.startsWith('/en/') || route.startsWith('/ru/') ? analytics : {},
               ),
             );
           } catch (error) {

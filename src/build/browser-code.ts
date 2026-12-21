@@ -15,7 +15,8 @@ import type { rememberLanguageLinks } from '../browser/language-links.ts';
 import type { installTheme, ThemeLabels } from '../browser/theme.ts';
 import type { RedirectConfig } from '../browser/redirect.ts';
 import type { installAnalytics } from '../browser/analytics.ts';
-import { measurementId } from './analytics-config.ts';
+import type { installMetrika } from '../browser/metrika.ts';
+import { measurementId, metrikaId } from './analytics-config.ts';
 
 export interface BrowserSources {
   readonly theme: string;
@@ -23,6 +24,7 @@ export interface BrowserSources {
   readonly scroll: string;
   readonly redirect: string;
   readonly analytics: string;
+  readonly metrika: string;
 }
 
 export function documentCode(sources: BrowserSources, locale: Locale, hasProse: boolean): string {
@@ -43,18 +45,27 @@ export function documentCode(sources: BrowserSources, locale: Locale, hasProse: 
     key: preferences.languageKey,
     locales,
   } satisfies Parameters<typeof rememberLanguageLinks>[0]);
+  const hostname = new URL(SITE_ORIGIN).hostname;
   const id = measurementId();
+  const counter = metrikaId();
   const analytics = id
     ? inlineModule(sources.analytics, 'installAnalytics', {
         measurementId: id,
-        hostname: new URL(SITE_ORIGIN).hostname,
+        hostname,
       } satisfies Parameters<typeof installAnalytics>[0])
+    : '';
+  const metrika = counter
+    ? inlineModule(sources.metrika, 'installMetrika', {
+        id: counter,
+        hostname,
+      } satisfies Parameters<typeof installMetrika>[0])
     : '';
   return (
     theme +
     language +
     (hasProse ? inlineModule(sources.scroll, 'installNoteScroll', {}) : '') +
-    analytics
+    analytics +
+    metrika
   );
 }
 

@@ -29,13 +29,20 @@ test('only the approved entry has execution permission, JSON-LD stays data', () 
 });
 
 test('analytics endpoints are narrowly allowed only for localized pages', () => {
-  const html = protect(document(script), entry, true);
+  const html = protect(document(script), entry, { google: true });
   assert.match(html, /script-src [^;]*https:\/\/www\.googletagmanager\.com/);
   assert.match(html, /connect-src https:\/\/www\.google-analytics\.com/);
   assert.match(html, /img-src 'self' https:\/\/www\.google-analytics\.com/);
+  assert.doesNotMatch(html, /yandex|frame-src/);
+  const metrika = protect(document(script), entry, { metrika: true });
+  assert.match(metrika, /script-src [^;]*https:\/\/mc\.yandex\.ru\/metrika\/;/);
+  assert.ok(metrika.includes('connect-src https://mc.yandex.ru;'));
+  assert.ok(metrika.includes("img-src 'self' https://mc.yandex.ru;"));
+  assert.ok(metrika.includes('frame-src blob: https://mc.yandex.ru;'));
+  assert.doesNotMatch(metrika, /google/);
   const root = protect(document(script), entry);
   assert.match(root, /connect-src 'none'/);
-  assert.doesNotMatch(root, /googletagmanager/);
+  assert.doesNotMatch(root, /googletagmanager|yandex|frame-src/);
   assert.match(protect(document(''), undefined), /script-src 'none'/);
 });
 
