@@ -27,7 +27,7 @@ I organized the application into three main layers.
 
 <!-- markdownlint-disable MD033 -->
 <figure class="flow">
-  <figcaption>FreshCraft backend architecture</figcaption>
+  <figcaption>FreshCraft backend: request processing overview</figcaption>
   <div class="flow-row flow-pair">
     <div><strong>REST API</strong>Client requests</div>
     <div><strong>Filament</strong>Admin panel</div>
@@ -47,6 +47,8 @@ I organized the application into three main layers.
   </div>
 </figure>
 <!-- markdownlint-enable MD033 -->
+
+The diagram groups the stages of request processing, not source-code dependencies. Infrastructure implements contracts defined by the inner layers; the Domain does not depend on concrete infrastructure implementations.
 
 When a player buys a modpack, for example, a handler coordinates payment and access. Domain services decide which purchases and plan changes are allowed. I defined interfaces for the payment provider and bound their implementations through Laravel’s service container. This lets me test the purchase flow without contacting the provider.
 
@@ -117,7 +119,7 @@ The application decides how to act on the result. If a command to disconnect a p
 
 PostgreSQL can record a pass purchase even when the game server is offline. I split the purchase and the work of granting access into two stages.
 
-In a single transaction, the application debits the wallet, records the access period and creates a task to add the player to the server’s whitelist. Once the transaction commits, Laravel dispatches the task to a Redis queue.
+In a single transaction, the application debits the wallet, records the access period and creates a task to add the player to the server’s whitelist. Once the transaction commits, Laravel dispatches the task to a Redis queue. This avoids processing uncommitted data, but the database commit and queue dispatch are separate operations: dispatch can fail after the commit. The persisted task records the intended work; post-commit dispatch alone does not guarantee delivery.
 
 By the time a worker picks up a task, circumstances may have changed. A player might renew their subscription while a command to disconnect them is still in the queue. The worker checks access again before sending the command and skips stale tasks. A lock keyed by player and server IDs prevents two workers from changing the same player’s access to that server at once.
 
