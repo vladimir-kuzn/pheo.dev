@@ -9,7 +9,8 @@ export interface PageText {
 
 export type PageMeta = PageText &
   (
-    | { kind: 'home' | 'archive' | 'project' }
+    | { kind: 'home' | 'archive' }
+    | { kind: 'project'; name: string }
     | {
         kind: 'article';
         headline: string;

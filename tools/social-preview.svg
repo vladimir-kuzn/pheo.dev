@@ -1,5 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
-  <rect width="1200" height="630" fill="#141414"/>
-  <path d="M84 84H1116 M84 546H1116" stroke="#383838" stroke-width="2"/>
-  <text x="84" y="360" font-family="system-ui, sans-serif" font-weight="650" font-size="122" letter-spacing="-7" fill="#ededed">pheo.dev</text>
+  <defs>
+    <radialGradient id="glow-upper" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+      gradientTransform="translate(1250 552) scale(600 360)">
+      <stop stop-color="#373737"/>
+      <stop offset=".7" stop-color="#373737" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#373737" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-lower" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+      gradientTransform="translate(1040 790) scale(365 280)">
+      <stop stop-color="#303030" stop-opacity=".65"/>
+      <stop offset=".9" stop-color="#303030" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grain" width="128" height="128" patternUnits="userSpaceOnUse">
+      <image href="../public/assets/grain.svg" width="128" height="128"/>
+    </pattern>
+  </defs>
+  <g style="isolation:isolate">
+    <rect width="1200" height="630" fill="#000"/>
+    <rect width="1200" height="630" fill="url(#glow-lower)"/>
+    <rect width="1200" height="630" fill="url(#glow-upper)"/>
+    <rect width="1200" height="630" fill="url(#grain)" style="mix-blend-mode:overlay"/>
+  </g>
+  <text x="600" y="355" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="650" font-size="122" letter-spacing="-3" fill="#ededed">pheo.dev</text>
 </svg>

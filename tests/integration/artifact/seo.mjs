@@ -1,23 +1,30 @@
 import assert from 'node:assert/strict';
 import { one } from './helpers.mjs';
 
-export function checkPreview(doc, locale, { canonical, preview, origin }) {
-  const alt = locale === 'en' ? 'pheo.dev on a graphite background' : 'pheo.dev на графитовом фоне';
+export const previewLabels = {
+  en: { notes: 'Note', projects: 'Project' },
+  ru: { notes: 'Заметка', projects: 'Проект' },
+};
+
+export function checkPreview(doc, locale, { canonical, preview, route }) {
+  const section = /^\/(?:en|ru)\/(notes|projects)\/[^/]+\/$/.exec(route ?? '')?.[1];
+  const alt = section
+    ? `${previewLabels[locale][section]}: ${doc.h1} — pheo.dev`
+    : locale === 'en'
+      ? 'pheo.dev on a black background with a grainy glow in the bottom right'
+      : 'pheo.dev на чёрном фоне с зернистым свечением в правом нижнем углу';
+  const path = section ? route + 'social-preview.png' : preview;
   for (const [key, val] of Object.entries({
-    'og:image': canonical(preview),
+    'og:image': canonical(path),
     'og:image:type': 'image/png',
     'og:image:width': '1200',
     'og:image:height': '630',
     'og:image:alt': alt,
     'twitter:card': 'summary_large_image',
-    'twitter:image': canonical(preview),
+    'twitter:image': canonical(path),
     'twitter:image:alt': alt,
   }))
     assert.deepEqual(doc.metadata[key], [val], doc.canonical + ': ' + key);
-  assert(
-    !doc.links.some((link) => new URL(link, origin).pathname === preview),
-    'Preview must not be loaded by page',
-  );
 }
 
 export function validateSeo({
@@ -27,7 +34,6 @@ export function validateSeo({
   domain,
   canonical,
   preview,
-  origin,
   read,
   published,
 }) {
@@ -53,7 +59,7 @@ export function validateSeo({
     assert.deepEqual(rootDoc.metadata[key], enHome.metadata[key]);
   for (const [route, doc] of indexable) {
     const locale = doc.lang;
-    checkPreview(doc, locale, { canonical, preview, origin });
+    checkPreview(doc, locale, { canonical, preview, route });
     const suffix = route.slice(locale.length + 2);
     const equivalents = Object.fromEntries(
       locales

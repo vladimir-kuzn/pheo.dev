@@ -86,7 +86,7 @@ Run `npm run test:performance` on a built site with Playwright Chromium installe
 
 - Level-9 gzip estimates count each initial URL once, including the favicon. Home HTML must fit 15 KiB and initial resources 30 KiB. Measured archives, articles and projects allow 128 KiB for initial resources excluding HTML.
 - Every localized content page allows 4 KiB of inline CSS and 3 KiB of executable JavaScript, already included in HTML. Archive, article and project shells allow 12 KiB excluding only the inner markup of `.note-list` for archives or `.prose` for articles and projects.
-- Each image, including deferred images, must fit 256 KiB raw. The social preview must stay below 100,000 bytes.
+- Each image, including deferred images and localized note and project previews, must fit 256 KiB raw. The shared preview for the home and archive pages must stay below 100,000 bytes.
 
 Lab scores cannot establish real-user latency or INP. For production regressions, verify the release, compare response times on different networks and check available field data with its URL or origin scope and collection window.
 
@@ -94,5 +94,7 @@ Lab scores cannot establish real-user latency or INP. For production regressions
 
 For the two standalone Python tools, activate the virtual environment above, run `python -m pip install -r tests/requirements.txt` and then `python -m playwright install chromium`.
 
-- `python tools/social-preview.py` renders the [source SVG](../tools/social-preview.svg) and overwrites the tracked preview PNG. Fonts vary by host. Review the artwork before committing a change.
+- `python tools/social-preview.py` renders the [source SVG](../tools/social-preview.svg) and refreshes the tracked homepage preview and shared background. The homepage font varies by host. Review the artwork before committing a change.
 - `python tests/css_delivery.py INLINE_DIR EXTERNAL_DIR OUTPUT.json` takes two prebuilt directories, one with inline CSS and one experimental build with linked stylesheets and a compatible policy. Keep the experiment isolated from production. Use the same revision, dependencies and content. The tool compares gzip estimates and checks stylesheet reuse over three English routes with a synthetic one-hour cache on loopback.
+
+The Astro build creates a localized `social-preview.png` for each published note and project using the shared background and bundled Inter font. The artifact check compares each localized PNG pixel by pixel with a reference rendered from the page heading and the expected section label for its language. It verifies the Open Graph and Twitter links and rejects HTML references that load any preview as a page resource.

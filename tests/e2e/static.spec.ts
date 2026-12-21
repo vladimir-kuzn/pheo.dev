@@ -27,13 +27,17 @@ for (const javascript of [true, false]) {
       await expect(page).toHaveURL(route('en'));
       for (const locale of languages) {
         for (const path of routes) {
+          const previewPath =
+            path === article || path === projectPage
+              ? `/${locale}/${path}social-preview.png`
+              : '/assets/social-preview.png';
           expect((await page.goto(route(locale, path)))?.ok()).toBe(true);
           await expect(page.locator('html')).toHaveAttribute('lang', locale);
           await expect(page.locator('h1')).toBeVisible();
           await expect(page.locator('body')).toHaveCSS('background-color', colors.dark);
           await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
             'content',
-            'https://pheo.dev/assets/social-preview.png',
+            'https://pheo.dev' + previewPath,
           );
           if (!javascript) {
             await expect(page.locator('#theme-preference')).toBeHidden();
@@ -47,20 +51,28 @@ for (const javascript of [true, false]) {
           }
         }
       }
-      expect(requests.filter((url) => url.includes('/assets/social-preview.png'))).toEqual([]);
-      const response = await request.get(origin + '/assets/social-preview.png');
-      expect(response.ok()).toBe(true);
-      expect(response.headers()['content-type']).toBe('image/png');
-      const bytes = await response.body();
-      expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
-      if (javascript) {
-        const dimensions = await page.evaluate(async () => {
-          const image = new Image();
-          image.src = '/assets/social-preview.png';
-          await image.decode();
-          return [image.naturalWidth, image.naturalHeight];
-        });
-        expect(dimensions).toEqual([1200, 630]);
+      expect(
+        requests.filter((url) => new URL(url).pathname.endsWith('/social-preview.png')),
+      ).toEqual([]);
+      for (const path of [
+        '/assets/social-preview.png',
+        `/ru/${article}social-preview.png`,
+        `/en/${projectPage}social-preview.png`,
+      ]) {
+        const response = await request.get(origin + path);
+        expect(response.ok()).toBe(true);
+        expect(response.headers()['content-type']).toBe('image/png');
+        const bytes = await response.body();
+        expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+        if (javascript) {
+          const dimensions = await page.evaluate(async (src) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return [image.naturalWidth, image.naturalHeight];
+          }, path);
+          expect(dimensions).toEqual([1200, 630]);
+        }
       }
     });
 

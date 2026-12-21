@@ -76,12 +76,16 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
         'Invalid redirect: ' + route,
       );
       assert.equal(doc.canonical, canonical(target));
-      checkPreview(doc, 'en', { canonical, preview, origin });
+      checkPreview(doc, 'en', { canonical, preview });
     }
     for (const link of doc.links) {
       const url = new URL(link, canonical(route));
       if (url.origin !== origin) continue;
       const decoded = decodeLink(url.pathname, route, link);
+      assert(
+        !decoded.endsWith('/social-preview.png'),
+        'Preview must not be loaded by page: ' + route + ' ' + link,
+      );
       let target = file(decoded);
       if (statSync(target, { throwIfNoEntry: false })?.isDirectory())
         target = resolve(target, 'index.html');
