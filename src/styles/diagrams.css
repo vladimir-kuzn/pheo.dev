@@ -1,6 +1,7 @@
 .flow {
   --flow-column-gap: 12px;
   --flow-row-gap: 28px;
+
   margin: 24px auto;
   max-width: 38rem;
   break-inside: avoid;
