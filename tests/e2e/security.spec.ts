@@ -47,7 +47,8 @@ test('analytics never loads outside the production hostname', async ({ page }) =
   await page.goto(route('en'));
   expect(await page.evaluate(() => window.location.hostname)).toBe('127.0.0.1');
   expect(await page.locator('script[src*="googletagmanager.com"]').count()).toBe(0);
-  expect(await page.evaluate(() => 'dataLayer' in window)).toBe(false);
+  await expect(page.locator('script[src*="mc.yandex.ru"]')).toHaveCount(0);
+  expect(await page.evaluate(() => 'ym' in window || 'dataLayer' in window)).toBe(false);
 });
 
 test('the network guard distinguishes a link from an automatic request', async ({ browser }) => {
@@ -63,6 +64,36 @@ test('the network guard distinguishes a link from an automatic request', async (
     await expect
       .poll(() => failures.some((failure) => failure.startsWith('requestfailed: ' + external)))
       .toBe(true);
+  } finally {
+    await page.context().close();
+  }
+});
+
+test('production CSP allows the configured analytics scripts once each', async ({
+  browser,
+  request,
+}) => {
+  const html = await (await request.get(route('ru'))).text();
+  const page = await browser.newPage();
+  const scripts: string[] = [];
+  try {
+    // Replay the local artifact on its production origin without sending any traffic there.
+    await page.route('**/*', async (intercept) => {
+      const resource = intercept.request();
+      if (resource.isNavigationRequest())
+        return intercept.fulfill({ contentType: 'text/html', body: html });
+      if (resource.resourceType() === 'script') scripts.push(resource.url());
+      return intercept.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    });
+    await page.goto('https://pheo.dev/ru/');
+    const expected = [];
+    if (process.env.GA_MEASUREMENT_ID)
+      expected.push('https://www.googletagmanager.com/gtag/js?id=' + process.env.GA_MEASUREMENT_ID);
+    if (process.env.PUBLIC_YANDEX_METRIKA_ID)
+      expected.push(
+        'https://mc.yandex.ru/metrika/tag.js?id=' + process.env.PUBLIC_YANDEX_METRIKA_ID,
+      );
+    expect(scripts.sort()).toEqual(expected.sort());
   } finally {
     await page.context().close();
   }

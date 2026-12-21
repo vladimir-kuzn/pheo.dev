@@ -11,6 +11,7 @@ const sources = {
   scroll: source('note-scroll.ts'),
   redirect: source('redirect.ts'),
   analytics: source('analytics.ts'),
+  metrika: source('metrika.ts'),
 };
 
 test('expected executable code is deterministic and specific to the route kind', () => {
@@ -28,6 +29,10 @@ test('expected executable code is deterministic and specific to the route kind',
     } else {
       assert.doesNotMatch(home, /googletagmanager/);
     }
+    const counter = process.env.PUBLIC_YANDEX_METRIKA_ID;
+    assert.equal(home.includes('mc.yandex.ru/metrika/tag.js'), Boolean(counter));
+    if (counter) assert.ok(home.includes('"id":' + counter));
+    assert.doesNotMatch(redirect, /mc\.yandex|googletagmanager/);
     assert.equal(archive, home);
     assert.equal(article, documentCode(sources, locale, true));
     assert.equal(scriptForRoute(sources, '/' + locale + '/projects/pheo-dev/'), article);

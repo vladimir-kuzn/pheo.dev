@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: false
 env:
   GA_MEASUREMENT_ID: ${{ github.ref != 'refs/heads/main' && 'G-TEST000000' || vars.GA_MEASUREMENT_ID }}
+  PUBLIC_YANDEX_METRIKA_ID: ${{ github.ref != 'refs/heads/main' && '123456789' || vars.PUBLIC_YANDEX_METRIKA_ID }}
 jobs:
   validate:
     outputs:
