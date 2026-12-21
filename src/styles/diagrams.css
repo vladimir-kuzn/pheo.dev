@@ -1,4 +1,6 @@
 .flow {
+  --flow-column-gap: 12px;
+  --flow-row-gap: 28px;
   margin: 24px auto;
   max-width: 38rem;
   break-inside: avoid;
@@ -13,52 +15,52 @@
   font-weight: var(--weight-emphasis);
 }
 
-.flow-row {
+.flow .flow-row {
   display: flex;
   position: relative;
   justify-content: center;
   gap: 12px;
 }
 
-.flow-row + .flow-row {
-  margin-top: 28px;
+.flow .flow-row + .flow-row {
+  margin-top: var(--flow-row-gap);
 }
 
-.flow-row::before {
+.flow .flow-row::before {
   bottom: 100%;
 }
 
-.flow-row::after {
+.flow .flow-row::after {
   top: 100%;
 }
 
 /* Each row draws half of the connector to its neighbours. */
-.flow-row:not(:first-of-type)::before,
-.flow-row:not(:last-child)::after {
+.flow .flow-row:not(:first-of-type)::before,
+.flow .flow-row:not(:last-child)::after {
   content: '';
   position: absolute;
-  height: 14px;
+  height: calc(var(--flow-row-gap) / 2);
   border-inline-start: 1px solid var(--muted);
 }
 
-.flow-pair::before,
-.flow-pair::after {
-  width: calc(50% + 6px);
+.flow .flow-pair::before,
+.flow .flow-pair::after {
+  width: calc(50% + var(--flow-column-gap) / 2);
   border-inline-end: 1px solid var(--muted);
   box-sizing: border-box;
 }
 
-.flow-pair::before {
+.flow .flow-pair::before {
   border-top: 1px solid var(--muted);
   border-radius: 6px 6px 0 0;
 }
 
-.flow-pair::after {
+.flow .flow-pair::after {
   border-bottom: 1px solid var(--muted);
   border-radius: 0 0 6px 6px;
 }
 
-.flow-row > div {
+.flow .flow-row > div {
   position: relative;
   flex: 1;
   min-width: 0;
@@ -67,10 +69,11 @@
   border-radius: 8px;
   padding: 10px 6px;
   background: var(--bg);
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
-.flow-row:not(:first-of-type) > div::before {
+.flow .flow-row:not(:first-of-type) > div::before {
   content: '';
   position: absolute;
   bottom: 100%;
@@ -88,16 +91,16 @@
   font-weight: var(--weight-emphasis);
 }
 
-.flow-row > .flow-core {
+.flow .flow-row > .flow-core {
   --tone: light-dark(#266348, #98d7b0);
 }
 
-.flow-row > .flow-error {
+.flow .flow-row > .flow-error {
   --tone: light-dark(#923d30, #f6ac9f);
 }
 
-.flow-row > .flow-core,
-.flow-row > .flow-error {
+.flow .flow-row > .flow-core,
+.flow .flow-row > .flow-error {
   background: color-mix(in srgb, var(--tone) 6%, var(--bg));
   border-color: color-mix(in srgb, var(--tone) 45%, var(--bg));
 }
