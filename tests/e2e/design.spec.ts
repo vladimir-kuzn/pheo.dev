@@ -394,3 +394,40 @@ test.describe('touch layout', () => {
     );
   });
 });
+
+for (const locale of languages) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    for (const width of [320, 1440]) {
+      test(`FreshCraft diagrams ${locale} ${colorScheme} ${width}px`, async ({ page }, info) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        expect((await page.goto(route(locale, 'projects/freshcraft/')))?.ok()).toBe(true);
+        await page.evaluate(() => document.fonts.ready);
+        const diagrams = page.locator('.prose figure.flow');
+        await expect(diagrams).toHaveCount(2);
+        for (const diagram of await diagrams.all()) {
+          await expect(diagram.locator('figcaption')).toBeVisible();
+          await expect(diagram.locator('.flow-row')).toHaveCount(5);
+          expect(
+            await diagram.evaluate((el) =>
+              Array.from(el.querySelectorAll('.flow-row > div')).every(
+                (card) => card.scrollWidth <= card.clientWidth,
+              ),
+            ),
+          ).toBe(true);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          width,
+        );
+        for (const id of ['architecture', 'payments', 'gaming-services', 'async-processing']) {
+          await expect(page.locator('#' + id)).toBeVisible();
+          await expect(page.locator('a[href="#' + id + '"]').first()).toBeVisible();
+        }
+        await info.attach('freshcraft-' + locale + '-' + colorScheme + '-' + width, {
+          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+          contentType: 'image/png',
+        });
+      });
+    }
+  }
+}
