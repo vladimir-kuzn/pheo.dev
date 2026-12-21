@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import {
   article,
   projectPage,
@@ -395,6 +395,56 @@ test.describe('touch layout', () => {
   });
 });
 
+async function checkDiagram(diagram: Locator, columns: number[]) {
+  await expect(diagram.locator('figcaption')).toBeVisible();
+  const rows = await diagram.locator('.flow-row').evaluateAll((elements) =>
+    elements.map((row) => {
+      const connector = (pseudo: string) => {
+        const style = getComputedStyle(row, pseudo);
+        return style.content !== 'none' && parseFloat(style.borderLeftWidth) > 0
+          ? parseFloat(style.height)
+          : 0;
+      };
+      const { top, bottom } = row.getBoundingClientRect();
+      return {
+        top,
+        bottom,
+        above: connector('::before'),
+        below: connector('::after'),
+        cards: Array.from(row.children, (card) => {
+          const { top, left, right } = card.getBoundingClientRect();
+          const arrow = getComputedStyle(card, '::before');
+          return {
+            top,
+            left,
+            right,
+            overflow: card.scrollWidth > card.clientWidth,
+            arrow: arrow.content !== 'none' && parseFloat(arrow.borderTopWidth) > 0,
+          };
+        }),
+      };
+    }),
+  );
+  expect(rows.map((row) => row.cards.length)).toEqual(columns);
+  for (const [i, row] of rows.entries()) {
+    for (const card of row.cards) {
+      expect(card.overflow).toBe(false);
+      expect(card.arrow).toBe(i > 0);
+    }
+    const [left, right] = row.cards;
+    if (left && right) {
+      expect(right.top).toBe(left.top);
+      expect(right.left).toBeGreaterThan(left.right);
+    }
+    const previous = rows[i - 1];
+    if (previous) {
+      expect(previous.below).toBeGreaterThan(0);
+      expect(row.above).toBeGreaterThan(0);
+      expect(row.top - previous.bottom).toBeCloseTo(previous.below + row.above, 1);
+    }
+  }
+}
+
 for (const locale of languages) {
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const width of [320, 1440]) {
@@ -405,16 +455,16 @@ for (const locale of languages) {
         await page.evaluate(() => document.fonts.ready);
         const diagrams = page.locator('.prose figure.flow');
         await expect(diagrams).toHaveCount(2);
-        for (const diagram of await diagrams.all()) {
-          await expect(diagram.locator('figcaption')).toBeVisible();
-          await expect(diagram.locator('.flow-row')).toHaveCount(5);
-          expect(
-            await diagram.evaluate((el) =>
-              Array.from(el.querySelectorAll('.flow-row > div')).every(
-                (card) => card.scrollWidth <= card.clientWidth,
-              ),
-            ),
-          ).toBe(true);
+        await checkDiagram(diagrams.nth(0), [2, 1, 1, 1, 2]);
+        await checkDiagram(diagrams.nth(1), [1, 1, 2, 1, 2]);
+        // Only the reference platform has the pinned Chromium font metrics.
+        if (process.platform === 'linux' && process.arch === 'x64') {
+          for (const [index, name] of ['architecture', 'payments'].entries()) {
+            await expect(diagrams.nth(index)).toHaveScreenshot(
+              `freshcraft-${name}-${locale}-${colorScheme}-${width}.png`,
+              { threshold: 0, maxDiffPixels: 0 },
+            );
+          }
         }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
           width,
