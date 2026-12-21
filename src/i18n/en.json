@@ -12,7 +12,7 @@
   "engineering": "Engineering",
   "emptyNotes": "No notes published yet.",
   "source": "Source code",
-  "freshcraft": "A platform for distributing Minecraft modpacks. The backend handles payments, account balances, transactions, content management and integrations with gaming services.",
+  "freshcraft": "A platform for Minecraft modpacks and seasonal servers. I designed and built the REST API, payment and subscription system, and a PHP client for RCON.",
   "rentInHand": "A service for automating rental operations. I worked on the backend, implemented business logic and helped develop the REST API.",
   "everstyle": "A client-side Minecraft mod with a custom rendering engine for cosmetic items. It supports Bedrock models and animations, MoLang expressions and particle systems.",
   "serverWebhooks": "A server-side Minecraft mod that sends in-game events to external services using HTTP webhooks.",
