@@ -10,7 +10,7 @@ translated: true
 
 Laravel runs tasks using its queue mechanism, which allows jobs to be performed asynchronously in the background. This is useful for lengthy operations such as sending email, processing files or integrating with external APIs that should not block the application's main execution flow.
 
-## Core components
+## Core components {#components}
 
 1. **Jobs**: Classes containing the logic for a task. Jobs are created using `php artisan make:job` and implement a `handle` method that contains their main logic.
 2. **Queues**: Queues store jobs until they are executed. Laravel supports several queue drivers, including Redis, Beanstalkd, Amazon SQS and a database driver.
@@ -23,7 +23,7 @@ Laravel runs tasks using its queue mechanism, which allows jobs to be performed 
 - Workers retrieve jobs from queues and execute them.
 - Supervisor keeps workers running reliably by restarting them when necessary.
 
-## 1. Jobs
+## 1. Jobs {#jobs}
 
 Jobs are classes representing units of work to be performed. They contain code that will run in the background.
 
@@ -66,7 +66,7 @@ class SendEmail implements ShouldQueue
 
 In this example, the `SendEmail` job sends an email. The class uses various traits for working with queues and serialization.
 
-## 2. Queues
+## 2. Queues {#queues}
 
 Queues store jobs until they are executed. They enable asynchronous execution without blocking the application's main execution flow.
 
@@ -94,7 +94,7 @@ return [
 ];
 ```
 
-## 3. Workers
+## 3. Workers {#workers}
 
 Workers retrieve jobs from queues and execute them. They are necessary for processing queued jobs.
 
@@ -112,7 +112,7 @@ php artisan queue:work redis --queue=emails
 
 This worker processes jobs from the emails queue using the redis driver.
 
-## 4. Supervisor
+## 4. Supervisor {#supervisor}
 
 Supervisor is a system process that manages and monitors workers. It keeps workers running and restarts them if they fail.
 

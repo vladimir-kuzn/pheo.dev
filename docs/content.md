@@ -22,7 +22,7 @@ publishedAt: 2026-01-15
 tags: [Caching]
 ---
 
-## Include the language
+## Include the language {#cache-key}
 
 Use a key such as `home:en` for the English home page.
 ```
@@ -50,9 +50,9 @@ Dates have no time component. A future date does not schedule publication. Use a
 
 The template supplies H1. Start with H2, use descriptive text and avoid skipped levels. Four or more headings produce a contents list of H2 and H3 entries in document order.
 
-The [Markdown plugin](../src/build/markdown/anchors.ts) numbers headings in document order, starting at `#1`. Nested headings count even when the contents list omits them. Keep the same section order and heading levels in both translations so that changing `/en/` to `/ru/` preserves the target. The integration test compares the heading levels in order.
+Give each heading a short English ID after the title, such as `## Checks before publishing {#ci}`. Start with a lowercase ASCII letter and use lowercase letters, digits and single hyphens. Omit language prefixes. Use the same ID in both translations, even if the headings appear in a different order. Keep the ID when renaming or moving a section.
 
-Within the same Markdown file, link by heading text as usual. In the example above, `[Key format](#include-the-language)` becomes a link to `#1`. For a link from another page, copy the number from the built page. Adding, removing or moving headings can change those numbers. Reserve positive integer IDs for the renderer. Other HTML targets such as `<details id="source">` keep their IDs.
+Link directly to the ID, for example `[Key format](#cache-key)` or `/ru/projects/pheo-dev/#ci`. The [Markdown plugin](../src/build/markdown/anchors.ts) removes the marker from the displayed title and rejects missing, invalid or duplicate IDs. HTML targets and footnotes share the same ID space. The integration test compares the set of heading IDs across published translations.
 
 Reading time counts runs of letters and digits in text and inline code. It excludes fenced code, rounds up at 200 words per minute and displays at least one minute.
 
@@ -93,7 +93,7 @@ title: Inventory service
 intro: A service for tracking equipment.
 ---
 
-## My role
+## My role {#my-role}
 
 I developed the equipment tracking API.
 ```

@@ -24,42 +24,32 @@ export function checkAnchors(artifact) {
       ),
     );
     for (const [fragment, label] of [
-      ['1', 'the first heading'],
-      ['2', 'the next heading'],
+      ['first', 'the first heading'],
+      ['second', 'the next heading'],
       ['main', 'the page landmark'],
-      ['3', 'the non-ASCII heading'],
-      ['4', 'the locale-named heading'],
-      ['5', 'the emoji heading'],
-      ['10', 'the authored target'],
-      ['12', 'the Russian heading'],
+      ['rocket', 'the emoji heading'],
+      ['custom', 'the authored target'],
+      ['world', 'the Russian heading'],
     ]) {
       assertElement(all, 'a', { href: '#' + fragment }, label);
     }
     const toc = all.find((node) => node.tagName === 'nav' && classHas(node, 'note-toc'));
     assert(toc);
-    assertElement(all, 'span', { 'aria-labelledby': '10 main' });
-    assertElement(all, 'span', { 'aria-details': '10' });
-    assert(all.some((node) => attrs(node)['aria-describedby'] === '15'));
-    for (const [index, label] of [
-      'Example',
-      'Example',
-      'Café',
-      locale.toUpperCase() + ' Example',
-      '🚀',
-      'Heading',
-      'Heading-1',
-      '🌙',
-      'Custom',
-      'Authored',
-      'Rate',
-      'Мир',
-      'Footnote label',
-      'Main',
-      locale === 'ru' ? 'Сноски' : 'Footnotes',
-    ].entries()) {
-      const id = String(index + 1);
+    assertElement(all, 'span', { 'aria-labelledby': 'custom main' });
+    assertElement(all, 'span', { 'aria-details': 'custom' });
+    assert(all.some((node) => attrs(node)['aria-describedby'] === 'footnote-label'));
+    for (const [id, label] of [
+      ['first', 'Example'],
+      ['second', 'Example'],
+      ['coffee', 'Café'],
+      ['rocket', '🚀'],
+      ['custom', 'Authored'],
+      ['world', 'Мир'],
+      ['overview', 'Main'],
+      ['footnote-label', locale === 'ru' ? 'Сноски' : 'Footnotes'],
+    ]) {
       assertElement(nodes(toc), 'a', { href: '#' + id }, label);
-      assertElement(all, ['Authored', 'Rate'].includes(label) ? 'h3' : 'h2', { id }, label);
+      assertElement(all, id === 'custom' ? 'h3' : 'h2', { id }, label);
     }
   }
 }
@@ -72,6 +62,7 @@ export function checkRenderedContent(artifact, imageUrl) {
   assertElement(elements(decoration), 'img', { alt: 'Diagram' });
   assert.doesNotMatch(decoration, /decorative/);
   const outline = elements(readArticle('fixture-outline'));
+  assertElement(outline, 'h2', { id: 'formatted' }, 'A & B inline Link');
   assertElement(outline, 'img', { alt: '' });
   assertElement(outline, 'td', { headers: 'region' }, 'North');
   assertElement(outline, 'td', { headers: 'year' }, '2026');

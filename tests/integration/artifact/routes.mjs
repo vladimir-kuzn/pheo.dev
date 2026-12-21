@@ -105,18 +105,27 @@ export function validateRoutes({ pages, locales, canonical, origin, preview, fil
     }
   }
   for (const [route, doc] of pages) {
-    if (!doc.outline || doc.lang !== 'en') continue;
+    if (!doc.headingIds || doc.lang !== 'en') continue;
     const translation = pages.get(route.replace(/^\/en\//, '/ru/'));
     if (translation) {
-      assert.deepEqual(translation.outline, doc.outline, 'Translation outlines differ: ' + route);
+      assert.deepEqual(
+        translation.headingIds,
+        doc.headingIds,
+        'Translation anchors differ: ' + route,
+      );
     }
   }
 
   for (const locale of locales) {
     for (const [path, anchors] of Object.entries({
-      'notes/laravel-queues': ['1', '2', '3', '4', '5'],
-      'notes/markdown-playground': ['2', '4', '10', 'source'],
-      'projects/pheo-dev': ['4', '11', 'relations'],
+      'notes/laravel-queues': ['components', 'jobs', 'queues', 'workers', 'supervisor'],
+      'notes/markdown-playground': [
+        'text-example',
+        'structure-example',
+        'images-and-html',
+        'source',
+      ],
+      'projects/pheo-dev': ['note-integration', 'ci', 'tables-without-js', 'relations'],
     })) {
       const route = '/' + locale + '/' + path + '/';
       for (const id of anchors)

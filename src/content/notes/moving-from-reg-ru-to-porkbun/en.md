@@ -12,7 +12,7 @@ In December 2026, I completed the transfer of my personal domain, `pheo.dev`, fr
 
 For a while, I paid little attention to this: the domain worked, DNS was managed through Cloudflare, and my interaction with the registrar was largely limited to paying for renewals. Another price increase, however, prompted me to reconsider whether staying with Reg.ru made economic sense.
 
-## Renewal price history
+## Renewal price history {#renewal-prices}
 
 I compiled the renewal price history for my domain over the past few years.
 
@@ -32,7 +32,7 @@ Price increases are not unusual in themselves. Registry fees, exchange rates, re
 
 As a customer, however, I am more interested in whether continuing to use a service makes economic sense when alternatives are available than in the reasons behind a particular price change.
 
-## Choosing another registrar
+## Choosing another registrar {#registrar}
 
 When choosing a new registrar, I considered several criteria:
 
@@ -49,7 +49,7 @@ At the time of writing, its standard annual renewal price for a `.dev` domain is
 
 This is the regular renewal price, not a promotional rate for the first year of registration.
 
-## Comparing costs
+## Comparing costs {#cost-comparison}
 
 For comparison, I converted Porkbun's prices to Russian rubles using an illustrative exchange rate of RUB 87 per US dollar.
 
@@ -66,7 +66,7 @@ These calculations assume unchanged prices and exchange rates and exclude possib
 
 Porkbun, like any commercial registrar, may revise its prices. Nevertheless, the current difference is large enough to justify transferring the domain now.
 
-## Transferring the domain
+## Transferring the domain {#domain-transfer}
 
 The transfer was relatively straightforward because my domain's DNS was already delegated to Cloudflare and did not depend on Reg.ru's infrastructure.
 
@@ -92,7 +92,7 @@ The website and email continued to work. No changes to records in the Cloudflare
 
 This experience also reinforced the practical benefits of separating infrastructure across independent providers. The domain registrar, DNS provider, hosting provider and email service do not have to be the same company.
 
-## Are there any drawbacks?
+## Are there any drawbacks? {#drawbacks}
 
 Using a foreign registrar comes with its own considerations.
 
@@ -104,7 +104,7 @@ I therefore do not regard Porkbun as a universal alternative for everyone. Choos
 
 In my case, the advantages outweighed the potential drawbacks.
 
-## Conclusion
+## Conclusion {#conclusion}
 
 The main lesson I took from this experience is the importance of periodically reviewing the cost of infrastructure services.
 
@@ -118,7 +118,7 @@ In my case, changing registrars substantially reduced expected operating costs w
 
 I intend to review renewal prices periodically with the new registrar as well.
 
-## Sources
+## Sources {#sources}
 
 - [Reg.ru — service pricing](https://www.reg.ru/company/prices/)
 - [Porkbun — .dev domain pricing](https://porkbun.com/tld/dev)

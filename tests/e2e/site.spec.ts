@@ -184,8 +184,8 @@ test.describe('mobile touch', () => {
 
 for (const locale of languages) {
   for (const { path, second, footnote } of [
-    { path: article, second: '4', footnote: 'code' },
-    { path: projectPage, second: '11', footnote: 'limits' },
+    { path: article, second: 'structure-example', footnote: 'code' },
+    { path: projectPage, second: 'tables-without-js', footnote: 'limits' },
   ]) {
     test('Markdown and local navigation on ' + locale + '/' + path, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -193,6 +193,8 @@ for (const locale of languages) {
       const prose = page.locator('.prose');
       await prose.locator('p a[href="#' + second + '"]').click();
       await expect(prose.locator(':target')).toHaveAttribute('id', second);
+      const translation = page.locator('#language-preference a[hreflang="' + other(locale) + '"]');
+      await expect(translation).toHaveJSProperty('hash', '#' + second);
       await expect(page.locator('.note-toc a[href="#' + second + '"]')).toHaveCount(1);
       if (path === article) await expect(page.locator('.note-meta time')).toHaveCount(2);
       await expect(page.locator('.note-toc a')).toHaveText(
@@ -226,6 +228,7 @@ for (const locale of languages) {
       await expect(prose.locator('details pre')).toBeVisible();
 
       await prose.locator('[data-footnote-ref]').last().click();
+      await expect(translation).toHaveJSProperty('hash', '');
       await expect(prose.locator('[data-footnotes] h2')).toHaveText(
         locale === 'ru' ? 'Сноски' : 'Footnotes',
       );
@@ -243,19 +246,23 @@ for (const locale of languages) {
 }
 
 for (const { path, fragment, ru, en } of [
-  { path: article, fragment: '10', ru: 'Изображения и HTML', en: 'Images and HTML' },
+  { path: article, fragment: 'images-and-html', ru: 'Изображения и HTML', en: 'Images and HTML' },
   {
     path: projectPage,
-    fragment: '4',
+    fragment: 'note-integration',
     ru: 'Как заметка попадает в портфолио',
     en: 'How a note gets into the portfolio',
   },
 ]) {
   test('changing only the locale preserves the target on ' + path, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const url = route('ru', path) + '#' + fragment;
     await page.goto(url);
     await expect(page.locator('.prose :target')).toHaveText(ru);
     await page.goto(url.replace('/ru/', '/en/'));
     await expect(page.locator('.prose :target')).toHaveText(en);
+    await switchLanguage(page, 'ru');
+    await expect(page).toHaveURL(url);
+    await expect(page.locator('.prose :target')).toHaveText(ru);
   });
 }

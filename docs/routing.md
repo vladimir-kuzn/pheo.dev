@@ -18,6 +18,8 @@ Each project requires both language versions. They link to each other using `hre
 
 An explicit locale always wins. Reloading, navigating through history, changing browser languages or updating storage in another tab leaves the URL in control. Activating a [language link](../src/browser/language-links.ts) saves the selected locale in `localStorage`, even when it matches the browser language. Simply visiting a localized URL leaves the preference alone.
 
+On a note or project page, the language switcher keeps the current heading fragment when JavaScript is enabled. Direct links such as `/en/projects/pheo-dev/#ci` and `/ru/projects/pheo-dev/#ci` work without scripts.
+
 Only `/` [negotiates a language](../src/browser/redirect.ts), in this order.
 
 1. Use `pheo.language` if it contains `en` or `ru`. Ignore unavailable storage and invalid values.

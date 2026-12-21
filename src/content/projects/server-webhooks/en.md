@@ -2,7 +2,7 @@
 title: Game events and HTTP
 ---
 
-## How events travel
+## How events travel {#event-flow}
 
 The mod runs on a Minecraft Forge server. When an in-game event occurs, the mod sends an HTTP request to a webhook endpoint. The receiving service decides how to handle it.
 
