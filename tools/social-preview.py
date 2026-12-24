@@ -1,10 +1,9 @@
 """Regenerate the homepage preview and the shared background using pinned Playwright."""
 from base64 import b64encode
-from io import BytesIO
 from pathlib import Path
 from struct import unpack
 
-from PIL import Image
+from zopfli.png import optimize
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,10 +14,8 @@ BACKGROUND = ROOT / 'src/build/social-preview-background.png'
 
 
 def save_preview(screenshot: bytes, target: Path) -> None:
-    # The artwork is monochrome. Store one channel per pixel without quantizing the grain.
-    with Image.open(BytesIO(screenshot)) as image, BytesIO() as png:
-        image.convert('L').save(png, format='PNG', optimize=True)
-        data = png.getvalue()
+    # Compress the monochrome artwork without quantizing the grain.
+    data = optimize(screenshot)
 
     assert data[:8] == b'\x89PNG\r\n\x1a\n'
     assert unpack('>II', data[16:24]) == (1200, 630)

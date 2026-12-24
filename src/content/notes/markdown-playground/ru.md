@@ -58,7 +58,7 @@ tags: [Markdown, HTML, Astro]
 - [x] Подготовить английский перевод.
 - [ ] Выбрать следующий пример.
 
-Адрес в угловых скобках тоже становится ссылкой — <https://spec.commonmark.org/>.
+Markdown превращает адрес в угловых скобках, например `<https://spec.commonmark.org/>`, в ссылку.
 
 [spec]: https://spec.commonmark.org/ "CommonMark"
 

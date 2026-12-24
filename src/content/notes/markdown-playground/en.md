@@ -59,7 +59,7 @@ A task list stores its check marks in the source file.
 - [x] Prepare the English translation.
 - [ ] Pick the next example.
 
-An address in angle brackets becomes a link too — <https://spec.commonmark.org/>.
+Markdown also turns an address in angle brackets, such as `<https://spec.commonmark.org/>`, into a link.
 
 [spec]: https://spec.commonmark.org/ "CommonMark"
 
