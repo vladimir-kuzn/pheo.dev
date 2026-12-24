@@ -7,7 +7,7 @@ intro: I use pheo.dev to share my projects and write about the decisions behind 
 
 I published [the story of the transfer][transfer] in [Russian](/ru/notes/moving-from-reg-ru-to-porkbun/) and English. Only two letters in the path change between versions. If I share the link starting with `/en/`, the reader gets **the *English* version** even if their browser is set to Russian.
 
-The site only needs to pick a language when someone visits <https://pheo.dev/>. It checks for a saved preference first, then works through the browser’s list of languages. A reader who lists French followed by Russian gets the Russian home page. If there’s no match, the site defaults to English.
+The site only needs to pick a language when someone visits the [site root](/). It checks for a saved preference first, then works through the browser’s list of languages. A reader who lists French followed by Russian gets the Russian home page. If there’s no match, the site defaults to English.
 
 ### Without JavaScript {#navigation-without-js}
 
