@@ -37,7 +37,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.3",
     "globals": "17.15.0",
-    "lighthouse": "13.8.0",
+    "lighthouse": "13.9.1",
     "markdownlint-cli": "0.50.1",
     "parse5": "8.1.1",
     "prettier": "3.10.3",
